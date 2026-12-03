@@ -291,6 +291,29 @@ export default {
       return handleGrantApplication(GRANT_FORMS.stanley, data, env, cors, ctx);
     }
 
+    // Route: Superhumans partner application (POST /partner-application) ->
+    // "Superhumans Partner Applications". The page posts the Notion column
+    // names themselves, plus Lane, Primary seat and Source, so there is
+    // nothing to map here: createApplication reads the schema, matches them
+    // and answers the honeypot on its own. The route stamps Status = New.
+    //
+    // There is deliberately no fallback to a second database, unlike
+    // /superhuman and /accelerator. A partner application that lands in the
+    // wrong place looks like it worked and is then never read, so a Notion
+    // problem is returned to the page instead, where somebody sees it.
+    if (path.endsWith("/partner-application")) {
+      return createApplication(data, env, cors, env.NOTION_PARTNER_DATABASE_ID,
+        { Status: "New" },
+        (notionUrl) => {
+          /* The row is in, so send the alert -- by email, not Slack: our
+             Slack plan cannot take new form alerts. notifyPartnerEmail()
+             never rejects, and waitUntil keeps it off the response the
+             applicant is waiting on. */
+          const sending = notifyPartnerEmail(env, data, notionUrl);
+          if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(sending);
+        });
+    }
+
     // Route: strategy intake (/strategy) -> the "Client Intake Form" database.
     // Twenty-one written answers, mapped property-by-property below: every
     // column on that database is plain text, and its names are the questions
@@ -516,6 +539,129 @@ async function notifyFormsSlack(env, data, notionUrl) {
   } catch (err) {
     // A network error can quote the URL it was trying to reach - redact it.
     console.log("feedback: Slack post failed", String((err && err.message) || err).split(url).join("[webhook]"));
+  }
+}
+
+/* The partner application alert: one email, to everybody PARTNER_ALERT_TO
+ * names and anybody PARTNER_ALERT_CC does, carrying the answers that decide
+ * whether this is worth a call and a link to the row for everything else. An
+ * email rather than a Slack post because our Slack plan cannot take new form
+ * alerts. Both secrets are comma-separated lists, so a second reader can be
+ * added without a deploy. TO is what the alert needs to happen at all; CC is
+ * optional.
+ *
+ * This runs inside ctx.waitUntil() after the form has already succeeded, so
+ * it may neither reject nor delay the response. Everything is inside one try:
+ * building the message is as capable of throwing on a strange value as
+ * sending it is, and neither may surface. No recipient address is ever
+ * logged, nor the API key, not even inside an error Resend hands back.
+ */
+const PARTNER_ALERT_MAX = 300;
+
+/* One of the comma-separated alert secrets -> the addresses in it, trimmed,
+   with the empties a trailing or doubled comma leaves behind dropped. */
+function partnerAlertList(raw) {
+  return String(raw == null ? "" : raw).split(",")
+    .map((s) => s.trim()).filter((s) => s !== "");
+}
+
+async function notifyPartnerEmail(env, data, notionUrl) {
+  // Read before the try, because the redaction in the catch needs them too.
+  const to = partnerAlertList(env && env.PARTNER_ALERT_TO);
+  const cc = partnerAlertList(env && env.PARTNER_ALERT_CC);
+  /* Resend quotes back whichever address it refused, so every one of them
+     comes out of anything logged. Longest first: an address that contains a
+     shorter one must not be left behind as a half-redacted fragment. */
+  const redact = (s) => {
+    let out = String(s);
+    for (const addr of [...to, ...cc].sort((a, b) => b.length - a.length)) {
+      out = out.split(addr).join("[recipient]");
+    }
+    return out;
+  };
+  try {
+    if (!env.RESEND_API_KEY) {
+      console.log("partner-application: alert SKIPPED - RESEND_API_KEY is not set on the worker");
+      return;
+    }
+    const from = onboardingFrom(env);
+    if (!from) {
+      console.log("partner-application: alert SKIPPED - neither ONBOARDING_FROM nor PORTAL_PASSCODE_FROM is set");
+      return;
+    }
+    if (!to.length) {
+      console.log("partner-application: alert SKIPPED - PARTNER_ALERT_TO is not set on the worker");
+      return;
+    }
+
+    /* Every value is an applicant's typed answer, so it is cut to a length an
+       email can carry and escaped before it reaches any markup. The cap is
+       per answer, so one long one cannot swamp the rest of them. */
+    const field = (key) => clip(String(data[key] == null ? "" : data[key]).trim(), PARTNER_ALERT_MAX);
+
+    const htmlLines = [];
+    const textLines = [];
+    const row = (label, value) => {
+      if (!value) return;
+      htmlLines.push(`<p><strong>${htmlEscape(label)}:</strong> ${htmlEscape(value)}</p>`);
+      textLines.push(`${label}: ${value}`);
+    };
+    // A link is hyperlinked words in the HTML and the address in brackets in
+    // the text, the same way the onboarding emails do it.
+    const link = (label, value) => {
+      if (!value) return;
+      htmlLines.push(`<p><strong>${htmlEscape(label)}:</strong> ${onboardingLink(value, value)}</p>`);
+      textLines.push(`${label}: ${value}`);
+    };
+
+    const name = field("Full name") || field("Name");
+    const lane = field("Lane");
+
+    row("Name", name);
+    row("Email", field("Email"));
+    row("Lane", lane);
+    row("Seats", field("Seats applied for"));
+    row("Hours a week", field("Hours a week"));
+    row("Front facing", field("Front facing answer"));
+    row("Trial", field("Trial answer"));
+    link("LinkedIn", field("LinkedIn"));
+    link("Loom", field("Loom link"));
+    row("Source", field("Source"));
+    if (notionUrl) {
+      htmlLines.push(`<p>${onboardingLink(notionUrl, "Open in Notion")}</p>`);
+      textLines.push(onboardingLinkText(notionUrl, "Open in Notion"));
+    }
+
+    /* Plain text, not escaped: a subject line is not markup, and &#39; in an
+       inbox is worse than the apostrophe it came from. */
+    const subject = `New partner application: ${name || "Applicant"}`
+      + (lane ? ` (${lane})` : "");
+
+    const payload = {
+      from,
+      to,
+      subject,
+      html: onboardingHtmlDocument(subject, htmlLines.join("\n")),
+      text: textLines.join("\n"),
+    };
+    // Left off the payload entirely when unset, rather than sent as an [].
+    if (cc.length) payload.cc = cc;
+
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      console.log("partner-application: alert email failed", res.status,
+        redact(clip(await res.text(), 200)));
+    }
+  } catch (err) {
+    console.log("partner-application: alert email failed",
+      redact(String((err && err.message) || err)));
   }
 }
 
