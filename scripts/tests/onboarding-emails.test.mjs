@@ -118,6 +118,7 @@ const ONB = {
 const onboardingLogs = () => logs.filter((l) => l.includes('onboarding:'));
 const welcomeOf = (list) => list.find((e) => /Welcome to the Superhuman/.test(e.body.subject));
 const prepOf = (list) => list.find((e) => /Preparation to Become/.test(e.body.subject));
+const alertOf = (list) => list.find((e) => /send the Cohort 2 welcome by hand/.test(e.body.subject));
 const visible = (html) => new JSDOM(html).window.document.body.textContent.replace(/\s+/g, ' ').trim();
 const hrefs = (html) => [...new JSDOM(html).window.document.querySelectorAll('a')]
   .map((a) => a.getAttribute('href'));
@@ -277,23 +278,100 @@ console.log('\nwho does not get them');
 
 console.log('\nthe kill switch');
 {
+  const noMemberEmail = (list) => !welcomeOf(list) && !prepOf(list);
+
   let res = await run('/thrivecart-webhook', TC, { env: { ONBOARDING_EMAILS_ENABLED: undefined } });
-  check('unset: nothing sent, and the order is still 200',
-    res.status === 200 && sent.length === 0, sent.map((e) => e.body.subject));
+  check('unset: no member email, and the order is still 200',
+    res.status === 200 && noMemberEmail(sent), sent.map((e) => e.body.subject));
   check('and the log says why', logs.some((l) => l.includes('ONBOARDING_EMAILS_ENABLED')),
     logs.filter((l) => l.includes('onboarding')));
 
   res = await run('/thrivecart-webhook', TC, { env: { ONBOARDING_EMAILS_ENABLED: 'false' } });
-  check('"false": nothing sent', sent.length === 0);
+  check('"false": no member email', noMemberEmail(sent), sent.map((e) => e.body.subject));
 
   res = await run('/thrivecart-webhook', TC, { env: { ONBOARDING_EMAILS_ENABLED: 'TRUE' } });
-  check('"TRUE": nothing sent, it has to be exactly "true"', sent.length === 0);
+  check('"TRUE": no member email, it has to be exactly "true"', noMemberEmail(sent));
 
   res = await run('/thrivecart-webhook', TC, { env: { ONBOARDING_EMAILS_ENABLED: '1' } });
-  check('"1": nothing sent', sent.length === 0);
+  check('"1": no member email', noMemberEmail(sent));
 
   res = await run('/thrivecart-webhook', TC, { env: { ONBOARDING_EMAILS_ENABLED: 'true' } });
-  check('"true": the pair goes out', sent.length === 2);
+  check('"true": the pair goes out, and no alert with it',
+    sent.length === 2 && !alertOf(sent), sent.map((e) => e.body.subject));
+}
+
+/* ---- paused: the team is told, so nobody buys and hears nothing --------- */
+
+console.log('\nwhile the member emails are paused');
+{
+  const PAUSED = { ONBOARDING_EMAILS_ENABLED: 'false' };
+
+  let res = await run('/thrivecart-webhook', TC, { env: PAUSED });
+  check('ThriveCart still gets its 200', res.status === 200);
+  check('exactly one email goes out, the internal alert',
+    sent.length === 1 && Boolean(alertOf(sent)), sent.map((e) => e.body.subject));
+
+  let a = alertOf(sent);
+  check('it goes to the team, not the buyer',
+    a && a.body.to.length === 1 && a.body.to[0] === 'emc@timerichclub.com',
+    a && a.body.to);
+  check('it comes from the same sender the member emails use',
+    a && a.body.from === ENV.ONBOARDING_FROM, a && a.body.from);
+  check('it is keyed on the member, so a replayed webhook cannot alert twice',
+    a && a.headers['Idempotency-Key'] === 'onboarding-paused-alert/member-abc',
+    a && a.headers['Idempotency-Key']);
+  check('the text carries the name, the address and what was bought, and says to send by hand',
+    a && a.body.text === 'New accelerator buyer: Bea Buyer, buyer@example.com, Superhuman Accelerator (not named on the order), $997.00, order TC-555. Automatic welcome emails are paused, send the Cohort 2 welcome by hand.',
+    a && a.body.text);
+  check('the html says the same thing', a && visible(a.body.html) === a.body.text,
+    a && visible(a.body.html));
+
+  // ThriveCart names the product when the cart was built that way.
+  await run('/thrivecart-webhook', { ...TC, base_product_name: 'Superhuman Accelerator' }, { env: PAUSED });
+  a = alertOf(sent);
+  check('a named product is used instead of the fallback',
+    a && a.body.text.includes('Bea Buyer, buyer@example.com, Superhuman Accelerator, $997.00, order TC-555.'),
+    a && a.body.text);
+
+  // A form-urlencoded order arrives flattened.
+  await run('/thrivecart-webhook', { ...TC, 'order_items[0][name]': 'Accelerator + Fellowship' }, { env: PAUSED });
+  a = alertOf(sent);
+  check('a flattened order item name is found too',
+    a && a.body.text.includes(', Accelerator + Fellowship, $997.00'), a && a.body.text);
+
+  await run('/thrivecart-webhook', { ...TC, customer: { email: 'buyer@example.com' } }, { env: PAUSED });
+  a = alertOf(sent);
+  check('an order with no name still alerts, saying so',
+    a && a.body.text.startsWith('New accelerator buyer: (no name on the order), buyer@example.com,'),
+    a && a.body.text);
+
+  // The +1 is a member too, so they would also have gone unwelcomed.
+  await run('/onboard', ONB, { env: PAUSED });
+  a = alertOf(sent);
+  check('a +1 named on /onboard alerts as a +1, not as a buyer',
+    sent.length === 1 && a &&
+    a.body.text === "New accelerator +1: Pat Plus, pat.plus@example.com, +1 seat on the buyer's order. Automatic welcome emails are paused, send the Cohort 2 welcome by hand.",
+    a && a.body.text);
+
+  // Everything that was already silent stays silent: no member email, no alert.
+  await run('/thrivecart-webhook', TC, { env: PAUSED, created: false });
+  check('an existing member: no alert either', sent.length === 0, sent.map((e) => e.body.subject));
+
+  await run('/thrivecart-webhook', { ...TC, event: 'order.refund' }, { env: PAUSED });
+  check('a refund: no alert', sent.length === 0);
+
+  await run('/thrivecart-webhook', { ...TC, mode: 'test' }, { env: PAUSED });
+  check('a test-mode order: no alert', sent.length === 0);
+
+  await run('/thrivecart-webhook', TC, { env: { ...PAUSED, RESEND_API_KEY: undefined } });
+  check('no Resend key: no alert, order still 200', sent.length === 0);
+
+  res = await run('/thrivecart-webhook', TC, { env: PAUSED, resendStatus: 500 });
+  check('Resend 500 on the alert: ThriveCart still gets its 200', res.status === 200);
+  check('and the failure is logged without an address',
+    logs.some((l) => l.includes('paused alert FAILED')) &&
+    !onboardingLogs().some((l) => l.toLowerCase().includes('buyer@example.com')),
+    onboardingLogs());
 }
 
 console.log('\nthe sender, and failures that must stay quiet');
