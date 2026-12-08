@@ -2640,14 +2640,24 @@ function centsToAmount(raw) {
 // Nothing in here logs an email address either.
 //
 // Env:
-//   ONBOARDING_EMAILS_ENABLED  must be exactly "true" or nothing is sent.
-//                              Default off, so the copy ships dark.
+//   ONBOARDING_EMAILS_ENABLED  must be exactly "true" or neither member email
+//                              is sent. Default off. While it is off a new
+//                              member does not land silently: one internal
+//                              alert goes to ONBOARDING_ALERT_TO instead, so
+//                              the welcome can be written by hand.
+//                              Both emails below still carry Cohort 1 dates,
+//                              which is why they are paused. Turning this back
+//                              on for Cohort 2 means rewriting that copy and
+//                              moving ONBOARDING_KICKOFF_MS first.
 //   ONBOARDING_FROM            sender; falls back to PORTAL_PASSCODE_FROM.
 //   RESEND_API_KEY             the existing key the passcode emails use.
 // ---------------------------------------------------------------------------
 
 const ONBOARDING_PREP_DELAY_MS = 2 * 60 * 60 * 1000;
 const ONBOARDING_REPLY_TO = "emc@timerichclub.com";
+
+// Where the internal "a buyer arrived and the welcome is paused" alert goes.
+const ONBOARDING_ALERT_TO = "emc@timerichclub.com";
 
 // Monday 26 October 2026, 12pm ET. ET is still daylight time that week (it
 // ends on 1 November), so noon is 16:00 UTC.
@@ -2896,13 +2906,63 @@ async function sendOnboardingResendEmail(env, { from, to, message, idempotencyKe
   if (!response.ok) throw new Error(`Resend send failed (${response.status})`);
 }
 
-// The whole thing, start to finish. Never throws and never logs an address.
-async function sendOnboardingEmails(env, { email, fullName, role, memberId }, tag, now = Date.now()) {
+// What the buyer bought, in words, for the internal alert. ThriveCart names
+// the product differently depending on how the cart was built, and a
+// form-urlencoded order arrives flattened ("order_items[0][name]"), so every
+// shape it is known to use is tried. The amount and the order id follow
+// whatever is found, so the alert says something useful even when the payload
+// never names the product at all.
+function thriveCartPurchaseLabel(body, amount, orderId) {
+  const b = body && typeof body === "object" ? body : {};
+  const direct = b.base_product_name || b.base_product_label || b.product_name ||
+    (b.order && (b.order.base_product_name || b.order.product_name));
+  let name = String(direct == null ? "" : direct).trim();
+  if (!name) {
+    const key = Object.keys(b).find((k) => /^order_items\[\d+\]\[name\]$/.test(k));
+    if (key) name = String(b[key] == null ? "" : b[key]).trim();
+  }
+
+  const parts = [clip(name, 120) || "Superhuman Accelerator (not named on the order)"];
+  if (amount) parts.push(`$${amount}`);
+  if (orderId) parts.push(`order ${clip(orderId, 60)}`);
+  return parts.join(", ");
+}
+
+// The internal alert that stands in for the member emails while they are
+// paused, so nobody buys and hears nothing. One email, to the team, carrying
+// the three things needed to write the welcome by hand: who, their address,
+// and what they bought.
+//
+// Keyed on the member id like the member emails are, so a replayed webhook
+// that somehow got past the created=true gate still maps to one alert at
+// Resend. Never throws, and never logs an address.
+async function sendOnboardingPausedAlert(env, { from, to, fullName, role, purchase, memberId }, tag) {
+  const lead = role === "second_seat" ? "New accelerator +1" : "New accelerator buyer";
+  const who = String(fullName || "").trim() || "(no name on the order)";
+  const what = String(purchase || "").trim() || "Superhuman Accelerator";
+  const line = `${lead}: ${who}, ${to}, ${what}. Automatic welcome emails are paused, send the Cohort 2 welcome by hand.`;
+
   try {
-    if (!onboardingEmailsEnabled(env)) {
-      console.log(tag, 'onboarding: SKIPPED - ONBOARDING_EMAILS_ENABLED is not "true"');
-      return;
-    }
+    await sendOnboardingResendEmail(env, {
+      from,
+      to: ONBOARDING_ALERT_TO,
+      message: {
+        subject: `${lead} - send the Cohort 2 welcome by hand`,
+        html: onboardingHtmlDocument(lead, `<p>${htmlEscape(line)}</p>`),
+        text: line,
+      },
+      idempotencyKey: `onboarding-paused-alert/${memberId}`,
+    });
+    console.log(tag, "onboarding: paused alert sent to the team");
+  } catch (err) {
+    console.error(tag, "onboarding: paused alert FAILED",
+      err && err.message ? err.message : "unknown error");
+  }
+}
+
+// The whole thing, start to finish. Never throws and never logs an address.
+async function sendOnboardingEmails(env, { email, fullName, role, purchase, memberId }, tag, now = Date.now()) {
+  try {
     if (!env.RESEND_API_KEY) {
       console.log(tag, "onboarding: SKIPPED - RESEND_API_KEY is not set on the worker");
       return;
@@ -2919,6 +2979,17 @@ async function sendOnboardingEmails(env, { email, fullName, role, memberId }, ta
     }
     if (!memberId) {
       console.log(tag, "onboarding: SKIPPED - no member id to key the send on");
+      return;
+    }
+
+    // The one switch. Off, and the member hears nothing automatic: the team
+    // gets the alert and sends the Cohort 2 welcome by hand. On, and the pair
+    // below goes out exactly as it always did. Everything the purchase does
+    // besides these emails - the Notion row, portal access - sits outside this
+    // function and is untouched either way.
+    if (!onboardingEmailsEnabled(env)) {
+      console.log(tag, 'onboarding: PAUSED - ONBOARDING_EMAILS_ENABLED is not "true"; alerting the team instead');
+      await sendOnboardingPausedAlert(env, { from, to, fullName, role, purchase, memberId }, tag);
       return;
     }
 
@@ -3051,7 +3122,11 @@ async function handleThriveCartWebhook(request, env, cors, ctx) {
     const portalWork = (async () => {
       const member = await upsertPortalMember(env, { email, fullName, role: "buyer", orderId }, "[TC]");
       if (member && member.created) {
-        await sendOnboardingEmails(env, { email, fullName, role: "buyer", memberId: member.id }, "[TC]");
+        await sendOnboardingEmails(env, {
+          email, fullName, role: "buyer",
+          purchase: thriveCartPurchaseLabel(body, orderAmount, orderId),
+          memberId: member.id,
+        }, "[TC]");
       }
     })();
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(portalWork);
@@ -3249,7 +3324,11 @@ async function handleOnboardSubmit(data, env, cors, ctx) {
       if (member && member.created) {
         await sendOnboardingEmails(
           env,
-          { email: attendeeEmail, fullName: attendeeName, role: "second_seat", memberId: member.id },
+          {
+            email: attendeeEmail, fullName: attendeeName, role: "second_seat",
+            purchase: "+1 seat on the buyer's order",
+            memberId: member.id,
+          },
           "[onboard]"
         );
       }
