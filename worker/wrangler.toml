@@ -65,9 +65,15 @@ binding = "PORTAL_LOGIN_RL"
 id = "a4db5f2916e0496f8851947b5a043e7a"
 
 [vars]
-# Locked to the live domain so only timerich.ai can submit the application form.
+# The domains allowed to submit the public forms. Anything not on this list
+# gets the FIRST entry back in Access-Control-Allow-Origin, which the browser
+# then rejects -- so a form on a new domain fails at submit with no sign that
+# CORS is the reason. That is exactly what the partner application did:
+# superhumanaccelerator.com was missing, so the preflight was refused and the
+# POST never left the page.
+#
 # Use "*" only when testing locally.
-ALLOWED_ORIGIN = "https://timerich.ai,https://www.timerich.ai,http://timerich.ai,http://www.timerich.ai"
+ALLOWED_ORIGIN = "https://timerich.ai,https://www.timerich.ai,http://timerich.ai,http://www.timerich.ai,https://superhumanaccelerator.com,https://www.superhumanaccelerator.com"
 
 # AI Revenue Accelerator application (POST /accelerator) -> its own Notion database.
 # Same NOTION_TOKEN integration must be connected to this database too.
@@ -184,6 +190,19 @@ NOTION_SUPERHUMAN_QUESTIONNAIRE_DATABASE_ID = "a4b3fdd6-c528-47a8-8ff6-ab27924b2
 # To turn them back on for Cohort 2: rewrite the copy and ONBOARDING_KICKOFF_MS
 # in worker/src/index.js first, then set this to "true" and deploy.
 ONBOARDING_EMAILS_ENABLED = "false"
+
+# Superhumans partner application (POST /partner-application) -> "Superhumans
+# Partner Applications". The page at superhumanaccelerator.com/application-role
+# posts the Notion column names themselves, so there is no mapping table: the
+# route reads the schema and matches them.
+#
+# The alert to Ella goes by email, not Slack, so it needs PARTNER_ALERT_TO (a
+# comma-separated list, already a secret) and the ONBOARDING_FROM /
+# PORTAL_PASSCODE_FROM sender. PARTNER_ALERT_CC is optional.
+#
+# IMPORTANT: connect the SAME Notion integration (NOTION_TOKEN) to this
+# database (... -> Connections) or writes will 404.
+NOTION_PARTNER_DATABASE_ID = "42bca5eb-e557-810f-b529-f1c30149d002"
 
 # Content workshop draw (POST /draw-entry) -> "Content Workshop Draw Entries".
 # Name, Email and the LinkedIn post URL off the form on /contentworkshop;
