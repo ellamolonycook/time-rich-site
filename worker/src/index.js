@@ -295,6 +295,28 @@ export default {
     // Twenty-one written answers, mapped property-by-property below: every
     // column on that database is plain text, and its names are the questions
     // themselves, so the mapping table is the contract with the page.
+    // Route: Superhumans partner application (POST /partner-application) ->
+    // "Superhumans Partner Applications". The page at
+    // superhumanaccelerator.com/application-role posts the Notion column
+    // names themselves, plus Lane, Primary seat and Source, so there is
+    // nothing to map here: createApplication reads the schema, matches them
+    // and answers the honeypot on its own. The route stamps Status = New.
+    //
+    // The Notion row is the part that must succeed. createApplication only
+    // answers 200 once the row is in, so a Notion failure reaches the page
+    // and the applicant still has their answers. The alert to Ella hangs off
+    // onSaved, which runs after the row exists and cannot take the
+    // submission down with it: notifyPartnerEmail never rejects, and
+    // waitUntil keeps it off the response the applicant is waiting on.
+    //
+    // There is deliberately no fallback to a second database, unlike
+    // /superhuman and /accelerator. A partner application that lands in the
+    // wrong place looks like it worked and is then never read, so a Notion
+    // problem is returned to the page instead, where somebody sees it.
+    if (path.endsWith("/partner-application")) {
+      return handlePartnerApplication(data, env, cors, ctx);
+    }
+
     if (path.endsWith("/strategy")) {
       return handleStrategy(data, env, cors, ctx);
     }
@@ -517,6 +539,328 @@ async function notifyFormsSlack(env, data, notionUrl) {
     // A network error can quote the URL it was trying to reach - redact it.
     console.log("feedback: Slack post failed", String((err && err.message) || err).split(url).join("[webhook]"));
   }
+}
+
+/* The partner application alert: one email, to everybody PARTNER_ALERT_TO
+ * names and anybody PARTNER_ALERT_CC does, carrying the answers that decide
+ * whether this is worth a call and a link to the row for everything else. An
+ * email rather than a Slack post because our Slack plan cannot take new form
+ * alerts. Both secrets are comma-separated lists, so a second reader can be
+ * added without a deploy. TO is what the alert needs to happen at all; CC is
+ * optional.
+ *
+ * This runs inside ctx.waitUntil() after the row is already in Notion, so it
+ * may neither reject nor delay the response. Everything is inside one try:
+ * building the message is as capable of throwing on a strange value as
+ * sending it is, and neither may surface. No recipient address is ever
+ * logged, nor the API key, not even inside an error Resend hands back.
+ */
+const PARTNER_ALERT_MAX = 300;
+
+/* One of the comma-separated alert secrets -> the addresses in it, trimmed,
+   with the empties a trailing or doubled comma leaves behind dropped. */
+function partnerAlertList(raw) {
+  return String(raw == null ? "" : raw).split(",")
+    .map((s) => s.trim()).filter((s) => s !== "");
+}
+
+async function notifyPartnerEmail(env, data, notionUrl) {
+  // Read before the try, because the redaction in the catch needs them too.
+  const to = partnerAlertList(env && env.PARTNER_ALERT_TO);
+  const cc = partnerAlertList(env && env.PARTNER_ALERT_CC);
+  /* Resend quotes back whichever address it refused, so every one of them
+     comes out of anything logged. Longest first: an address that contains a
+     shorter one must not be left behind as a half-redacted fragment. */
+  const redact = (s) => {
+    let out = String(s);
+    for (const addr of [...to, ...cc].sort((a, b) => b.length - a.length)) {
+      out = out.split(addr).join("[recipient]");
+    }
+    return out;
+  };
+  try {
+    if (!env.RESEND_API_KEY) {
+      console.log("partner-application: alert SKIPPED - RESEND_API_KEY is not set on the worker");
+      return;
+    }
+    const from = onboardingFrom(env);
+    if (!from) {
+      console.log("partner-application: alert SKIPPED - neither ONBOARDING_FROM nor PORTAL_PASSCODE_FROM is set");
+      return;
+    }
+    if (!to.length) {
+      console.log("partner-application: alert SKIPPED - PARTNER_ALERT_TO is not set on the worker");
+      return;
+    }
+
+    /* Every value is an applicant's typed answer, so it is cut to a length an
+       email can carry and escaped before it reaches any markup. The cap is
+       per answer, so one long one cannot swamp the rest of them. */
+    const field = (key) => clip(String(data[key] == null ? "" : data[key]).trim(), PARTNER_ALERT_MAX);
+
+    const htmlLines = [];
+    const textLines = [];
+    const row = (label, value) => {
+      if (!value) return;
+      htmlLines.push(`<p><strong>${htmlEscape(label)}:</strong> ${htmlEscape(value)}</p>`);
+      textLines.push(`${label}: ${value}`);
+    };
+    // A link is hyperlinked words in the HTML and the address in brackets in
+    // the text, the same way the onboarding emails do it.
+    const link = (label, value) => {
+      if (!value) return;
+      htmlLines.push(`<p><strong>${htmlEscape(label)}:</strong> ${onboardingLink(value, value)}</p>`);
+      textLines.push(`${label}: ${value}`);
+    };
+
+    const name = field("Full name") || field("Name");
+    const lane = field("Lane");
+
+    row("Name", name);
+    row("Email", field("Email"));
+    row("Lane", lane);
+    row("Seats", field("Seats applied for"));
+    row("Hours a week", field("Hours a week"));
+    row("Front facing", field("Front facing answer"));
+    row("Trial", field("Trial answer"));
+    link("LinkedIn", field("LinkedIn"));
+    link("Loom", field("Loom link"));
+    row("Source", field("Source"));
+    if (notionUrl) {
+      htmlLines.push(`<p>${onboardingLink(notionUrl, "Open in Notion")}</p>`);
+      textLines.push(onboardingLinkText(notionUrl, "Open in Notion"));
+    }
+
+    /* Plain text, not escaped: a subject line is not markup, and &#39; in an
+       inbox is worse than the apostrophe it came from. */
+    const subject = `New partner application: ${name || "Applicant"}`
+      + (lane ? ` (${lane})` : "");
+
+    const payload = {
+      from,
+      to,
+      subject,
+      html: onboardingHtmlDocument(subject, htmlLines.join("\n")),
+      text: textLines.join("\n"),
+    };
+    // Left off the payload entirely when unset, rather than sent as an [].
+    if (cc.length) payload.cc = cc;
+
+    const res = await partnerSendEmail(env, payload);
+    if (!res.ok) {
+      console.log("partner-application: alert email failed", res.status,
+        redact(clip(await res.text(), 200)));
+    }
+  } catch (err) {
+    console.log("partner-application: alert email failed",
+      redact(String((err && err.message) || err)));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Partner application safety nets
+ *
+ * An application is twenty minutes of someone's writing, so losing one is the
+ * worst thing this route can do. Three things stand between an applicant and
+ * that, and the Notion row is only the second of them:
+ *
+ *   1. The page keeps every answer in localStorage as it is typed and clears
+ *      it only on a 2xx, so a failed submit leaves the answers on screen.
+ *   2. THE COPY EMAIL, below. Before the Notion write is attempted at all,
+ *      the whole submission is emailed to PARTNER_COPY_TO. If Notion is down,
+ *      misconfigured, or rejects the write, the answers are already in an
+ *      inbox and the row can be added by hand.
+ *   3. If the Notion write then fails, a second short email names the
+ *      applicant and what Notion said, so somebody knows to go and do that.
+ *
+ * None of the three may ever be the reason a submission fails: every one of
+ * these functions swallows its own errors, and the only thing that decides
+ * what the applicant sees is the Notion write itself.
+ * ------------------------------------------------------------------------- */
+
+// Where the full copy and the save-failure note go. Deliberately one fixed
+// address and not a list: this is the archive, not the alert.
+const PARTNER_COPY_TO = "emc@timerichclub.com";
+
+// Per-answer cap on the copy email. Notion's own rich_text limit is 2000, so
+// at this cap the email always carries at least as much as the row would.
+const PARTNER_COPY_MAX = 2000;
+
+/* One POST to Resend, shared by the alert, the copy and the failure note, so
+   there is a single place the sender and the API key are read. Returns the
+   Response rather than throwing on a refusal, so each caller can log what
+   Resend said in its own words. Rejects only on a network failure, which
+   every caller already catches. */
+async function partnerSendEmail(env, payload) {
+  return fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+/* Every question and answer the page sent, in the order it sent them, which
+   is the order they were asked. The underscore keys are the page's own
+   bookkeeping (_gotcha, _loom_points, _note_charge) and are left out, the
+   same way the Notion write leaves them out. */
+function partnerAnswerRows(data) {
+  const rows = [];
+  for (const [key, raw] of Object.entries(data || {})) {
+    if (key.startsWith("_")) continue;
+    const value = String(raw == null ? "" : raw).trim();
+    if (!value) continue;
+    rows.push([key, clip(value, PARTNER_COPY_MAX)]);
+  }
+  return rows;
+}
+
+/* The copy email: the whole submission, before Notion is touched.
+ *
+ * Never throws and never logs an answer or an address. A failure here is
+ * logged and the submission carries on: a missing copy is bad, but refusing
+ * an application because we could not file it is worse.
+ */
+async function sendPartnerCopyEmail(env, data, at) {
+  try {
+    if (!env.RESEND_API_KEY) {
+      console.log("partner-application: copy SKIPPED - RESEND_API_KEY is not set on the worker");
+      return;
+    }
+    const from = onboardingFrom(env);
+    if (!from) {
+      console.log("partner-application: copy SKIPPED - neither ONBOARDING_FROM nor PORTAL_PASSCODE_FROM is set");
+      return;
+    }
+
+    const rows = partnerAnswerRows(data);
+    const name = String(data["Full name"] || data["Name"] || "").trim() || "Applicant";
+    const when = new Date(Number(at)).toISOString();
+
+    const htmlLines = [`<p><strong>Submitted:</strong> ${htmlEscape(when)}</p>`];
+    const textLines = [`Submitted: ${when}`, ""];
+    for (const [label, value] of rows) {
+      htmlLines.push(`<p><strong>${htmlEscape(label)}:</strong><br/>${htmlEscape(value)}</p>`);
+      textLines.push(`${label}: ${value}`);
+    }
+
+    const subject = `Partner application copy: ${name}`;
+    const res = await partnerSendEmail(env, {
+      from,
+      to: [PARTNER_COPY_TO],
+      subject,
+      html: onboardingHtmlDocument(subject, htmlLines.join("\n")),
+      text: textLines.join("\n"),
+    });
+    if (!res.ok) {
+      console.log("partner-application: copy email failed", res.status);
+      return;
+    }
+    console.log("partner-application: copy email sent,", rows.length, "answers");
+  } catch (err) {
+    console.log("partner-application: copy email failed",
+      String((err && err.message) || err));
+  }
+}
+
+/* The second email, sent only when the Notion write failed after the copy
+   went out. Short on purpose: the copy email already holds the answers, so
+   all this has to do is say whose application needs adding by hand and what
+   Notion said. Never throws. */
+async function sendPartnerSaveFailedEmail(env, data, detail) {
+  try {
+    if (!env.RESEND_API_KEY) return;
+    const from = onboardingFrom(env);
+    if (!from) return;
+
+    const name = String(data["Full name"] || data["Name"] || "").trim() || "Applicant";
+    const why = clip(String(detail == null ? "" : detail).trim() || "unknown error", 500);
+    const line = `Notion save failed for ${name}: ${why}`;
+    const subject = `Notion save failed for ${name}`;
+
+    const res = await partnerSendEmail(env, {
+      from,
+      to: [PARTNER_COPY_TO],
+      subject,
+      html: onboardingHtmlDocument(subject,
+        `<p>${htmlEscape(line)}</p><p>The full application is in the copy email next to this one, so the row can be added by hand.</p>`),
+      text: `${line}\n\nThe full application is in the copy email next to this one, so the row can be added by hand.`,
+    });
+    if (!res.ok) console.log("partner-application: save-failed email failed", res.status);
+  } catch (err) {
+    console.log("partner-application: save-failed email failed",
+      String((err && err.message) || err));
+  }
+}
+
+/* POST /partner-application.
+ *
+ * The order is the whole point: copy first, then Notion, then the alert.
+ *
+ * The honeypot and the missing-email check are repeated from
+ * createApplication rather than left to it, because they decide whether this
+ * is a real application at all and nothing should be emailed before that is
+ * settled. Both answer exactly as createApplication would, so the page sees
+ * no difference.
+ *
+ * What the applicant sees is decided by the Notion write alone. A failed copy
+ * email or a failed alert cannot change it, and a failed Notion write returns
+ * createApplication's own response, so the page keeps the answers and shows
+ * the wording it always has.
+ */
+async function handlePartnerApplication(data, env, cors, ctx) {
+  if (data && data._gotcha) return json({ ok: true }, 200, cors);
+  if (!(data && (data["Email"] || data.email))) {
+    return json({ error: "Email is required" }, 400, cors);
+  }
+
+  // Awaited, not backgrounded: the copy is the thing that makes an
+  // application impossible to lose, so it goes out before the write it is
+  // insuring against. One Resend call, and it cannot fail the submission.
+  await sendPartnerCopyEmail(env, data, Date.now());
+
+  const res = await createApplication(data, env, cors, env.NOTION_PARTNER_DATABASE_ID,
+    { Status: "New" },
+    (notionUrl) => {
+      /* The row is in, so send the alert -- by email, not Slack: our Slack
+         plan cannot take new form alerts. notifyPartnerEmail never rejects,
+         and waitUntil keeps it off the response the applicant is waiting
+         on. With no ctx (only the tests) the promise is left to settle on
+         its own, which is safe for the same reason. */
+      const sending = notifyPartnerEmail(env, data, notionUrl);
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(sending);
+    });
+
+  if (!res.ok) {
+    console.log("partner-application: Notion write FAILED", res.status, "- telling the team by email");
+    await sendPartnerSaveFailedEmail(env, data, await partnerFailureDetail(res));
+  }
+  return res;
+}
+
+/* What to put after the colon in "Notion save failed for Dana: ...".
+ *
+ * createApplication answers with its own JSON envelope, {error, detail},
+ * where detail is whatever Notion said. Sending that envelope as-is makes the
+ * email read like a stack trace, so the useful half is unwrapped: Notion's own
+ * words where there are any, the envelope's error where there are not, and the
+ * raw body if it is not our JSON at all.
+ *
+ * Reads from a clone, because the response itself still has to reach the page.
+ */
+async function partnerFailureDetail(res) {
+  let body = "";
+  try { body = await res.clone().text(); } catch { return "unknown error"; }
+  try {
+    const parsed = JSON.parse(body);
+    const detail = String(parsed.detail == null ? "" : parsed.detail).trim();
+    const error = String(parsed.error == null ? "" : parsed.error).trim();
+    if (detail) return clip(detail, 500);
+    if (error) return clip(error, 500);
+  } catch { }
+  return clip(body.trim(), 500) || "unknown error";
 }
 
 /* Where a video testimonial is allowed to live. Members send Looms, Drive
