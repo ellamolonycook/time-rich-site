@@ -5575,7 +5575,7 @@ a.tr-arena-name:hover{background:linear-gradient(180deg,transparent 64%,var(--sa
 .tr-vt-play::before{content:"";position:absolute;inset:-6px;border-radius:999px;border:1px solid rgba(255,255,255,.55);animation:tr-vt-pulse 2.4s ease-out infinite}
 .tr-vt-card:hover .tr-vt-play{transform:scale(1.1)}
 .tr-vt-watch{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.85)}
-.tr-vt-card .tr-who{margin:1rem .5rem 0;border-top:0;padding-top:0}
+.tr-vt-card .tr-who{margin:1rem .5rem 0;border-top:0;padding-top:0;min-height:3.4rem;align-items:flex-start}
 @keyframes tr-vt-pulse{0%{transform:scale(.9);opacity:.9}70%,100%{transform:scale(1.45);opacity:0}}
 .tr-vt-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:1.25rem}
 .tr-vt-modal[hidden]{display:none}
