@@ -5587,3 +5587,63 @@ a.tr-arena-name:hover{background:linear-gradient(180deg,transparent 64%,var(--sa
 .tr-vt-player,.tr-vt-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tr-vt-close{position:absolute;top:.6rem;right:.6rem;z-index:2;width:2.25rem;height:2.25rem;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#141210;font-size:1.4rem;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.tr-vt-item,.tr-vt-card,.tr-vt-play,.tr-vt-dialog,.tr-vt-backdrop{transition:none}.tr-vt-play::before,.tr-vt-poster::after{animation:none;display:none}.tr-vt-item{opacity:1;transform:none}}
+
+/* ===== Cohort 2 v2 page (12 Dec) ===== */
+.tr-h1{font-size:clamp(2.15rem,4.4vw,3.6rem);line-height:1.04}
+.tr-note{font-size:.85rem;color:var(--subtle)}
+.tr-hcard-312{right:-1rem;top:42%}
+@media (min-width:640px){.tr-hcard-312{right:-2.5rem}}
+.tr-312{display:flex;align-items:center;justify-content:center;gap:1.25rem 1.75rem;flex-wrap:wrap;text-align:left;margin-bottom:2.5rem}
+.tr-312-num{font-family:var(--font-display);font-weight:600;font-size:clamp(4.5rem,11vw,8rem);line-height:.9;letter-spacing:-.05em;color:var(--primary-deep);background-image:linear-gradient(transparent 62%,var(--sage) 62%,var(--sage) 94%,transparent 94%);padding:0 .06em}
+.tr-312-line{font-family:var(--font-display);font-weight:600;font-size:clamp(1.5rem,3vw,2.25rem);letter-spacing:-.02em;color:var(--foreground);line-height:1.1}
+.tr-bigline{font-family:var(--font-display);font-weight:600;font-size:clamp(2rem,4.6vw,3.5rem);letter-spacing:-.035em;line-height:1.05}
+.tr-num{font-family:var(--font-display);font-weight:600;font-size:1.6rem;color:var(--lime);letter-spacing:-.02em}
+.tr-out{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.25rem}
+.tr-out>div{grid-column:span 2}
+.tr-out>div:nth-child(4){grid-column:2 / span 2}
+@media (max-width:1023px){.tr-out{grid-template-columns:repeat(2,minmax(0,1fr))}.tr-out>div,.tr-out>div:nth-child(4){grid-column:auto}.tr-out>div:last-child{grid-column:1 / -1}}
+@media (max-width:640px){.tr-out{grid-template-columns:1fr}.tr-out>div:last-child{grid-column:auto}}
+.tr-why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+@media (max-width:640px){.tr-why{grid-template-columns:1fr}}
+.tr-weeks{list-style:none;padding:0;margin-bottom:0;border:1px solid var(--border);border-radius:1.5rem;overflow:hidden;background:var(--card)}
+.tr-wk{display:grid;grid-template-columns:7rem minmax(0,1.1fr) minmax(0,1fr);gap:1.5rem;align-items:center;padding:1.4rem 1.75rem;border-top:1px solid var(--border);transition:background .25s}
+.tr-wk:first-child{border-top:0}
+.tr-wk:hover{background:color-mix(in oklch,var(--sage-light) 45%,transparent)}
+.tr-wk-n{display:flex;flex-direction:column;font-family:var(--font-display);font-weight:600;font-size:2.4rem;line-height:1;letter-spacing:-.04em;color:var(--primary-deep)}
+.tr-wk-n .label-mono{font-size:.65rem;letter-spacing:.14em;color:var(--subtle);margin-bottom:.35rem}
+.tr-wk-build,.tr-wk-out{display:flex;flex-direction:column;gap:.35rem}
+.tr-wk-build b{font-family:var(--font-display);font-weight:600;font-size:1.3rem;letter-spacing:-.02em;color:var(--foreground)}
+.tr-wk-out{font-size:1rem;color:var(--body)}
+.tr-wk .label-mono{font-size:.65rem}
+@media (max-width:700px){.tr-wk{grid-template-columns:3.5rem minmax(0,1fr);gap:.4rem 1rem;padding:1.2rem 1.1rem;align-items:start}.tr-wk-n{grid-row:span 2;font-size:2rem}.tr-wk-out{grid-column:2}}
+/* video cards with faces */
+.tr-vt-face .tr-vt-photo{position:relative;display:block;aspect-ratio:1/1;border-radius:1.1rem;overflow:hidden;background:var(--sage-light)}
+.tr-vt-face .tr-vt-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.tr-vt-face:hover .tr-vt-photo img{transform:scale(1.04)}
+.tr-vt-face .tr-vt-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(14,13,11,.55))}
+.tr-vt-face .tr-vt-cta{position:absolute;left:1rem;bottom:1rem;z-index:2}
+.tr-vt-stat{position:absolute;top:.85rem;left:.85rem;z-index:2;padding:.35rem .7rem;border-radius:999px;background:var(--card);color:var(--primary-deep);font-family:var(--font-display);font-weight:600;font-size:.9rem;box-shadow:0 8px 20px -12px rgba(0,0,0,.45)}
+.tr-vt-key{display:block;margin:1.1rem .5rem 0;font-family:var(--font-display);font-weight:600;font-size:1.12rem;line-height:1.35;letter-spacing:-.01em;color:var(--foreground)}
+.tr-vt-face .tr-who{margin-top:auto;padding-top:1rem}
+.tr-vt-face{gap:0}
+/* pull quotes */
+.tr-quotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+@media (max-width:760px){.tr-quotes{grid-template-columns:1fr}}
+.tr-quote{margin:0;padding:2rem;border-radius:1.5rem;background:var(--inverse);color:var(--inverse-foreground)}
+.tr-quote blockquote{margin:0;font-family:var(--font-display);font-weight:600;font-size:clamp(1.3rem,2.2vw,1.7rem);line-height:1.25;letter-spacing:-.02em}
+.tr-quote figcaption{margin-top:1rem;font-family:var(--font-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--inverse-muted)}
+/* who teaches */
+.tr-host{display:grid;grid-template-columns:160px minmax(0,1fr);gap:1.75rem;align-items:center;max-width:52rem}
+.tr-host img{width:160px;height:160px;border-radius:1.25rem;object-fit:cover;border:1px solid var(--border)}
+@media (max-width:640px){.tr-host{grid-template-columns:96px minmax(0,1fr);gap:1rem}.tr-host img{width:96px;height:96px}}
+.tr-arena-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1099px){.tr-arena-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.tr-arena-3{grid-template-columns:1fr}}
+.tr-initials{position:absolute;inset:0;display:grid;place-items:center;background:var(--sage);color:var(--primary-deep);font-family:var(--font-display);font-weight:600;font-size:2.2rem}
+.tr-talk{color:var(--inverse-foreground);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--inverse-muted)}
+.tr-talk:hover{text-decoration-color:currentColor}
+@media (prefers-reduced-motion:reduce){.tr-vt-face .tr-vt-photo img,.tr-wk{transition:none}}
+.\[animation-delay\:-2\.5s\]{animation-delay:-2.5s}
+#after{padding-top:5rem;padding-bottom:5rem}
+@media (min-width:640px){#after{padding-top:6rem;padding-bottom:6rem}}
+.tr-nowrap{white-space:nowrap}
