@@ -1127,8 +1127,21 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 
 /* The one way out of the head: a quiet link to the prompts, which is the
    first thing most members want and five rows down on a phone. */
-.trp-dh-jump {
+/* One or two links, side by side, sharing the jump area. */
+.trp-dh-head-links {
   grid-area: jump;
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+}
+
+@media (min-width: 640px) {
+  .trp-dh-head-links { justify-self: end; }
+}
+
+.trp-dh-jump {
   justify-self: start;
   /* A proper tap target on a phone, where it is a line of its own; quieter
      on a laptop, where it rides on the title's row. */
@@ -1148,7 +1161,18 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 .trp-dh-jump:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
 
 @media (min-width: 640px) {
-  .trp-dh-jump { justify-self: end; min-height: 32px; }
+  .trp-dh-jump { min-height: 32px; }
+}
+
+/* On the admin page the Deal Hub link is marked aria-current="true" --
+   the current item in this set, which is honest, because the admin table
+   is not the Deal Hub itself. The portal's green pill is keyed on
+   aria-current="page", so it is brought in here, scoped to this one
+   page rather than loosened for every other. */
+[data-trp-portal-admin] .trp-nav-link[aria-current='true'] {
+  background: rgb(var(--c-green));
+  color: rgb(var(--c-bg));
+  font-weight: 500;
 }
 
 /* ---- the stepper ------------------------------------------------------
@@ -1474,6 +1498,37 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   caret-color: var(--trp-deep);
   /* Chrome re-applies its own background after a moment otherwise. */
   transition: background-color 5000s ease-in-out 0s;
+}
+
+/* ---- the badges, repainted ---------------------------------------------
+   .trp-sc-pill is shared with the old member-facing table and paints Warm
+   with --trp-lime, which is the near-yellow this page does not use. Both
+   Deal Hub pages are .trp-dh, so the badges are repainted here: Warm is the
+   deeper sage with an olive hairline so it still reads apart from Cold,
+   Lead stays the deep green, and Duplicate keeps the reserved purple --
+   purple is the portal's "not yet", which is exactly what a duplicate is.
+   --------------------------------------------------------------------- */
+
+.trp-dh .trp-sc-pill {
+  background: var(--trp-sagelt);
+  color: var(--trp-deep);
+  border: 1px solid transparent;
+}
+
+.trp-dh .trp-sc-pill.is-warm {
+  background: var(--trp-sage);
+  border-color: var(--trp-olive);
+  color: var(--trp-deep);
+}
+
+.trp-dh .trp-sc-pill.is-lead {
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+}
+
+.trp-dh .trp-sc-pill.is-dupe {
+  background: var(--trp-plumbg);
+  color: var(--trp-plum);
 }
 
 /* ---- the page's one button shape ---------------------------------------
@@ -1860,3 +1915,433 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 [data-sc-locked][hidden],
 [data-sc-field-identity][hidden],
 [data-sc-step-agreement][hidden] { display: none !important; }
+
+/* =====================================================================
+ * Super Connector Club - the Deal Hub admin dashboard.
+ *
+ * The Deal Hub's own tokens, spacing and buttons: .trp-dh wraps this page
+ * too, so the 8px rhythm, the card padding, the green button and the
+ * repainted fields all come for free. Nothing here is cream or lime --
+ * surfaces are the off-white, soft fills the two sages, and the one
+ * emphasis colour is the deep green.
+ *
+ * Wider than the Deal Hub, because this is a table: 1200px rather than
+ * 960. Everything is still narrow-first and checked at 375px, where the
+ * stat cards go two up, the charts one per row and the table becomes a
+ * stack of cards.
+ * ===================================================================== */
+
+.trp-dh-wide { max-width: 1200px; }
+
+/* ---- the Last updated / Refresh line ----------------------------------- */
+
+.trp-ad-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: -24px;
+}
+
+.trp-ad-updated { font-size: 13px; color: var(--trp-soft); }
+
+.trp-ad-refresh { min-height: 36px; padding: 8px 16px; font-size: 13px; }
+
+/* ---- the key numbers ---------------------------------------------------
+   Two up on a phone, three from 640px, six across from 1040px. */
+
+.trp-ad-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .trp-ad-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+
+@media (min-width: 1040px) {
+  .trp-ad-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+.trp-ad-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .trp-ad-stat { padding: 24px; }
+}
+
+.trp-ad-stat-n {
+  font-family: var(--trp-display);
+  font-size: clamp(26px, 5vw, 32px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--trp-deep);
+}
+
+.trp-ad-stat-l {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--trp-soft);
+}
+
+.trp-ad-stat-d {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--trp-olive);
+}
+
+/* ---- the charts --------------------------------------------------------
+   One per row on a phone, two up from 900px. Each is a card with a title
+   and an inline SVG; there is no charting library on this page and no
+   request for one. */
+
+.trp-ad-charts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .trp-ad-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+}
+
+.trp-ad-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--trp-line);
+  border-radius: 20px;
+  background: var(--trp-offwhite);
+  min-width: 0;
+}
+
+.trp-ad-chart-h {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+.trp-ad-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.trp-ad-chart-empty { margin: 0; font-size: 13px; color: var(--trp-soft); }
+
+/* The leaderboard is a small table rather than bars: five names with three
+   numbers each reads better as rows. */
+.trp-ad-board { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.trp-ad-board th,
+.trp-ad-board td { text-align: right; padding: 8px 0 8px 16px; color: var(--trp-deep); }
+
+.trp-ad-board th:first-child,
+.trp-ad-board td:first-child { text-align: left; padding-left: 0; }
+
+.trp-ad-board th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+  border-bottom: 1px solid var(--trp-line);
+  white-space: nowrap;
+}
+
+.trp-ad-board td { border-bottom: 1px solid var(--trp-line); }
+.trp-ad-board tr:last-child td { border-bottom: 0; }
+
+/* ---- the filter bar ----------------------------------------------------
+   One row of controls on a laptop, stacked on a phone. Search takes the
+   room it needs; the two actions sit at the end. */
+
+.trp-ad-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+}
+
+@media (min-width: 720px) {
+  .trp-ad-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .trp-ad-search { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1100px) {
+  .trp-ad-filters { grid-template-columns: 1.6fr repeat(5, minmax(0, 1fr)); align-items: end; }
+  .trp-ad-search { grid-column: auto; }
+  .trp-ad-filter-acts { grid-column: 1 / -1; }
+}
+
+.trp-ad-search,
+.trp-ad-filter { margin: 0; display: grid; gap: 8px; min-width: 0; }
+
+.trp-ad-filter-acts {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trp-ad-filter-acts > * { flex: 1 1 auto; }
+
+@media (min-width: 560px) {
+  .trp-ad-filter-acts { justify-content: flex-end; }
+  .trp-ad-filter-acts > * { flex: 0 0 auto; }
+}
+
+/* ---- the table ---------------------------------------------------------
+   Thin row lines, no zebra, a sticky header, and cards under 900px. The
+   admin table is its own thing now rather than the Deal Hub's: it has a row
+   menu and a status picker in it, which the member-facing one does not. */
+
+.trp-ad-count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--trp-soft);
+}
+
+.trp-ad-wrap {
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  overflow: hidden;
+}
+
+.trp-ad-scroll { overflow-x: auto; }
+
+.trp-ad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: var(--trp-deep);
+}
+
+.trp-ad-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+  white-space: nowrap;
+  background: var(--trp-sagelt);
+  border-bottom: 1px solid var(--trp-line);
+}
+
+.trp-ad-table td {
+  padding: 12px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--trp-line);
+}
+
+.trp-ad-table tbody tr:last-child td { border-bottom: 0; }
+.trp-ad-table tbody tr:hover td { background: rgb(var(--c-rule) / .035); }
+
+.trp-ad-person { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+
+.trp-ad-person-name { color: var(--trp-deep); }
+
+/* The LinkedIn mark, as a link beside the name. */
+.trp-ad-in {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--trp-soft);
+}
+
+.trp-ad-in:hover { color: var(--trp-deep); background: rgb(var(--c-rule) / .06); }
+.trp-ad-in:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+.trp-ad-in svg { width: 16px; height: 16px; }
+
+.trp-ad-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* The status picker in a row: the shared field style, sized down. */
+.trp-ad-status { min-height: 36px; padding: 7px 10px; font-size: 13px; }
+
+/* ---- the row menu ------------------------------------------------------ */
+
+.trp-ad-menu { position: relative; }
+
+.trp-ad-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--trp-soft);
+  cursor: pointer;
+}
+
+.trp-ad-dots:hover { color: var(--trp-deep); border-color: var(--trp-line); }
+.trp-ad-dots:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+.trp-ad-dots svg { width: 16px; height: 16px; }
+
+.trp-ad-pop {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  z-index: 3;
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--trp-line);
+  border-radius: 12px;
+  background: var(--trp-offwhite);
+  box-shadow: 0 16px 40px -24px rgba(26, 24, 22, .45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trp-ad-pop[hidden] { display: none; }
+
+.trp-ad-pop-line { margin: 0; font-size: 13px; line-height: 1.45; color: var(--trp-soft); }
+
+.trp-ad-pop-act {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--trp-line);
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--trp-deep);
+  cursor: pointer;
+}
+
+.trp-ad-pop-act:hover { border-color: var(--trp-deep); }
+.trp-ad-pop-act:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+
+/* ---- paging ------------------------------------------------------------ */
+
+.trp-ad-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 16px;
+}
+
+.trp-ad-pager-at { font-size: 13px; color: var(--trp-soft); }
+
+.trp-ad-pager-acts { display: flex; gap: 8px; }
+
+.trp-ad-page {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--trp-line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--trp-deep);
+  cursor: pointer;
+}
+
+.trp-ad-page:hover:not(:disabled) { border-color: var(--trp-deep); }
+.trp-ad-page:disabled { opacity: .4; cursor: default; }
+.trp-ad-page:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+
+/* ---- the empty states -------------------------------------------------- */
+
+.trp-ad-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  text-align: left;
+}
+
+.trp-ad-empty-h {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--trp-deep);
+}
+
+.trp-ad-empty-l { margin: 0; font-size: 14px; line-height: 1.5; color: var(--trp-soft); }
+.trp-ad-empty .trp-btn { margin-top: 8px; }
+
+/* ---- cards under 900px -------------------------------------------------
+   The same markup, read as a stack. Every cell carries its column name in
+   data-label, which is what the ::before draws. */
+
+@media (max-width: 899px) {
+  .trp-ad-wrap { border: 0; border-radius: 0; background: none; overflow: visible; }
+  .trp-ad-scroll { overflow-x: visible; }
+  .trp-ad-table, .trp-ad-table tbody, .trp-ad-table tr, .trp-ad-table td { display: block; width: 100%; }
+  .trp-ad-table thead { display: none; }
+
+  .trp-ad-table tr {
+    border: 1px solid var(--trp-line);
+    border-radius: 16px;
+    background: var(--trp-offwhite);
+    padding: 8px 0;
+    margin-bottom: 16px;
+  }
+
+  .trp-ad-table tbody tr:hover td { background: none; }
+
+  .trp-ad-table td {
+    border-bottom: 0;
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .trp-ad-table td::before {
+    content: attr(data-label);
+    flex: 0 0 96px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--trp-soft);
+  }
+
+  .trp-ad-table td:empty { display: none; }
+  .trp-ad-status { width: auto; flex: 1 1 auto; }
+  /* The menu sits in the corner of the card rather than on a line of its
+     own with an empty label beside it. */
+  .trp-ad-table td[data-label=''] { justify-content: flex-end; }
+  .trp-ad-table td[data-label='']::before { display: none; }
+}

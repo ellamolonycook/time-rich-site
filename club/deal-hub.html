@@ -237,7 +237,12 @@
             <!-- Last in the source, which is the order a phone and a screen
                  reader both want; from 640px the stylesheet lifts it onto the
                  title's row, right-aligned. -->
-            <a class="trp-dh-jump" href="#prompts">Prompts</a>
+            <span class="trp-dh-head-links">
+              <a class="trp-dh-jump" href="#prompts">Prompts</a>
+              <!-- Admins only, and shown from the payload. The dashboard
+                   itself refuses anyone else in Postgres regardless. -->
+              <a class="trp-dh-jump" data-sc-admin-link hidden href="deal-hub-admin">Admin dashboard</a>
+            </span>
           </header>
 
           <!-- =============================================== THE STEPPER -->

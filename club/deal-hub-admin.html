@@ -211,65 +211,96 @@
   <!-- MAIN APP AREA -->
   <div class="flex-1 flex">
     <main class="flex-1 relative bg-transparent">
-      <div class="relative z-10 px-3 sm:px-6 lg:px-12 py-8 lg:py-12 flex justify-center w-full">
-        <div class="w-full space-y-10 max-w-[1400px]" data-portal-deal-hub>
+      <div class="relative z-10 px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex justify-center w-full">
+        <div class="trp-dh trp-dh-wide" data-portal-deal-hub>
 
-          <header class="trp-page-head">
-            <div class="space-y-4">
-              <span class="trp-kicker">Super Connector Club</span>
-              <h1 class="trp-title">Deal Hub admin<span class="trp-stop">.</span></h1>
-              <p class="trp-lede">Every row every Super Connector has shared, newest first.</p>
-            </div>
+          <!-- ================================================== THE HEAD -->
+          <header class="trp-dh-head">
+            <h1 class="trp-dh-title">Deal Hub admin<span class="trp-stop">.</span></h1>
+            <p class="trp-dh-intro">Every lead your Super Connectors have shared, newest first.</p>
+            <span class="trp-dh-head-links">
+              <a class="trp-dh-jump" href="deal-hub">Back to Deal Hub</a>
+            </span>
           </header>
 
-          <section class="glass-card is-static trp-sc-card" aria-labelledby="sc-filters-heading">
-            <h2 id="sc-filters-heading" class="trp-section-title">Filters</h2>
-            <div class="trp-sc-filters">
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-f-kind">Lead or Network</label>
+          <!-- The clock and the way to restart it. Everything on this page is
+               worked out from one fetch, so one Refresh redraws the lot. -->
+          <div class="trp-ad-bar">
+            <span class="trp-ad-updated">Last updated <span data-sc-updated>&mdash;</span></span>
+            <button type="button" class="trp-btn trp-btn-outline trp-ad-refresh" data-sc-refresh>Refresh</button>
+          </div>
+
+          <!-- ============================================== KEY NUMBERS -->
+          <!-- Six cards, all counted in the browser from the rows already
+               loaded. No second request and no new route. -->
+          <section class="trp-dh-sec" aria-labelledby="ad-stats-h">
+            <h2 id="ad-stats-h" class="sr-only">Key numbers</h2>
+            <div data-sc-stats class="trp-ad-stats"></div>
+          </section>
+
+          <!-- ================================================== CHARTS -->
+          <section class="trp-dh-sec" aria-labelledby="ad-charts-h">
+            <h2 id="ad-charts-h">At a glance</h2>
+            <div data-sc-charts class="trp-ad-charts"></div>
+          </section>
+
+          <!-- =================================================== THE TABLE -->
+          <section class="trp-dh-sec" aria-labelledby="ad-rows-h">
+            <h2 id="ad-rows-h">Leads</h2>
+
+            <!-- One compact bar: search, then the five filters, with the two
+                 actions on the right. -->
+            <div class="trp-ad-filters">
+              <p class="trp-ad-search">
+                <label class="sr-only" for="sc-f-search">Search by person or company</label>
+                <input class="trp-sc-input" id="sc-f-search" type="search"
+                       placeholder="Search person or company" data-sc-search
+                       autocapitalize="off" autocorrect="off" spellcheck="false"/>
+              </p>
+
+              <p class="trp-ad-filter">
+                <label class="trp-dh-label" for="sc-f-kind">Lead or Network</label>
                 <select class="trp-sc-input" id="sc-f-kind" data-sc-filter="kind">
-                  <option value="">All</option>
-                  <option value="lead">Lead</option>
+                  <option value="lead">Leads</option>
                   <option value="network">Network</option>
+                  <option value="">All rows</option>
                 </select>
               </p>
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-f-connector">Connector</label>
+              <p class="trp-ad-filter">
+                <label class="trp-dh-label" for="sc-f-connector">Connector</label>
                 <select class="trp-sc-input" id="sc-f-connector" data-sc-filter="connector">
                   <option value="">All</option>
                 </select>
               </p>
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-f-warmth">Warm or Cold</label>
+              <p class="trp-ad-filter">
+                <label class="trp-dh-label" for="sc-f-warmth">Warm or Cold</label>
                 <select class="trp-sc-input" id="sc-f-warmth" data-sc-filter="warmth">
                   <option value="">All</option>
                   <option value="warm">Warm</option>
                   <option value="cold">Cold</option>
                 </select>
               </p>
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-f-status">Status</label>
+              <p class="trp-ad-filter">
+                <label class="trp-dh-label" for="sc-f-status">Status</label>
                 <select class="trp-sc-input" id="sc-f-status" data-sc-filter="status">
                   <option value="">All</option>
                 </select>
               </p>
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-f-dupes">Duplicates</label>
+              <p class="trp-ad-filter">
+                <label class="trp-dh-label" for="sc-f-dupes">Duplicates</label>
                 <select class="trp-sc-input" id="sc-f-dupes" data-sc-filter="duplicates">
                   <option value="">All</option>
                   <option value="yes">Duplicates only</option>
                   <option value="no">No duplicates</option>
                 </select>
               </p>
-            </div>
-            <p class="trp-sc-actions">
-              <button type="button" class="trp-btn trp-btn-pastel" data-sc-export>Export to CSV</button>
-              <button type="button" class="trp-copy" data-sc-refresh>Refresh</button>
-            </p>
-          </section>
 
-          <section class="space-y-5" aria-labelledby="sc-rows-heading">
-            <h2 id="sc-rows-heading" class="trp-section-title">Rows</h2>
+              <p class="trp-ad-filter-acts">
+                <button type="button" class="trp-btn trp-dh-btn" data-sc-export>Export to CSV</button>
+                <button type="button" class="trp-btn trp-btn-outline" data-sc-clear>Clear filters</button>
+              </p>
+            </div>
+
             <div data-sc-admin-rows data-portal-message>
               <p class="trp-sc-note" role="status">Loading the table&hellip;</p>
             </div>

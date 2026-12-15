@@ -351,7 +351,12 @@ jsdom does no layout, so the 16:9 box, the rounded corners, the video-beside
 -card / video-above-card switch at 760px and the absence of sideways
 scrolling at 320–1440px are eyeball checks.
 
-## `super-connector.test.mjs`
+## `super-connector.test.mjs` and `super-connector-pages.test.mjs`
+
+The Super Connector Club, in two halves. PGlite is a whole Postgres in wasm
+and jsdom is a whole browser; one process running eighteen page loads beside a
+database ran Node out of memory, so the SQL and the Worker routes are one
+suite and the pages are another. Run both: `npm run test:superconnector`.
 
 The Super Connector Club: the migration run for real in PGlite, the five
 Worker routes with Supabase stubbed and Slack made to fail, and the three
@@ -485,6 +490,32 @@ The rules it exists to pin:
   "What columns?". **There is no separate Your details form**: name and
   email show as a compact line with Edit, and the LinkedIn field sits inside
   the card, open while it is empty.
+- **The admin dashboard works everything out in the browser.** One fetch of
+  `/portal-sc-admin` with **no filters**, which the suite asserts, and the six
+  numbers, all four charts, the search, the five filters and the paging are
+  computed from the rows it returns — so a filter never changes the numbers
+  above it, which is checked by filtering down to nothing and reading them
+  again. Sixty stub rows across three connectors, every status, both warmths
+  and a spread of dates drive it. The charts are inline SVG with every value
+  written on the chart; the suite reads the `<text>` nodes rather than
+  trusting the drawing, checks Passed is a muted line and not a pipeline
+  stage, that an area the prompt did not write counts as Other, that eight
+  weeks are labelled, and that the leaderboard is ranked by leads. No chart
+  library is loaded and nothing is fetched for a chart.
+- **The admin table.** Columns in order, sticky header, no zebra, 25 to a
+  page with Previous and Next driven both ways, leads first with network rows
+  behind the filter, search by person and by company, a LinkedIn icon link in
+  a new tab, the duplicate badge only where set, the status picker still
+  calling the admin-only route, and the row menu asking before it deletes —
+  the suite checks that clicking Delete fires **no** request until "Yes,
+  delete it". Both empty states, and the no-matches one clearing the filters
+  itself.
+- **No cream on either Deal Hub page, badges included.** The suite injects the
+  field rules from the stylesheet and reads `getComputedStyle().background`
+  back off every input and select on both the Deal Hub and the dashboard:
+  jsdom resolves which rule wins (not what a custom property holds), so what
+  comes back names the token. `.trp-sc-pill.is-warm` was `--trp-lime`, so the
+  badges are repainted inside `.trp-dh` as well.
 - **The floating pills follow their pages.** "Submit testimonial & win" and
   "Feedback" both lead to accelerator pages a connector-only member is
   turned away from, so the row is hidden for them and the footer padding

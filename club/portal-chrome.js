@@ -1104,7 +1104,10 @@
 
   /* ---- the pill, and the panel it opens -------------------------------- */
 
-  var NO_PILL = /\/club\/(feedback|testimonial|signin)(\.html)?\/?$/;
+  // deal-hub-admin is in here because it is a desk, not a page to be
+  // nudged on: Ella and Ash are reviewing other people's leads, and a
+  // floating "Submit testimonial & win" over the table is noise.
+  var NO_PILL = /\/club\/(feedback|testimonial|signin|deal-hub-admin)(\.html)?\/?$/;
 
   /* Switched off on 8 Nov until Ella approved the new feedback form; her
      9 Nov brief is that approval, so the pill, the footer links and the

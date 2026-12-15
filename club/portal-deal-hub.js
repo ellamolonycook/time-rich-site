@@ -929,6 +929,12 @@
     var connector = member.super_connector === true;
     var i;
 
+    // The way to the dashboard, for the two or three people who have one.
+    // The dashboard refuses everybody else in Postgres, so this is the
+    // signpost and not the lock.
+    var admin = document.querySelectorAll('[data-sc-admin-link]');
+    for (i = 0; i < admin.length; i++) admin[i].hidden = member.admin !== true;
+
     var mine = document.querySelectorAll('[data-sc-connector-only]');
     for (i = 0; i < mine.length; i++) mine[i].hidden = !connector;
 
