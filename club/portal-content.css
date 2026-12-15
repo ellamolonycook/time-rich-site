@@ -1103,11 +1103,36 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   color: var(--trp-soft);
 }
 
+/* The one way out of the head: a quiet link to the prompts, which is the
+   first thing most members want and five rows down on a phone. */
+.trp-dh-jump {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--trp-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--trp-line);
+}
+
+.trp-dh-jump:hover { text-decoration-color: var(--trp-deep); }
+
+.trp-dh-jump:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
 /* ---- the stepper ------------------------------------------------------
-   Five steps across on a laptop, two up at tablet width, one on a phone.
-   The joining line is drawn only in the five-across layout, where it is
-   the thing that makes it read as a sequence; stacked, the numbers do
-   that on their own and a line between rows would be noise. */
+   A sequence, read as one: numbered circles joined by a line, each with its
+   title under the number and one short line under that. No boxes -- the
+   numbers and the line between them do the work, which is what lets it sit
+   quietly above the rest of the page.
+
+   Left to right from 900px, top to bottom below it, and the joining line
+   turns with it. Every step is the same height at every width, because the
+   grid rows are equal and the title and sub-line are each given their own
+   row inside the step.
+   --------------------------------------------------------------------- */
 
 .trp-dh-steps {
   list-style: none;
@@ -1115,101 +1140,151 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   padding: 0;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 8px;
-  counter-reset: dh-step;
-}
-
-@media (min-width: 560px) {
-  .trp-dh-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  gap: 0;
 }
 
 @media (min-width: 900px) {
-  .trp-dh-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-}
-
-.trp-dh-step { position: relative; min-width: 0; }
-
-.trp-dh-step > a,
-.trp-dh-step > span {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 12px 16px;
-  border: 1px solid var(--trp-line);
-  border-radius: 16px;
-  background: var(--trp-offwhite);
-  color: var(--trp-deep);
-  font-size: 14px;
-  line-height: 1.35;
-  text-decoration: none;
-  transition: border-color 160ms ease, background 160ms ease;
-}
-
-@media (min-width: 900px) {
-  .trp-dh-step > a,
-  .trp-dh-step > span {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    min-height: 96px;
-    padding: 16px;
+  .trp-dh-steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* One row each for the circle, the title and the sub-line, so step 4's
+       two-line title cannot push its sub-line below step 5's. */
+    grid-template-rows: auto auto 1fr;
   }
 }
 
-.trp-dh-step > a:hover {
-  border-color: var(--trp-deep);
-  background: var(--trp-cream);
+.trp-dh-step {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  /* Narrow: the circle in a column of its own with the words beside it. */
+  grid-template-columns: 32px 1fr;
+  align-items: start;
+  gap: 0 16px;
+  padding-bottom: 24px;
 }
 
-.trp-dh-step > a:focus-visible {
-  outline: 2px solid var(--trp-deep);
-  outline-offset: 2px;
+.trp-dh-step:last-child { padding-bottom: 0; }
+
+@media (min-width: 900px) {
+  .trp-dh-step {
+    display: contents;
+  }
 }
 
-/* A step with nowhere to go yet reads as text, not as a dead link. */
-.trp-dh-step > span { color: var(--trp-soft); }
-
+/* The circle. */
 .trp-dh-step-n {
-  flex: none;
-  width: 24px;
-  height: 24px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
   background: var(--trp-green);
   color: var(--trp-offwhite);
   font-family: var(--trp-display);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* The line is drawn behind the circles, so each one needs its own ground
+     to sit on. */
+  position: relative;
+  z-index: 1;
 }
 
-.trp-dh-step > span .trp-dh-step-n {
-  background: var(--trp-sagelt);
-  color: var(--trp-soft);
-}
-
-.trp-dh-step-t { display: block; min-width: 0; }
-
-.trp-dh-step-soon {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--trp-soft);
-}
-
-/* The joining line, five-across only. It stops one gap short of the next
-   card so it never runs under a border. */
 @media (min-width: 900px) {
-  .trp-dh-step:not(:last-child)::after {
+  .trp-dh-step-n {
+    grid-column: auto;
+    grid-row: 1;
+    margin-bottom: 16px;
+  }
+}
+
+/* A step with nowhere to go yet is quieter than the rest, and is not a
+   link, so there is nothing to click at. */
+.trp-dh-step.is-waiting .trp-dh-step-n {
+  background: var(--trp-sage);
+  color: var(--trp-deep);
+}
+
+.trp-dh-step-t {
+  grid-column: 2;
+  grid-row: 1;
+  font-family: var(--trp-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-step-sub {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--trp-soft);
+}
+
+@media (min-width: 900px) {
+  .trp-dh-step-t { grid-column: auto; grid-row: 2; padding-right: 24px; }
+  .trp-dh-step-sub { grid-column: auto; grid-row: 3; margin-top: 8px; padding-right: 24px; }
+}
+
+/* The whole step is the target, and only where it has somewhere to go. The
+   link covers the step rather than wrapping it, so `display: contents` can
+   hand the three parts straight to the grid. */
+.trp-dh-step-hit {
+  position: absolute;
+  inset: 0 0 8px;
+  border-radius: 16px;
+  text-decoration: none;
+}
+
+.trp-dh-step-hit:hover { background: rgb(var(--c-rule) / .05); }
+
+.trp-dh-step-hit:focus-visible {
+  outline: 2px solid var(--trp-deep);
+  outline-offset: 2px;
+}
+
+@media (min-width: 900px) {
+  /* display: contents takes the step out of the box tree, so the hit area
+     is positioned against the list and sized by the grid instead. */
+  .trp-dh-step-hit { position: static; display: block; }
+  .trp-dh-step-hit::before {
     content: '';
     position: absolute;
-    top: 28px;
-    right: -8px;
-    width: 8px;
+    inset: 0;
+    border-radius: 16px;
+  }
+  .trp-dh-step-hit:hover::before { background: rgb(var(--c-rule) / .05); }
+  .trp-dh-step-hit:hover { background: none; }
+}
+
+/* The joining line. Vertical down the circles when stacked, horizontal
+   between them when across. Drawn from the circle so it always starts and
+   ends in the right place, and never on the last step. */
+.trp-dh-step:not(:last-child) .trp-dh-step-n::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: calc(100% + 24px);
+  transform: translateX(-50%);
+  background: var(--trp-line);
+}
+
+@media (min-width: 900px) {
+  .trp-dh-step:not(:last-child) .trp-dh-step-n::after {
+    left: 100%;
+    top: 50%;
+    width: calc(100% + 24px);
     height: 1px;
-    background: var(--trp-line);
+    transform: translateY(-50%);
   }
 }
 
@@ -1290,6 +1365,21 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   .trp-dh-card { padding: var(--dh-pad-wide); }
 }
 
+/* ---- the page's one button shape ---------------------------------------
+   The deep green, not the portal's pastel lime: this page carries no cream
+   and no near-yellow anywhere, so the primary action is the green and the
+   secondary a hairline. Both invert on the dark theme because --trp-green
+   and --trp-offwhite swap over with it. */
+.trp-dh-btn {
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+  border-color: transparent;
+}
+
+.trp-dh-btn:hover { background: var(--trp-deep); color: var(--trp-offwhite); }
+
+.trp-dh-btn:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
 /* ---- the two tabs on Add leads ----------------------------------------- */
 
 .trp-dh-tabs {
@@ -1298,7 +1388,7 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   padding: 4px;
   border: 1px solid var(--trp-line);
   border-radius: 999px;
-  background: var(--trp-cream);
+  background: var(--trp-offwhite);
 }
 
 .trp-dh-tab {
@@ -1382,7 +1472,7 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   padding: 16px;
   border: 1px solid var(--trp-line);
   border-radius: 16px;
-  background: var(--trp-cream);
+  background: var(--trp-offwhite);
 }
 
 .trp-dh-fields[hidden] { display: none; }
@@ -1413,7 +1503,7 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   padding: 32px 16px;
   border: 1px dashed var(--trp-rule-2);
   border-radius: 16px;
-  background: var(--trp-cream);
+  background: var(--trp-offwhite);
   text-align: center;
   cursor: pointer;
   transition: border-color 160ms ease, background 160ms ease;
@@ -1424,7 +1514,7 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 
 .trp-dh-drop.is-over {
   border-color: var(--trp-olive);
-  background: var(--trp-lime);
+  background: var(--trp-sagelt);
 }
 
 .trp-dh-drop-icon { width: 24px; height: 24px; color: var(--trp-soft); }
@@ -1613,7 +1703,7 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   padding: 16px;
   border: 1px solid var(--trp-line);
   border-radius: 12px;
-  background: var(--trp-cream);
+  background: var(--trp-offwhite);
   font-family: var(--trp-sans);
   font-size: 13px;
   line-height: 1.6;
@@ -1657,4 +1747,5 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
    writes. Same trap as the nav and footer links at the top of this file. */
 [data-sc-connector-only][hidden],
 [data-sc-locked][hidden],
+[data-sc-field-identity][hidden],
 [data-sc-step-agreement][hidden] { display: none !important; }

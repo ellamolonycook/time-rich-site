@@ -4,10 +4,10 @@
  * Section 1: sort your network. Section 2: update your LinkedIn.
  * Section 3: ask for an intro.
  *
- * Each section is a title, one line above it saying what the prompt does,
- * the prompt itself in a box, and the portal's own Copy button -- the same
- * .trp-copy / .trp-copybox the Prompt Library uses, so there is one copy
- * button in the portal and not two.
+ * Each one is a compact card on the Deal Hub: a title, one line saying what
+ * the prompt does, a green Copy button, and the prompt itself behind a
+ * "Show prompt" toggle, closed to start with. Copy reads the array below
+ * rather than the DOM, so a closed card still copies the whole prompt.
  *
  * THE PROMPT TEXT IS THE CONTRACT. Every line break below is deliberate
  * and nothing may be added or cut: the whole point of this page is that a
@@ -216,7 +216,7 @@
 
       var acts = L.el('div', 'trp-dh-prompt-acts');
       var copy = copyButton(function () { return text; }, 'Copy: ' + section.title);
-      copy.className = 'trp-btn trp-btn-pastel';
+      copy.className = 'trp-btn trp-dh-btn';
       acts.appendChild(copy);
 
       var toggle = L.el('button', 'trp-btn trp-btn-outline', 'Show prompt');

@@ -1147,11 +1147,23 @@ console.log('\nSuper Connector — the Deal Hub page');
   const page = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, ext);
   const doc = page.doc;
 
-  // ---- the stepper. Five steps, each pointing at where it is done.
+  // ---- the stepper. A sequence: numbered circles, a title under each and
+  // one short line under that, joined by a line.
   const steps = [...doc.querySelectorAll('.trp-dh-step')];
   check('five steps, in order', steps.length === 5, steps.length);
   check('and they are numbered 1 to 5',
     steps.map((s) => s.querySelector('.trp-dh-step-n').textContent).join('') === '12345');
+  check('each has a title and a short sub-line',
+    steps.every((s) => s.querySelector('.trp-dh-step-t').textContent.trim() &&
+      [...s.querySelectorAll('.trp-dh-step-sub')].some((sub) => !sub.hidden && sub.textContent.trim())),
+    steps.map((s) => s.querySelector('.trp-dh-step-t').textContent));
+  check('the number comes before the title in the markup, so it reads 1 then 2 then 3',
+    steps.every((s) => {
+      const kids = [...s.children].map((el) => el.className);
+      return kids.indexOf('trp-dh-step-n') < kids.findIndex((c) => c === 'trp-dh-step-t');
+    }));
+  check('and the circles are joined by a line, never after the last one',
+    /\.trp-dh-step:not\(:last-child\) \.trp-dh-step-n::after/.test(read('club/portal-content.css')));
 
   const stepTargets = steps.map((s) => {
     const live = s.querySelector('a:not([hidden])');
@@ -1162,8 +1174,31 @@ console.log('\nSuper Connector — the Deal Hub page');
   check('step 4 goes to the Add leads card', stepTargets[3] === '#add-leads', stepTargets);
   check('step 5 goes to the Ask for an intro prompt', stepTargets[4] === '#prompt-3', stepTargets);
   check('and every one of those targets is on the page',
-    stepTargets.slice(1).every((href) => doc.querySelector(href.replace('#', '#')) !== null),
+    stepTargets.slice(1).every((href) => doc.querySelector(href) !== null),
     stepTargets);
+  check('the whole step is the target, not just its words',
+    steps.slice(1).every((s) => s.querySelector('a.trp-dh-step-hit') !== null));
+  check('and each link is named by its own title, so it is not a bare link',
+    steps.slice(1).every((s) => {
+      const a = s.querySelector('a.trp-dh-step-hit');
+      return doc.getElementById(a.getAttribute('aria-labelledby')) ===
+        s.querySelector('.trp-dh-step-t');
+    }));
+
+  // ---- the order of the page follows the order of the steps: the prompts
+  // are steps 2, 3 and 5, so they come before the upload at step 4.
+  const sectionOrder = [...doc.querySelectorAll('.trp-dh > *')].map((el) => {
+    if (el.classList.contains('trp-dh-head')) return 'head';
+    if (el.classList.contains('trp-dh-call')) return 'call';
+    if (el.classList.contains('trp-dh-join')) return 'join';
+    return el.id || el.getAttribute('aria-labelledby') || el.className;
+  });
+  check('head, stepper, call, Prompts, Add leads, My leads',
+    sectionOrder.join(' > ') === 'head > dh-steps-h > call > prompts > join > add-leads > dh-leads-h',
+    sectionOrder);
+  check('and the join note stands where Add leads begins, not above the prompts',
+    sectionOrder.indexOf('join') > sectionOrder.indexOf('prompts') &&
+    sectionOrder.indexOf('join') < sectionOrder.indexOf('add-leads'), sectionOrder);
 
   // ---- the next-call strip.
   const call = doc.querySelector('.trp-dh-call');
@@ -1230,9 +1265,30 @@ console.log('\nSuper Connector — the Deal Hub page');
     doc.querySelector('[data-sc-identity-edit]') !== null);
   check('the LinkedIn URL is theirs to type', doc.getElementById('sc-linkedin').value === '');
   check('and the fields are open because it is still empty',
-    doc.querySelector('[data-sc-fields]').hidden === false);
+    doc.querySelector('[data-sc-fields]').hidden === false &&
+    doc.querySelector('[data-sc-fields]').getAttribute('data-sc-mode') === 'linkedin');
+  check('showing the LinkedIn field and NOTHING else',
+    [...doc.querySelectorAll('[data-sc-field-identity]')].length === 2 &&
+    [...doc.querySelectorAll('[data-sc-field-identity]')].every((el) => el.hidden === true));
+  check('so name and email stay as the read-only line',
+    doc.getElementById('sc-name').closest('[data-sc-field-identity]') !== null &&
+    doc.getElementById('sc-email').closest('[data-sc-field-identity]') !== null);
   check('the LinkedIn field lives inside the Add leads card',
     doc.querySelector('#add-leads #sc-linkedin') !== null);
+
+  // Edit opens all three; Done puts the two back behind the line.
+  const editBtn = doc.querySelector('[data-sc-identity-edit]');
+  check('the button says Edit to begin with', editBtn.textContent === 'Edit');
+  editBtn.dispatchEvent(new page.win.Event('click', { bubbles: true }));
+  check('clicking Edit makes name and email editable',
+    doc.querySelector('[data-sc-fields]').getAttribute('data-sc-mode') === 'edit' &&
+    [...doc.querySelectorAll('[data-sc-field-identity]')].every((el) => el.hidden === false) &&
+    editBtn.textContent === 'Done');
+  editBtn.dispatchEvent(new page.win.Event('click', { bubbles: true }));
+  check('and Done puts them back behind the line',
+    doc.querySelector('[data-sc-fields]').getAttribute('data-sc-mode') === 'linkedin' &&
+    [...doc.querySelectorAll('[data-sc-field-identity]')].every((el) => el.hidden === true) &&
+    editBtn.textContent === 'Edit');
   check('and those three are the only required fields',
     [...doc.querySelectorAll('[required]')].map((el) => el.id).sort().join(',') ===
       'sc-email,sc-linkedin,sc-name');
@@ -1246,6 +1302,9 @@ console.log('\nSuper Connector — the Deal Hub page');
   // The prompts are on this page, in the section the stepper points at.
   check('the prompts section is on the page, with the id the steps point at',
     doc.querySelector('section#prompts [data-sc-prompts]') !== null);
+  check('and the head still carries a Prompts jump link to it',
+    doc.querySelector('.trp-dh-head a[href="#prompts"]') !== null &&
+    doc.querySelector('.trp-dh-head a[href="#prompts"]').textContent === 'Prompts');
   check('all three prompts rendered for a Super Connector',
     doc.querySelectorAll('#prompts .trp-dh-prompt').length === 3,
     doc.querySelectorAll('#prompts .trp-dh-prompt').length);
@@ -1302,6 +1361,8 @@ console.log('\nSuper Connector — the Deal Hub page');
     /Link coming soon/.test(noSlack.doc.querySelector('[data-sc-step-agreement-soon]').textContent));
   check('and it is not a link, so there is nothing to click',
     noSlack.doc.querySelector('[data-sc-step-agreement-soon]').tagName === 'SPAN');
+  check('its circle is the quiet one while it waits',
+    noSlack.doc.querySelector('[data-sc-step-one]').classList.contains('is-waiting'));
 
   const ext3 = () => null;
   ext3.scripts = ['club/portal-deal-hub.js', 'club/portal-sc-prompts.js'];
@@ -1314,6 +1375,10 @@ console.log('\nSuper Connector — the Deal Hub page');
   check('and it opens in a new tab, safely',
     withAgreement.doc.querySelector('[data-sc-step-agreement]').target === '_blank' &&
     /noopener/.test(withAgreement.doc.querySelector('[data-sc-step-agreement]').rel));
+  check('the sub-line changes with it, and the circle stops being quiet',
+    withAgreement.doc.querySelector('[data-sc-step-agreement-ready]').hidden === false &&
+    withAgreement.doc.querySelector('[data-sc-step-agreement-soon]').hidden === true &&
+    !withAgreement.doc.querySelector('[data-sc-step-one]').classList.contains('is-waiting'));
 }
 
 console.log('\nSuper Connector — reading a spreadsheet');
@@ -1363,9 +1428,11 @@ console.log('\nSuper Connector — reading a spreadsheet');
 console.log('\nSuper Connector — a member who is not on the allowlist gets the Deal Hub too');
 {
   // The exact note Ella wrote, as one line of text.
+  // Ella's words, with the raw address replaced by a link that says what it
+  // does. Everything either side of it is unchanged.
   const NOTE = 'Want to earn commission on your intros? Join our Super Connectors call ' +
     'every Wednesday at 3 PM ET (New York): ' +
-    'https://www.addevent.com/calendar/cn6yrc4jllmy. ' +
+    'Add the call to your calendar. ' +
     'Once your agreement is signed, uploads open here.';
   const ADDEVENT = 'https://www.addevent.com/calendar/cn6yrc4jllmy';
 
@@ -1387,6 +1454,10 @@ console.log('\nSuper Connector — a member who is not on the allowlist gets the
   check('and all three prompts',
     doc.querySelectorAll('#prompts .trp-dh-prompt').length === 3,
     doc.querySelectorAll('#prompts .trp-dh-prompt').length);
+  check('and the same section order a connector sees',
+    [...doc.querySelectorAll('.trp-dh > *')]
+      .map((el) => el.id || (el.classList.contains('trp-dh-call') ? 'call' : ''))
+      .filter(Boolean).join(' > ') === 'call > prompts > add-leads');
 
   // What stands where Add leads and My leads would be.
   check('Add leads and My leads are both hidden',
@@ -1401,8 +1472,11 @@ console.log('\nSuper Connector — a member who is not on the allowlist gets the
   // The address in it is a real link, not just text.
   const link = note.querySelector('a[href="' + ADDEVENT + '"]');
   check('the AddEvent address is clickable', link !== null);
-  check('and its text is the address itself, so the sentence still reads whole',
-    link !== null && link.textContent === ADDEVENT, link && link.textContent);
+  check('and reads as what it does, not as a raw URL',
+    link !== null && link.textContent === 'Add the call to your calendar',
+    link && link.textContent);
+  check('with no raw address left in the note',
+    !/addevent\.com/.test(note.textContent), note.textContent);
   check('and it opens in a new tab, safely',
     link.target === '_blank' && /\bnoopener\b/.test(link.rel), [link.target, link.rel]);
 
@@ -1628,10 +1702,18 @@ console.log('\nSuper Connector — the layout holds up, including at 375px');
 
   // Narrow first: each of the five things that could overflow a 375px phone
   // has a rule that stops it.
-  check('the stepper stacks to one column before it stacks to two',
+  // Top to bottom on a phone, left to right from 900px, and the joining
+  // line turns with it. There is no half-way two-column state: five steps
+  // across two columns reads as a grid, not a sequence.
+  check('the stepper is one column until it is five across',
     /\.trp-dh-steps \{[\s\S]*?grid-template-columns: 1fr/.test(css) &&
-    /@media \(min-width: 560px\)[\s\S]{0,120}repeat\(2/.test(css) &&
-    /@media \(min-width: 900px\)[\s\S]{0,120}repeat\(5/.test(css));
+    /@media \(min-width: 900px\)[\s\S]{0,200}repeat\(5/.test(css) &&
+    !/@media \(min-width: 560px\)[\s\S]{0,200}\.trp-dh-steps/.test(css));
+  check('and the joining line turns from vertical to horizontal with it',
+    /\.trp-dh-step-n::after \{[\s\S]{0,260}width: 1px/.test(css) &&
+    /@media \(min-width: 900px\)[\s\S]{0,400}\.trp-dh-step-n::after \{[\s\S]{0,200}height: 1px/.test(css));
+  check('every step is the same height, because the grid rows are equal',
+    /@media \(min-width: 900px\)[\s\S]{0,260}grid-template-rows: auto auto 1fr/.test(css));
   check('the next-call strip is a column until 720px',
     /\.trp-dh-call \{[\s\S]*?flex-direction: column/.test(css) &&
     /@media \(min-width: 720px\)[\s\S]{0,200}\.trp-dh-call \{[\s\S]{0,80}flex-direction: row/.test(css));
@@ -1656,6 +1738,22 @@ console.log('\nSuper Connector — the layout holds up, including at 375px');
   // in step without a second set of rules.
   const hard = [...dhBlock.matchAll(/(?:color|background):\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => m[1]);
   check('no colour is hard-coded on this page', hard.length === 0, hard);
+
+  // NO CREAM AND NO NEAR-YELLOW. --trp-cream is #FFFCEB and --trp-lime is
+  // #CCEEA0; neither appears on this page. Surfaces are the off-white, soft
+  // accents are the two sages, and the primary action is the deep green.
+  const yellow = [...dhBlock.matchAll(/var\(--trp-(cream|lime)\)/g)].map((m) => m[1]);
+  check('no cream and no lime in the Deal Hub stylesheet', yellow.length === 0, yellow);
+  check('nor the pastel button, which is the lime one',
+    !/trp-btn-pastel/.test(html) &&
+    !/trp-btn-pastel/.test(read('club/portal-deal-hub.js')) &&
+    !/trp-btn-pastel/.test(read('club/portal-sc-prompts.js')));
+  check('the primary button is the deep green',
+    /\.trp-dh-btn \{[^}]*background: var\(--trp-green\)/.test(css));
+  check('the active tab is too',
+    /\.trp-dh-tab\[aria-selected="true"\] \{[^}]*background: var\(--trp-green\)/.test(css));
+  check('and the inputs, tabs and upload area are the off-white',
+    (css.match(/background: var\(--trp-offwhite\)/g) || []).length >= 4);
 
   // The type hierarchy: a page title, one line under it, then section
   // titles, and nothing competing with them.
@@ -1756,7 +1854,7 @@ console.log('\nSuper Connector — the three prompts, now on the Deal Hub itself
     // has already clicked all three, so each says "Copied" for a moment.
     check('  section ' + (i + 1) + ' has a prominent Copy button',
       [...section.querySelectorAll('.trp-dh-prompt-acts button')]
-        .some((b) => /trp-btn-pastel/.test(b.className) &&
+        .some((b) => /trp-dh-btn/.test(b.className) &&
           b.getAttribute('aria-label') === 'Copy: ' + TITLES[i]));
 
     // The contract. The fixture is the brief's text, taken out of it

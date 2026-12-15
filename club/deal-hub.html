@@ -234,50 +234,56 @@
           <header class="trp-dh-head">
             <h1 class="trp-dh-title">Deal Hub<span class="trp-stop">.</span></h1>
             <p class="trp-dh-intro">Share the people worth a warm intro, and Ella and Ash take it from there.</p>
+            <!-- The prompts sit right below the stepper now, so this is a short
+                 hop rather than a long one -- but on a phone the stepper is five
+                 rows tall, which is exactly when it earns its place. -->
+            <a class="trp-dh-jump" href="#prompts">Prompts</a>
           </header>
 
           <!-- =============================================== THE STEPPER -->
-          <!-- Five steps, each a link to where it is actually done. Step 1
-               has no address until Ella puts the agreement in
+          <!-- Five numbered circles joined by a line, each with its title and
+               one short line under it. Every step is a link to where that
+               step is actually done, and the sections below follow the same
+               order: the prompts (steps 2, 3 and 5), then the upload (4).
+
+               Step 1 has no address until Ella puts the agreement in
                portal_settings.super_connector_agreement_url, so it ships as
-               the "Link coming soon" span and portal-deal-hub.js swaps in
-               the link when the payload carries one. -->
+               "Link coming soon" with no link on it at all, and
+               portal-deal-hub.js swaps the link in when the payload has one. -->
           <section class="trp-dh-sec" aria-labelledby="dh-steps-h">
             <h2 id="dh-steps-h">Your five steps</h2>
             <ol class="trp-dh-steps">
-              <li class="trp-dh-step">
-                <span data-sc-step-agreement-soon>
-                  <span class="trp-dh-step-n" aria-hidden="true">1</span>
-                  <span class="trp-dh-step-t">Sign the agreement<span class="trp-dh-step-soon">Link coming soon</span></span>
-                </span>
-                <a data-sc-step-agreement hidden target="_blank" rel="noopener">
-                  <span class="trp-dh-step-n" aria-hidden="true">1</span>
-                  <span class="trp-dh-step-t">Sign the agreement</span>
-                </a>
+              <li class="trp-dh-step is-waiting" data-sc-step-one>
+                <a class="trp-dh-step-hit" data-sc-step-agreement hidden
+                   aria-labelledby="dh-step-1-t" target="_blank" rel="noopener"></a>
+                <span class="trp-dh-step-n" aria-hidden="true">1</span>
+                <span class="trp-dh-step-t" id="dh-step-1-t">Sign the agreement</span>
+                <span class="trp-dh-step-sub" data-sc-step-agreement-soon>Link coming soon</span>
+                <span class="trp-dh-step-sub" data-sc-step-agreement-ready hidden>Opens in a new tab.</span>
               </li>
               <li class="trp-dh-step">
-                <a href="#prompt-2">
-                  <span class="trp-dh-step-n" aria-hidden="true">2</span>
-                  <span class="trp-dh-step-t">Update your LinkedIn</span>
-                </a>
+                <a class="trp-dh-step-hit" href="#prompt-2" aria-labelledby="dh-step-2-t"></a>
+                <span class="trp-dh-step-n" aria-hidden="true">2</span>
+                <span class="trp-dh-step-t" id="dh-step-2-t">Update your LinkedIn</span>
+                <span class="trp-dh-step-sub">Run the prompt and paste the entry in.</span>
               </li>
               <li class="trp-dh-step">
-                <a href="#prompt-1">
-                  <span class="trp-dh-step-n" aria-hidden="true">3</span>
-                  <span class="trp-dh-step-t">Export your connections</span>
-                </a>
+                <a class="trp-dh-step-hit" href="#prompt-1" aria-labelledby="dh-step-3-t"></a>
+                <span class="trp-dh-step-n" aria-hidden="true">3</span>
+                <span class="trp-dh-step-t" id="dh-step-3-t">Export your connections</span>
+                <span class="trp-dh-step-sub">Run the sorting prompt on the export.</span>
               </li>
               <li class="trp-dh-step">
-                <a href="#add-leads">
-                  <span class="trp-dh-step-n" aria-hidden="true">4</span>
-                  <span class="trp-dh-step-t">Upload your list</span>
-                </a>
+                <a class="trp-dh-step-hit" href="#add-leads" aria-labelledby="dh-step-4-t"></a>
+                <span class="trp-dh-step-n" aria-hidden="true">4</span>
+                <span class="trp-dh-step-t" id="dh-step-4-t">Upload your list</span>
+                <span class="trp-dh-step-sub">Drop the spreadsheet it gives you back.</span>
               </li>
               <li class="trp-dh-step">
-                <a href="#prompt-3">
-                  <span class="trp-dh-step-n" aria-hidden="true">5</span>
-                  <span class="trp-dh-step-t">Make your first intro</span>
-                </a>
+                <a class="trp-dh-step-hit" href="#prompt-3" aria-labelledby="dh-step-5-t"></a>
+                <span class="trp-dh-step-n" aria-hidden="true">5</span>
+                <span class="trp-dh-step-t" id="dh-step-5-t">Make your first intro</span>
+                <span class="trp-dh-step-sub">Ask whether they would like one.</span>
               </li>
             </ol>
           </section>
@@ -289,7 +295,7 @@
               <span class="trp-dh-call-when">Super Connectors call, Wednesdays at 3 PM ET (New York)</span>
             </span>
             <span class="trp-dh-call-acts">
-              <a class="trp-btn trp-btn-primary"
+              <a class="trp-btn trp-dh-btn"
                  href="https://www.addevent.com/calendar/cn6yrc4jllmy"
                  target="_blank" rel="noopener">Add to calendar</a>
               <!-- Only when portal_settings.super_connector_slack_url is set. -->
@@ -298,28 +304,41 @@
             </span>
           </div>
 
+          <!-- ================================================== PROMPTS -->
+          <!-- Steps 2, 3 and 5, so they come before the upload. The three
+               cards are filled by portal-sc-prompts.js, which gives each the
+               id the stepper points at. Everybody who can open the Deal Hub
+               gets them, whether or not they are on the allowlist yet. -->
+          <section class="trp-dh-sec" id="prompts" aria-labelledby="dh-prompts-h">
+            <h2 id="dh-prompts-h">Prompts</h2>
+            <div data-sc-prompts>
+              <p class="trp-sc-note" role="status">Loading the prompts&hellip;</p>
+            </div>
+          </section>
+
           <!-- ============================================== BECOME ONE -->
           <!-- Stands where Add leads and My leads are for a member who is
                not on the Super Connector allowlist. Shown from the payload;
                the upload routes refuse them in Postgres regardless. -->
           <section class="trp-dh-join" data-sc-locked hidden aria-labelledby="dh-join-h">
             <h2 class="trp-dh-join-title" id="dh-join-h">Become a Super Connector</h2>
-            <p class="trp-sc-join">Want to earn commission on your intros? Join our Super Connectors call every Wednesday at 3 PM ET (New York): <a class="trp-sc-join-link" href="https://www.addevent.com/calendar/cn6yrc4jllmy" target="_blank" rel="noopener">https://www.addevent.com/calendar/cn6yrc4jllmy</a>. Once your agreement is signed, uploads open here.</p>
+            <p class="trp-sc-join">Want to earn commission on your intros? Join our Super Connectors call every Wednesday at 3 PM ET (New York): <a class="trp-sc-join-link" href="https://www.addevent.com/calendar/cn6yrc4jllmy" target="_blank" rel="noopener">Add the call to your calendar</a>. Once your agreement is signed, uploads open here.</p>
           </section>
 
           <!-- ================================================ ADD LEADS -->
-          <!-- One card, two tabs. Upload is the default; Add one person is
-               the same card with a different panel, because they are the
-               same job done at two sizes. -->
+          <!-- Step 4. One card, two tabs: upload is the default, and Add one
+               person is the same card with a different panel, because they
+               are the same job done at two sizes. -->
           <section class="trp-dh-sec" id="add-leads" data-sc-connector-only hidden
                    aria-labelledby="dh-add-h">
             <h2 id="dh-add-h">Add leads</h2>
             <div class="trp-dh-card">
 
               <!-- Who this is filed under. Name and email are already known,
-                   so they are a line rather than a form; Edit opens the
-                   fields, and they open themselves when the LinkedIn URL is
-                   still missing because that one we do have to ask for. -->
+                   so they are a READ-ONLY line until Edit is pressed. The
+                   LinkedIn URL is the one thing we have to ask for, so while
+                   it is empty the block below opens showing that field and
+                   nothing else. -->
               <div class="trp-dh-who">
                 <span class="trp-dh-who-bits" data-sc-identity></span>
                 <button type="button" class="trp-dh-edit" data-sc-identity-edit>Edit</button>
@@ -332,11 +351,11 @@
                          placeholder="https://www.linkedin.com/in/your-name"
                          autocapitalize="off" autocorrect="off" spellcheck="false" required/>
                 </p>
-                <p class="trp-dh-field">
+                <p class="trp-dh-field" data-sc-field-identity hidden>
                   <label class="trp-dh-label" for="sc-name">Name</label>
                   <input class="trp-sc-input" id="sc-name" type="text" autocomplete="name" required/>
                 </p>
-                <p class="trp-dh-field">
+                <p class="trp-dh-field" data-sc-field-identity hidden>
                   <label class="trp-dh-label" for="sc-email">Email</label>
                   <input class="trp-sc-input" id="sc-email" type="email" inputmode="email"
                          autocomplete="email" autocapitalize="off" autocorrect="off"
@@ -397,7 +416,7 @@
                   </p>
                 </div>
                 <p class="trp-dh-prompt-acts">
-                  <button type="button" class="trp-btn trp-btn-pastel" data-sc-one-add>Add this person</button>
+                  <button type="button" class="trp-btn trp-dh-btn" data-sc-one-add>Add this person</button>
                 </p>
                 <p class="trp-sc-note" data-sc-one-error role="alert" aria-live="polite"></p>
               </div>
@@ -410,17 +429,6 @@
             <h2 id="dh-leads-h">My leads</h2>
             <div data-sc-leads data-portal-message>
               <p class="trp-sc-note" role="status">Loading your leads&hellip;</p>
-            </div>
-          </section>
-
-          <!-- ================================================== PROMPTS -->
-          <!-- portal-sc-prompts.js fills this: three compact cards, each
-               closed, each with its own id so the stepper can point at it.
-               The prompt texts live in that one file. -->
-          <section class="trp-dh-sec" id="prompts" aria-labelledby="dh-prompts-h">
-            <h2 id="dh-prompts-h">Prompts</h2>
-            <div data-sc-prompts>
-              <p class="trp-sc-note" role="status">Loading the prompts&hellip;</p>
             </div>
           </section>
 

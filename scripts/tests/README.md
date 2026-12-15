@@ -436,12 +436,31 @@ The rules it exists to pin:
   most, sections 48-64px apart, cards 24-32px of padding, and every gap and
   pad in the `.trp-dh` block is on the 4px grid — the suite greps for an
   off-grid value rather than trusting the eye. Each thing that could
-  overflow a phone has the rule that stops it asserted: the stepper stacking
-  5 → 2 → 1, the call strip turning to a column under 720px with full-width
-  buttons, the field grid at one column under 640px, the identity line one
-  part per line under 480px, the prompt buttons stacked under 400px, and
-  `overflow-wrap` on the two places a long URL appears. No colour is
+  overflow a phone has the rule that stops it asserted: the stepper one
+  column until it goes five across at 900px, the call strip turning to a
+  column under 720px with full-width buttons, the field grid at one column
+  under 640px, the identity line one part per line under 480px, the prompt
+  buttons stacked under 400px, and `overflow-wrap` on the two places a long
+  URL appears.
+- **No cream and no near-yellow on the Deal Hub.** `--trp-cream` (#FFFCEB)
+  and `--trp-lime` (#CCEEA0) appear nowhere in the `.trp-dh` block, and the
+  pastel button class is gone from the page, its script and the prompts
+  renderer. Surfaces are `--trp-offwhite`, soft accents the two sages, and
+  the primary button and active tab are `--trp-green`. No colour is
   hard-coded, so both themes come from the tokens.
+- **The stepper reads as a sequence.** Numbered circles joined by a line —
+  vertical when stacked, horizontal when across, never after the last step —
+  with the title under the number and one short sub-line under that. Equal
+  heights come from three equal grid rows, which the suite pins, and the
+  number precedes the title in the markup so it reads 1 then 2 then 3. The
+  whole step is the link, named by its own title rather than left bare.
+- **The page order follows the steps.** head → stepper → call → Prompts →
+  (join note) → Add leads → My leads, asserted as one string, with the join
+  note between the prompts and Add leads so it stands exactly where the
+  upload would. A non-connector gets the same order.
+- **The details block has two states.** While the LinkedIn URL is empty it
+  shows that field and nothing else; name and email stay on the read-only
+  line and only become inputs after Edit, which the suite drives both ways.
 - **The stepper goes where the work is done.** Step 2 → `#prompt-2`, 3 →
   `#prompt-1`, 4 → `#add-leads`, 5 → `#prompt-3`, and each target is checked
   to exist. Step 1 reads "Link coming soon" as a `<span>`, not a dead link,
@@ -473,8 +492,9 @@ The rules it exists to pin:
   `member.accelerator === false`, so a page with no payload is left alone.
 - **A member who is not on the allowlist gets the Deal Hub too.** They are no
   longer turned away: they get the five steps, the three prompts and Ella's
-  join note, checked character for character, with the AddEvent address as a
-  real link whose text is the address. Your details, the upload, Add one
+  join note, checked character for character, with the AddEvent address now a
+  link reading "Add the call to your calendar" and no raw URL left in the
+  note. Your details, the upload, Add one
   person and My leads are all hidden for them, and `/portal-sc-rows` is never
   called on their behalf, since it could only come back 403.
 

@@ -193,11 +193,41 @@
 
   function fieldsBox() { return document.querySelector('[data-sc-fields]'); }
 
-  function openFields(open) {
+  /* Three states, and only three:
+   *
+   *   'closed'   nothing open. Everything is the read-only line.
+   *   'linkedin' the LinkedIn field alone, because it is empty and the
+   *              upload cannot go without it. Name and email stay on the
+   *              line, read only.
+   *   'edit'     all three, after Edit was pressed.
+   *
+   * The name and email inputs are in the DOM in every state, because
+   * requireDetails reads their values and the upload sends them; they are
+   * simply not shown until somebody asks to change them. */
+  function openFields(mode) {
     var box = fieldsBox();
-    if (box) box.hidden = !open;
+    if (box) {
+      box.hidden = mode === 'closed';
+      box.setAttribute('data-sc-mode', mode);
+    }
+
+    var identity = document.querySelectorAll('[data-sc-field-identity]');
+    for (var i = 0; i < identity.length; i++) identity[i].hidden = mode !== 'edit';
+
     var edit = document.querySelector('[data-sc-identity-edit]');
-    if (edit) edit.textContent = open ? 'Done' : 'Edit';
+    if (edit) edit.textContent = mode === 'edit' ? 'Done' : 'Edit';
+  }
+
+  function fieldsMode() {
+    var box = fieldsBox();
+    return box ? (box.getAttribute('data-sc-mode') || 'closed') : 'closed';
+  }
+
+  // What the block should be showing when nobody has pressed Edit: the
+  // LinkedIn field while it is empty, nothing once it is filled.
+  function restingMode() {
+    var els = details();
+    return L.str(els.linkedin && els.linkedin.value) ? 'closed' : 'linkedin';
   }
 
   function showIdentity() {
@@ -219,25 +249,26 @@
     });
     if (!bits.length) line.appendChild(L.el('span', 'trp-dh-who-bit', 'Add your details'));
 
-    // No LinkedIn URL yet: the fields are open rather than hidden behind a
-    // word, because the upload cannot go without one.
-    if (!L.str(els.linkedin && els.linkedin.value)) openFields(true);
+    // Editing is the member's own business; everything else follows the
+    // LinkedIn URL being there or not.
+    if (fieldsMode() !== 'edit') openFields(restingMode());
   }
 
   function wireIdentity() {
     var edit = document.querySelector('[data-sc-identity-edit]');
     if (edit) {
       edit.addEventListener('click', function () {
-        var box = fieldsBox();
-        var open = box ? box.hidden : true;
-        openFields(open);
-        if (open) {
-          var els = details();
-          var first = !L.str(els.linkedin && els.linkedin.value) ? els.linkedin : els.name;
-          if (first && first.focus) first.focus();
-        } else {
+        if (fieldsMode() === 'edit') {
+          // Done: back to whatever the LinkedIn URL says it should be, and
+          // the line is redrawn from what was typed.
+          openFields(restingMode());
           showIdentity();
+          return;
         }
+        openFields('edit');
+        var els = details();
+        var first = !L.str(els.linkedin && els.linkedin.value) ? els.linkedin : els.name;
+        if (first && first.focus) first.focus();
       });
     }
 
@@ -265,8 +296,9 @@
 
     if (!name || !email || !linkedin) {
       // Open the fields first: a message about a box nobody can see is no
-      // message at all.
-      openFields(true);
+      // message at all. Name or email missing means the full set, because
+      // those two are only shown in edit mode.
+      openFields(!name || !email ? 'edit' : 'linkedin');
       say('[data-sc-details-error]',
         'Add your name, email and LinkedIn URL first. Those three are the only things we need.',
         'bad');
@@ -274,7 +306,7 @@
       return null;
     }
     if (!normalizeLinkedIn(linkedin)) {
-      openFields(true);
+      if (fieldsMode() !== 'edit') openFields('linkedin');
       say('[data-sc-details-error]', 'Your own LinkedIn URL. ' + MSG_BAD_URL, 'bad');
       if (els.linkedin) els.linkedin.focus();
       return null;
@@ -419,7 +451,7 @@
     var head = L.el('div', 'trp-sc-preview-head');
     head.appendChild(L.el('p', 'trp-sc-preview-title',
       parsed.rows.length.toLocaleString('en-GB') + ' rows ready'));
-    var confirm = L.el('button', 'trp-btn trp-btn-pastel', 'Confirm and upload');
+    var confirm = L.el('button', 'trp-btn trp-dh-btn', 'Confirm and upload');
     confirm.type = 'button';
     head.appendChild(confirm);
     box.appendChild(head);
@@ -806,7 +838,7 @@
         var empty = L.el('div', 'trp-dh-empty');
         empty.appendChild(L.el('p', 'trp-dh-empty-line',
           'No leads yet. Upload the spreadsheet your AI gave you back, and they will show up here.'));
-        var go = L.el('button', 'trp-btn trp-btn-pastel', 'Upload your list');
+        var go = L.el('button', 'trp-btn trp-dh-btn', 'Upload your list');
         go.type = 'button';
         go.addEventListener('click', function () {
           showTab('file');
@@ -841,15 +873,27 @@
      the link takes its place. */
   function showAgreement(data) {
     var soon = document.querySelector('[data-sc-step-agreement-soon]');
+    var ready = document.querySelector('[data-sc-step-agreement-ready]');
     var link = document.querySelector('[data-sc-step-agreement]');
-    if (!soon || !link) return;
+    var step = document.querySelector('[data-sc-step-one]');
+    if (!soon || !ready || !link) return;
 
     var url = L.safeUrl(L.str(data && data.super_connector_agreement_url));
-    if (!url) { soon.hidden = false; link.hidden = true; return; }
+    if (!url) {
+      // No address yet, so the step says so and carries no link at all --
+      // its circle is the quiet one and there is nothing to click.
+      soon.hidden = false;
+      ready.hidden = true;
+      link.hidden = true;
+      if (step) step.classList.add('is-waiting');
+      return;
+    }
 
     link.href = url.href;
     soon.hidden = true;
+    ready.hidden = false;
     link.hidden = false;
+    if (step) step.classList.remove('is-waiting');
   }
 
   function showSlack(data) {
