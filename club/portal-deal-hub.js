@@ -64,6 +64,62 @@
     signed: 'Signed'
   };
 
+  /* ---- the commission paths ---------------------------------------------
+   *
+   * The five from the signed agreement, with the agreement's own wording.
+   * "No path yet" is not a refusal: Expert speaker and Other are not
+   * covered by the agreement at all, so Ella decides those.
+   */
+  var PATHS = [
+    ['team_5', '5% We do the outreach'],
+    ['connector_10', '10% You bring the deal'],
+    ['accelerator_20', '20% Founder into the accelerator'],
+    ['community_20', '20% Founder community'],
+    ['none', 'No path yet']
+  ];
+
+  function pathLabel(key) {
+    for (var i = 0; i < PATHS.length; i++) if (PATHS[i][0] === key) return PATHS[i][1];
+    return 'No path yet';
+  }
+
+  /* The same rule as portal_sc_default_path() in the migration. It is here
+     so the form can pre-fill, and nowhere else: what gets STORED is always
+     what Postgres works out, so the two cannot disagree about a saved row.
+     scripts/tests/super-connector.test.mjs runs one table of cases through
+     both. */
+  function defaultPath(area, warmth, whoReaches) {
+    var a = L.str(area).toLowerCase();
+    var w = L.str(warmth).toLowerCase();
+    var who = L.str(whoReaches).toLowerCase();
+
+    if (a === 'founder community') return 'community_20';
+    if (a === 'founder') return 'accelerator_20';
+    if (a === 'brand') {
+      if (w.indexOf('warm') === 0) return 'connector_10';
+      if (who.indexOf('make the intro') >= 0) return 'connector_10';
+      return 'team_5';
+    }
+    return 'none';
+  }
+
+  // The three a connector may set themselves, and what they are called.
+  var INTRO_STATUSES = [
+    ['submitted', 'Not yet'],
+    ['intro_made', 'Intro made'],
+    ['call_booked', 'Call booked']
+  ];
+
+  // The four only Ella and Ash can set. A lead on one of these is out of
+  // the connector's hands, and the page says so rather than offering a
+  // control that would be refused.
+  var ADMIN_STATUSES = {
+    accepted: 'Accepted',
+    already_talking: 'Already talking',
+    passed: 'Passed',
+    signed: 'Signed'
+  };
+
   var MSG_BAD_URL =
     'That is not a LinkedIn profile or company URL. It needs to look like ' +
     'https://www.linkedin.com/in/their-name';
@@ -640,11 +696,51 @@
     });
   }
 
+  // The path select, filled from the array above so the five options and
+  // their wording live in one place.
+  function fillPathSelect(select) {
+    if (!select || select.options.length) return;
+    PATHS.forEach(function (pair) {
+      var option = L.el('option', null, pair[1]);
+      option.value = pair[0];
+      select.appendChild(option);
+    });
+  }
+
+  function oneFields() {
+    return {
+      url: document.getElementById('sc-one-url'),
+      first: document.getElementById('sc-one-first'),
+      last: document.getElementById('sc-one-last'),
+      company: document.getElementById('sc-one-company'),
+      position: document.getElementById('sc-one-position'),
+      area: document.getElementById('sc-one-area'),
+      warmth: document.getElementById('sc-one-warmth'),
+      path: document.getElementById('sc-one-path'),
+      reason: document.getElementById('sc-one-reason'),
+      made: document.getElementById('sc-one-made')
+    };
+  }
+
   function wireSingleAdd() {
     var button = document.querySelector('[data-sc-one-add]');
-    var urlInput = document.getElementById('sc-one-url');
-    var warmth = document.getElementById('sc-one-warmth');
+    var f = oneFields();
+    var urlInput = f.url;
+    var warmth = f.warmth;
     if (!button || !urlInput) return;
+
+    fillPathSelect(f.path);
+
+    /* Type and warmth decide the path, so changing either re-fills it. The
+       connector can still pick another afterwards; changing the type again
+       re-fills it, which is the behaviour that is easiest to predict. */
+    var refill = function () {
+      if (!f.path) return;
+      f.path.value = defaultPath(f.area && f.area.value, f.warmth && f.warmth.value, '');
+    };
+    if (f.area) f.area.addEventListener('change', refill);
+    if (f.warmth) f.warmth.addEventListener('change', refill);
+    refill();
 
     button.addEventListener('click', function () {
       var raw = urlInput.value.trim();
@@ -670,12 +766,29 @@
         name: who.name,
         linkedin: who.linkedin,
         source: 'single',
-        rows: [{ linkedin_url: raw, warmth: warmth ? warmth.value : 'cold' }]
+        rows: [{
+          linkedin_url: raw,
+          first_name: L.str(f.first && f.first.value),
+          last_name: L.str(f.last && f.last.value),
+          company: L.str(f.company && f.company.value),
+          position: L.str(f.position && f.position.value),
+          area: L.str(f.area && f.area.value),
+          warmth: warmth ? warmth.value : 'cold',
+          commission_path: L.str(f.path && f.path.value),
+          reason: L.str(f.reason && f.reason.value),
+          intro_made: f.made && f.made.checked ? 'yes' : 'no'
+        }]
       }).then(function (result) {
         button.disabled = false;
         button.textContent = 'Add this person';
         afterUpload(result, '[data-sc-one-error]');
-        if (result.status === 200 && result.data && result.data.ok === true) urlInput.value = '';
+        if (result.status === 200 && result.data && result.data.ok === true) {
+          [f.url, f.first, f.last, f.company, f.position, f.reason].forEach(function (input) {
+            if (input) input.value = '';
+          });
+          if (f.made) f.made.checked = false;
+          refill();
+        }
       }, function () {
         button.disabled = false;
         button.textContent = 'Add this person';
@@ -727,6 +840,81 @@
    * 4. My leads. The connector's own rows, and nobody else's.
    * ===================================================================== */
 
+  /* The intro status, as a control the connector can use or as a badge they
+     cannot.
+     ONLY THREE ARE THEIRS: Not yet, Intro made, Call booked. Once Ella or Ash
+     has accepted, parked, passed or signed a lead it is out of their hands,
+     and the page shows that status rather than a control that Postgres would
+     refuse. */
+  function introControl(row) {
+    if (ADMIN_STATUSES[row.status]) return pill(ADMIN_STATUSES[row.status], 'lead');
+
+    var select = L.el('select', 'trp-sc-input trp-dh-mini');
+    select.setAttribute('aria-label', 'Intro status for ' + personLabel(row));
+    INTRO_STATUSES.forEach(function (pair) {
+      var option = L.el('option', null, pair[1]);
+      option.value = pair[0];
+      select.appendChild(option);
+    });
+    select.value = row.status || 'submitted';
+
+    select.addEventListener('change', function () {
+      var wanted = select.value;
+      select.disabled = true;
+      call('scUpdateUrl', { row_id: row.id, status: wanted }).then(function (result) {
+        select.disabled = false;
+        if (result.status === 200 && result.data && result.data.ok === true) {
+          row.status = wanted;
+          renderMyNumbers(lastRows);
+          return;
+        }
+        select.value = row.status || 'submitted';
+        say('[data-sc-one-error]',
+          (result.data && result.data.message) || 'That did not save. Try again in a moment.', 'bad');
+      }, function () {
+        select.disabled = false;
+        select.value = row.status || 'submitted';
+      });
+    });
+
+    return select;
+  }
+
+  /* The commission path, the same way: a select on a lead that is still
+     theirs, and the label alone once it is not. */
+  function pathControl(row) {
+    if (ADMIN_STATUSES[row.status]) return L.el('span', null, pathLabel(row.commission_path));
+
+    var select = L.el('select', 'trp-sc-input trp-dh-mini');
+    select.setAttribute('aria-label', 'Commission path for ' + personLabel(row));
+    PATHS.forEach(function (pair) {
+      var option = L.el('option', null, pair[1]);
+      option.value = pair[0];
+      select.appendChild(option);
+    });
+    select.value = row.commission_path || 'none';
+
+    select.addEventListener('change', function () {
+      var wanted = select.value;
+      select.disabled = true;
+      call('scUpdateUrl', { row_id: row.id, path: wanted }).then(function (result) {
+        select.disabled = false;
+        if (result.status === 200 && result.data && result.data.ok === true) {
+          row.commission_path = wanted;
+          return;
+        }
+        select.value = row.commission_path || 'none';
+        say('[data-sc-one-error]',
+          (result.data && result.data.message) || 'That did not save. Try again in a moment.', 'bad');
+      }, function () {
+        select.disabled = false;
+        select.value = row.commission_path || 'none';
+      });
+    });
+
+    return select;
+  }
+
   function rowTable(rows, options) {
     options = options || {};
     var wrap = L.el('div', 'trp-sc-table-wrap');
@@ -735,14 +923,21 @@
     var columns = [
       { label: 'Person', get: personLabel },
       { label: 'Company', get: function (r) { return L.str(r.company); } },
+      { label: 'Type', get: function (r) { return L.str(r.area) || 'Other'; } },
       { label: 'Warm or cold', pill: function (r) { return r.warmth === 'warm' ? pill('Warm', 'warm') : pill('Cold'); } },
       { label: 'Lead', pill: function (r) { return r.is_lead ? pill('Lead', 'lead') : pill('Network'); } }
     ];
+    if (options.controls === true) {
+      columns.push({ label: 'Commission path', node: pathControl });
+      columns.push({ label: 'Intro', node: introControl });
+    }
     if (options.showStatus !== false) {
       columns.push({ label: 'Status', get: function (r) { return STATUS_LABELS[r.status] || 'Submitted'; } });
     }
     if (options.showDate !== false) {
-      columns.push({ label: 'Date', get: function (r) { return shortDate(r.created_at); } });
+      // The first person to log a contact gets the credit, so the day it
+      // was logged is the thing that settles it.
+      columns.push({ label: 'Logged', get: function (r) { return shortDate(r.created_at); } });
     }
 
     var thead = L.el('thead');
@@ -757,7 +952,8 @@
       columns.forEach(function (col) {
         var td = L.el('td');
         td.setAttribute('data-label', col.label);
-        if (col.pill) td.appendChild(col.pill(row));
+        if (col.node) td.appendChild(col.node(row));
+        else if (col.pill) td.appendChild(col.pill(row));
         else td.textContent = col.get(row);
         tr.appendChild(td);
       });
@@ -831,6 +1027,8 @@
       var rows = Array.isArray(result.data.rows) ? result.data.rows : [];
       var uploads = Array.isArray(result.data.uploads) ? result.data.uploads : [];
       var leads = rows.filter(function (r) { return r.is_lead === true; });
+      lastRows = rows;
+      renderMyNumbers(rows);
 
       if (!rows.length) {
         // A friendly empty state, with the way out of it: one line and a
@@ -855,11 +1053,43 @@
       target.appendChild(L.el('p', 'trp-sc-count',
         leads.length.toLocaleString('en-GB') + ' leads, out of ' +
         rows.length.toLocaleString('en-GB') + ' people you have shared.'));
-      target.appendChild(rowTable(leads.length ? leads : rows, {}));
+      target.appendChild(rowTable(leads.length ? leads : rows,
+        { controls: true, showStatus: false }));
       if (uploads.length) target.appendChild(uploadList(uploads));
     }, function () {
       L.clear(target);
       target.appendChild(L.el('p', 'trp-sc-note is-bad', P.messages.unavailable));
+    });
+  }
+
+  /* ---- My numbers --------------------------------------------------------
+     Four counts, from the rows already on the page. Leads and Warm are of
+     leads, not of the whole connections file, which is mostly Network. */
+
+  var lastRows = [];
+
+  function renderMyNumbers(rows) {
+    var target = document.querySelector('[data-sc-my-numbers]');
+    if (!target) return;
+    L.clear(target);
+
+    var leads = (rows || []).filter(function (r) { return r.is_lead === true; });
+    if (!leads.length) return;
+
+    var at = function (status) {
+      return leads.filter(function (r) { return r.status === status; }).length;
+    };
+
+    [
+      ['Leads', leads.length],
+      ['Warm', leads.filter(function (r) { return r.warmth === 'warm'; }).length],
+      ['Intros made', at('intro_made')],
+      ['Calls booked', at('call_booked')]
+    ].forEach(function (pair) {
+      var box = L.el('div', 'trp-dh-mine-one');
+      box.appendChild(L.el('span', 'trp-dh-mine-n', pair[1].toLocaleString('en-GB')));
+      box.appendChild(L.el('span', 'trp-dh-mine-l', pair[0]));
+      target.appendChild(box);
     });
   }
 
@@ -929,11 +1159,12 @@
     var connector = member.super_connector === true;
     var i;
 
-    // The way to the dashboard, for the two or three people who have one.
-    // The dashboard refuses everybody else in Postgres, so this is the
-    // signpost and not the lock.
-    var admin = document.querySelectorAll('[data-sc-admin-link]');
+    // The dashboard card, for the two or three people who have one. The
+    // dashboard refuses everybody else in Postgres, so this is the signpost
+    // and not the lock.
+    var admin = document.querySelectorAll('[data-sc-admin-card]');
     for (i = 0; i < admin.length; i++) admin[i].hidden = member.admin !== true;
+    if (member.admin === true) loadAdminNumbers();
 
     var mine = document.querySelectorAll('[data-sc-connector-only]');
     for (i = 0; i < mine.length; i++) mine[i].hidden = !connector;
@@ -942,6 +1173,45 @@
     for (i = 0; i < locked.length; i++) locked[i].hidden = connector;
 
     return connector;
+  }
+
+  /* ---- the dashboard card's four counts -----------------------------------
+     Read from the same admin route the dashboard itself uses, so there is no
+     new endpoint and no reporting query. A connector never gets here, and
+     Postgres refuses them that route in any case. */
+  function loadAdminNumbers() {
+    var target = document.querySelector('[data-sc-admin-nums]');
+    if (!target) return;
+
+    call('scAdminUrl', {}).then(function (result) {
+      if (result.status !== 200 || !result.data || result.data.ok !== true) return;
+      var rows = Array.isArray(result.data.rows) ? result.data.rows : [];
+      var leads = rows.filter(function (r) { return r.is_lead === true; });
+
+      // Monday of this week, the way a week is actually counted.
+      var now = new Date();
+      var monday = new Date(now.getFullYear(), now.getMonth(),
+        now.getDate() - ((now.getDay() + 6) % 7)).getTime();
+      var thisWeek = leads.filter(function (r) {
+        var d = r.created_at ? new Date(r.created_at) : null;
+        if (!d || isNaN(d.getTime())) return false;
+        return new Date(d.getFullYear(), d.getMonth(),
+          d.getDate() - ((d.getDay() + 6) % 7)).getTime() === monday;
+      }).length;
+
+      L.clear(target);
+      [
+        ['Leads', leads.length],
+        ['Warm', leads.filter(function (r) { return r.warmth === 'warm'; }).length],
+        ['Intros made', leads.filter(function (r) { return r.status === 'intro_made'; }).length],
+        ['New this week', thisWeek]
+      ].forEach(function (pair) {
+        var box = L.el('div', 'trp-dh-admin-one');
+        box.appendChild(L.el('span', 'trp-dh-admin-n', pair[1].toLocaleString('en-GB')));
+        box.appendChild(L.el('span', 'trp-dh-admin-lbl', pair[0]));
+        target.appendChild(box);
+      });
+    }, function () { /* the card still stands, with the button on it */ });
   }
 
   /* ---- mount ------------------------------------------------------------ */
@@ -983,7 +1253,11 @@
     normalizeLinkedIn: normalizeLinkedIn,
     parseCsv: parseCsv,
     mapRows: mapRows,
-    columns: COLUMNS
+    columns: COLUMNS,
+    defaultPath: defaultPath,
+    paths: PATHS,
+    introStatuses: INTRO_STATUSES,
+    adminStatuses: ADMIN_STATUSES
   };
 
 })(window, document);

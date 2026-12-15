@@ -42,6 +42,9 @@ const MENU = [
   // Hidden in the markup on every page. Only a Super Connector or an admin
   // is ever shown it, and that is decided from the payload, not here.
   { href: 'deal-hub', label: 'Deal Hub', hidden: true },
+  // The admin lead dashboard, beside it. Shown only to an admin, and again
+  // that is decided from the payload.
+  { href: 'deal-hub-admin', label: 'Lead dashboard', hidden: true },
 ];
 
 // Which menu entry is lit on each page. Live Sessions and Prompts sit under
@@ -83,12 +86,12 @@ for (const name of PAGES) docs[name] = new JSDOM(read('club/' + name + '.html'))
 const navOf = (d) => d.querySelector('nav[aria-label="Portal"]');
 const menuOf = (d) => d.getElementById('mobile-menu');
 
-console.log('\nThe menu is the same four places on every page');
+console.log('\nThe menu is the same five places on every page');
 {
   for (const name of PAGES) {
     const links = [...navOf(docs[name]).querySelectorAll('a')];
     const label = (a) => a.textContent.trim().replace(/\s+/g, ' ');
-    check(name + ': all four links, in order',
+    check(name + ': all five links, in order',
       JSON.stringify(links.map((a) => [a.getAttribute('href'), label(a)])) ===
       JSON.stringify(MENU.map((m) => [m.href, m.label])),
       links.map((a) => [a.getAttribute('href'), label(a)]));

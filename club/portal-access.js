@@ -333,6 +333,11 @@
     var links = document.querySelectorAll('[data-portal-deal-hub-link]');
     for (i = 0; i < links.length; i++) links[i].hidden = false;
 
+    // The lead dashboard sits beside it, for admins only. The dashboard
+    // itself refuses anybody else in Postgres, so this is the signpost.
+    var dash = document.querySelectorAll('[data-portal-lead-dash-link]');
+    for (i = 0; i < dash.length; i++) dash[i].hidden = member.admin !== true;
+
     // The other side of it. A connector-only member has no accelerator
     // content in their payload at all, so Club, Accelerator and Resources in
     // the menu, and "Give feedback" in the footer, would be four links to a

@@ -34,7 +34,7 @@ export default {
     // single origin rather than the Worker-wide ALLOWED_ORIGIN list.
     // Same for Time Rich Members, which the portal calls from timerich.ai only.
     if (request.method === "OPTIONS" &&
-        /\/portal-(download|directory|login|session|logout|progress|sc-(upload|rows|delete|admin|status))$/
+        /\/portal-(download|directory|login|session|logout|progress|sc-(upload|rows|delete|admin|status|update))$/
           .test(new URL(request.url).pathname.replace(/\/+$/, ""))) {
       return new Response(null, { status: 204, headers: portalDownloadCors(request) });
     }
@@ -96,9 +96,10 @@ export default {
     // portal session token and leave every access decision to Postgres.
     if (path.endsWith("/portal-sc-upload")) return handleScUpload(request, env, ctx);
     if (path.endsWith("/portal-sc-rows"))   return handleScRows(request, env);
-    if (path.endsWith("/portal-sc-delete")) return handleScDelete(request, env);
+    if (path.endsWith("/portal-sc-delete")) return handleScDelete(request, env, ctx);
     if (path.endsWith("/portal-sc-admin"))  return handleScAdmin(request, env);
-    if (path.endsWith("/portal-sc-status")) return handleScStatus(request, env);
+    if (path.endsWith("/portal-sc-status")) return handleScStatus(request, env, ctx);
+    if (path.endsWith("/portal-sc-update")) return handleScUpdate(request, env, ctx);
 
     // Route: Time Rich Members backfill (POST /portal-directory-sync). Team
     // only, behind DIRECTORY_SYNC_SECRET; copies every questionnaire row into
@@ -2774,16 +2775,32 @@ async function handleScUpload(request, env, ctx) {
     return json({ ok: false, error: "no_valid_rows", message: SC_BAD_URL }, 400, cors);
   }
 
-  notifySlackSuperConnector(env, ctx, {
+  // The board, then the channel. Both after the rows are safe, and both
+  // inside waitUntil, so neither can slow the answer down or fail it.
+  scSyncNotion(env, ctx, sb, saved.notion);
+
+  const who = {
     connector: scField(saved.connector_name) || scField(body?.name) || "A Super Connector",
-    source,
-    saved: Number(saved.saved) || 0,
-    leads: Number(saved.leads) || 0,
-    warm: Number(saved.warm) || 0,
-    cold: Number(saved.cold) || 0,
-    skipped: Number(saved.skipped) || 0,
+    email: scField(saved.connector_email),
     duplicates: Number(saved.duplicates) || 0,
-  });
+  };
+
+  if (source === "single") {
+    // One person, so the post names them. That is the whole point of it.
+    notifySlackScSingle(env, ctx, { ...who, row: (saved.notion || [])[0] });
+  } else {
+    notifySlackScUpload(env, ctx, {
+      ...who,
+      saved: Number(saved.saved) || 0,
+      leads: Number(saved.leads) || 0,
+      warm: Number(saved.warm) || 0,
+      cold: Number(saved.cold) || 0,
+      skipped: Number(saved.skipped) || 0,
+      intros: Number(saved.intros_made) || 0,
+      byType: saved.by_type,
+      byPath: saved.by_path,
+    });
+  }
 
   return json(saved, 200, cors);
 }
@@ -2805,7 +2822,7 @@ async function handleScRows(request, env) {
 }
 
 /* POST /portal-sc-delete -> remove one upload and its rows. */
-async function handleScDelete(request, env) {
+async function handleScDelete(request, env, ctx) {
   const cors = portalDownloadCors(request);
   const sb = supabaseService(env);
   if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
@@ -2821,6 +2838,12 @@ async function handleScDelete(request, env) {
 
   const result = await scRpc(sb, "portal_sc_delete_upload", { p_token: token, p_upload_id: uploadId });
   if (!result.ok) return json({ ok: false, error: "forbidden" }, result.status, cors);
+
+  // Archived rather than deleted, so an upload removed by mistake is still
+  // in Notion's trash.
+  if (result.payload && result.payload.ok === true) {
+    scArchiveNotion(env, ctx, result.payload.notion_pages);
+  }
   return json(result.payload, 200, cors);
 }
 
@@ -2856,7 +2879,7 @@ async function handleScAdmin(request, env) {
 }
 
 /* POST /portal-sc-status -> set one lead's status. Admins only. */
-async function handleScStatus(request, env) {
+async function handleScStatus(request, env, ctx) {
   const cors = portalDownloadCors(request);
   const sb = supabaseService(env);
   if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
@@ -2866,53 +2889,354 @@ async function handleScStatus(request, env) {
   const token = String(body?.token ?? "").trim();
   const rowId = Number(body?.row_id);
   const status = scField(body?.status);
+  const path = scField(body?.path);
   if (!token) return json({ ok: false, error: "unauthorized" }, 401, cors);
-  if (!Number.isSafeInteger(rowId) || rowId <= 0 || !SC_STATUSES.includes(status)) {
+  if (!Number.isSafeInteger(rowId) || rowId <= 0) {
     return json({ ok: false, error: "bad_request" }, 400, cors);
   }
+  // Either or both, and each has to be one we know.
+  if (!status && !path) return json({ ok: false, error: "bad_request" }, 400, cors);
+  if (status && !SC_STATUSES.includes(status)) return json({ ok: false, error: "bad_request" }, 400, cors);
+  if (path && !SC_PATHS.includes(path)) return json({ ok: false, error: "bad_request" }, 400, cors);
 
-  const result = await scRpc(sb, "portal_sc_set_status", {
-    p_token: token, p_row_id: rowId, p_status: status,
+  const result = await scRpc(sb, "portal_sc_admin_update", {
+    p_token: token, p_row_id: rowId, p_status: status || null, p_path: path || null,
   });
   if (!result.ok) return json({ ok: false, error: "forbidden" }, result.status, cors);
+
+  // The board follows whatever an admin changed.
+  if (result.payload && result.payload.ok === true) {
+    scSyncNotion(env, ctx, sb, result.payload.notion);
+  }
   return json(result.payload, 200, cors);
 }
 
-/* The #sc-leads post. Counts only: NO LEAD NAMES, no companies and no URLs,
- * because the channel is a notification and the names belong in the admin
- * table behind the sign-in.
+/* ---- Super Connector Club, round 2 ------------------------------------
  *
- * An INCOMING WEBHOOK, not chat.postMessage. SLACK_BOT_TOKEN belongs to a
- * different Slack workspace and could never reach #sc-leads, so this posts
- * the way /qualify, /feedback and the questionnaire already do: one secret
- * that is a whole webhook URL, pointed at the one channel it was made for.
- * The URL is a secret, so it never goes near a log line -- a failure logs a
- * fixed string and, at most, a status code.
+ * The commission paths from the signed agreement, the intro status a
+ * connector sets themselves, and the Notion lead board.
  *
- * Fired through waitUntil and the rejection is swallowed, so a failed Slack
- * post can never fail an upload. */
-function notifySlackSuperConnector(env, ctx, info) {
+ * TWO SETS OF LABELS, DELIBERATELY. The agreement's own wording is what a
+ * connector reads on the Deal Hub; the Notion board uses the select names
+ * Ella set up there. They are close but not identical, so each is written
+ * down once, here, and neither is derived from the other.
+ */
+
+// What the Deal Hub shows. The agreement's wording.
+const SC_PATHS = ["team_5", "connector_10", "accelerator_20", "community_20", "none"];
+
+// What the Notion board's "Commission path" select is called.
+const SC_NOTION_PATH = {
+  team_5: "5% We do the outreach",
+  connector_10: "10% Connector brings the deal",
+  accelerator_20: "20% Founder into accelerator",
+  community_20: "20% Founder community",
+  none: "No path yet",
+};
+
+const SC_NOTION_STATUS = {
+  submitted: "Submitted",
+  accepted: "Accepted",
+  already_talking: "Already talking",
+  passed: "Passed",
+  intro_made: "Intro made",
+  call_booked: "Call booked",
+  signed: "Signed",
+};
+
+// The five the sorting prompt writes. Anything else is Other, so the select
+// can never be handed a name it does not have.
+const SC_NOTION_TYPES = ["Brand", "Founder", "Founder community", "Expert speaker", "Other"];
+
+// Only these three statuses are a connector's to set. Postgres refuses the
+// rest as well; this is so a bad request never reaches it.
+const SC_CONNECTOR_STATUSES = ["submitted", "intro_made", "call_booked"];
+
+/* The brand tier, as the board names it. The spreadsheet column is free
+ * text -- "A", "B", "a: accelerator partner", "leave out" -- so it is read
+ * loosely and anything unrecognised leaves the select empty. */
+function scNotionTier(raw) {
+  const value = String(raw == null ? "" : raw).trim().toLowerCase();
+  if (!value) return "";
+  if (value.includes("leave out")) return "Leave out";
+  if (value === "a" || value.startsWith("a:") || value.startsWith("a ") || value.includes("accelerator partner")) {
+    return "A: accelerator partner";
+  }
+  if (value === "b" || value.startsWith("b:") || value.startsWith("b ") || value.includes("sponsor")) {
+    return "B: event or brand sponsor";
+  }
+  return "";
+}
+
+function scNotionType(raw) {
+  const value = String(raw == null ? "" : raw).trim().toLowerCase();
+  for (const name of SC_NOTION_TYPES) {
+    if (name.toLowerCase() === value) return name;
+  }
+  return "Other";
+}
+
+// The LinkedIn handle, for a lead whose name the file never carried.
+function scHandle(url) {
+  return String(url == null ? "" : url).replace(/^https:\/\/www\.linkedin\.com\/(in|company)\//, "") || "Unnamed";
+}
+
+function scLeadName(row) {
+  const name = [row.first_name, row.last_name]
+    .map((part) => String(part == null ? "" : part).trim())
+    .filter(Boolean)
+    .join(" ");
+  return name || scHandle(row.linkedin_url);
+}
+
+/* One row as Notion properties.
+ *
+ * The property names are the board's, exactly. A select is only sent when
+ * there is a name to send: Notion creates a new option for an unknown one,
+ * and a board that grows a "" option every time a tier is blank is worse
+ * than a blank cell.
+ *
+ * NO LEAD EMAIL AND NO PHONE NUMBER. Neither is stored, so neither can be
+ * written. The connector's own email is here because the board is Ella's
+ * and she has to know whose lead it is.
+ */
+function scNotionProperties(row) {
+  const text = (value) => {
+    const s = String(value == null ? "" : value).trim();
+    return { rich_text: s ? [{ text: { content: clip(s, 2000) } }] : [] };
+  };
+
+  const properties = {
+    "Lead": { title: [{ text: { content: clip(scLeadName(row), 2000) } }] },
+    "Company": text(row.company),
+    "Position": text(row.position),
+    "Type": { select: { name: scNotionType(row.area) } },
+    "Commission path": { select: { name: SC_NOTION_PATH[row.commission_path] || SC_NOTION_PATH.none } },
+    "Warm or cold": { select: { name: row.warmth === "warm" ? "Warm" : "Cold" } },
+    "Status": { select: { name: SC_NOTION_STATUS[row.status] || SC_NOTION_STATUS.submitted } },
+    "Connector": text(row.connector),
+    "Reason": text(row.reason),
+    "Duplicate": { checkbox: row.is_duplicate === true },
+    "Deal Hub row": { number: Number(row.id) },
+  };
+
+  const url = String(row.linkedin_url == null ? "" : row.linkedin_url).trim();
+  if (url) properties["LinkedIn"] = { url: clip(url, 2000) };
+
+  const email = String(row.connector_email == null ? "" : row.connector_email).trim();
+  if (email) properties["Connector email"] = { email: clip(email, 200) };
+
+  const tier = scNotionTier(row.tier);
+  if (tier) properties["Brand tier"] = { select: { name: tier } };
+
+  // A date property takes an ISO instant; created_at is already one.
+  const logged = String(row.created_at == null ? "" : row.created_at).trim();
+  if (logged) properties["Logged"] = { date: { start: logged } };
+
+  return properties;
+}
+
+/* The board itself.
+ *
+ * Every write goes through here, one at a time, with a gap between them:
+ * Notion's limit is three requests a second and this is the only thing in
+ * the Worker talking to that database, so pacing it here is enough.
+ *
+ * NOTHING IN HERE CAN FAIL AN UPLOAD. It is called inside waitUntil, after
+ * the rows are already saved and the response is already on its way, and
+ * every error is caught and logged as a status.
+ */
+const SC_NOTION_GAP_MS = 350;          // under three a second, with room
+const SC_NOTION_MAX = 50;              // per call, so one upload cannot run for minutes
+
+function scNotionReady(env) {
+  return Boolean(env && env.NOTION_TOKEN && env.NOTION_SC_LEADS_DATABASE_ID);
+}
+
+async function scNotionWrite(env, row) {
+  const headers = { ...authHeaders(env), "Content-Type": "application/json" };
+  const properties = scNotionProperties(row);
+
+  // A page it has been on before: update that one rather than make a second.
+  if (row.page_id) {
+    const res = await fetch(`https://api.notion.com/v1/pages/${row.page_id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ properties }),
+    });
+    if (!res.ok) console.error("[sc-notion] update returned", res.status);
+    return null;
+  }
+
+  const res = await fetch("https://api.notion.com/v1/pages", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      parent: { database_id: env.NOTION_SC_LEADS_DATABASE_ID },
+      properties,
+    }),
+  });
+  if (!res.ok) {
+    console.error("[sc-notion] create returned", res.status);
+    return null;
+  }
+
+  let page = null;
+  try { page = await res.json(); } catch { /* made, but the id is lost */ }
+  return page && typeof page.id === "string" ? page.id : null;
+}
+
+/* Remembers the page a row was written to, so the next change updates it.
+ * A failure here only means the next change makes a second page, which is
+ * better than failing the write that already happened. */
+async function scRememberPage(sb, rowId, pageId) {
+  try {
+    await fetch(`${sb.base}/rest/v1/rpc/portal_sc_set_notion_page`, {
+      method: "POST",
+      headers: sb.headers,
+      body: JSON.stringify({ p_row_id: rowId, p_page_id: pageId }),
+    });
+  } catch { /* the page exists either way */ }
+}
+
+function scSyncNotion(env, ctx, sb, rows) {
+  if (!scNotionReady(env) || !Array.isArray(rows) || !rows.length) return;
+
+  const work = (async () => {
+    const batch = rows.slice(0, SC_NOTION_MAX);
+    for (let i = 0; i < batch.length; i++) {
+      if (i) await new Promise((resolve) => setTimeout(resolve, SC_NOTION_GAP_MS));
+      try {
+        const pageId = await scNotionWrite(env, batch[i]);
+        if (pageId && sb) await scRememberPage(sb, batch[i].id, pageId);
+      } catch {
+        // One row failing is not the rest of them failing.
+        console.error("[sc-notion] write threw for row", batch[i] && batch[i].id);
+      }
+    }
+  })().catch(() => { console.error("[sc-notion] sync threw"); });
+
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
+}
+
+/* A deleted row's page is archived rather than deleted: Ella can still find
+ * it in the Notion trash if somebody removes an upload by mistake. */
+function scArchiveNotion(env, ctx, pageIds) {
+  if (!scNotionReady(env) || !Array.isArray(pageIds) || !pageIds.length) return;
+
+  const work = (async () => {
+    const batch = pageIds.filter(Boolean).slice(0, SC_NOTION_MAX);
+    for (let i = 0; i < batch.length; i++) {
+      if (i) await new Promise((resolve) => setTimeout(resolve, SC_NOTION_GAP_MS));
+      try {
+        const res = await fetch(`https://api.notion.com/v1/pages/${batch[i]}`, {
+          method: "PATCH",
+          headers: { ...authHeaders(env), "Content-Type": "application/json" },
+          body: JSON.stringify({ archived: true }),
+        });
+        if (!res.ok) console.error("[sc-notion] archive returned", res.status);
+      } catch {
+        console.error("[sc-notion] archive threw");
+      }
+    }
+  })().catch(() => { console.error("[sc-notion] archive sync threw"); });
+
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
+}
+
+/* ---- the two update routes ---------------------------------------------
+ *
+ * POST /portal-sc-update   a connector, on their own lead
+ * POST /portal-sc-status   an admin, on any row (status, path, or both)
+ *
+ * Both leave every access decision to Postgres: the connector function
+ * refuses a row that is not theirs and a row an admin has moved on, and
+ * the admin one refuses anybody not on the admin list.
+ */
+async function handleScUpdate(request, env, ctx) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = String(body?.token ?? "").trim();
+  const rowId = Number(body?.row_id);
+  const status = scField(body?.status);
+  const path = scField(body?.path);
+
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401, cors);
+  if (!Number.isSafeInteger(rowId) || rowId <= 0) {
+    return json({ ok: false, error: "bad_request" }, 400, cors);
+  }
+  if (!status && !path) return json({ ok: false, error: "bad_request" }, 400, cors);
+  if (status && !SC_CONNECTOR_STATUSES.includes(status)) {
+    return json({ ok: false, error: "bad_request" }, 400, cors);
+  }
+  if (path && !SC_PATHS.includes(path)) {
+    return json({ ok: false, error: "bad_request" }, 400, cors);
+  }
+
+  const result = await scRpc(sb, "portal_sc_connector_update", {
+    p_token: token,
+    p_row_id: rowId,
+    p_status: status || null,
+    p_path: path || null,
+  });
+  if (!result.ok) {
+    return json({ ok: false, error: result.status === 403 ? "forbidden" : "unavailable" }, result.status, cors);
+  }
+
+  const saved = result.payload;
+  // A refusal Postgres wrote a message for: pass the message on, so the page
+  // can say why rather than "that did not save".
+  if (!saved || saved.ok !== true) {
+    return json({ ok: false, error: (saved && saved.error) || "refused",
+                  message: saved && saved.message }, 409, cors);
+  }
+
+  scSyncNotion(env, ctx, sb, saved.notion);
+  // One short line when a connector says the intro has happened.
+  if (status === "intro_made" || status === "call_booked") {
+    notifySlackScIntro(env, ctx, { status, row: (saved.notion || [])[0] });
+  }
+
+  return json({ ok: true, id: saved.id }, 200, cors);
+}
+
+/* ---- the #sc-leads posts ----------------------------------------------
+ *
+ * Three shapes, one channel, one webhook. The bot token belongs to another
+ * Slack workspace and could never reach #sc-leads, so all three go through
+ * SLACK_SC_LEADS_WEBHOOK_URL.
+ *
+ * NEVER A PHONE NUMBER AND NEVER THE LEAD'S EMAIL. Neither is stored, so
+ * neither can be posted. An upload says only how many of what; a single add
+ * names the one person, which is the point of it.
+ */
+
+const SC_DASHBOARD_LINK = "<https://timerich.ai/club/deal-hub-admin|Open the lead dashboard>";
+
+// The agreement's own wording, which is what Ella reads in Slack.
+const SC_PATH_LABEL = {
+  team_5: "5% We do the outreach",
+  connector_10: "10% You bring the deal",
+  accelerator_20: "20% Founder into the accelerator",
+  community_20: "20% Founder community",
+  none: "No path yet",
+};
+
+function scPostSlack(env, ctx, text) {
   const webhook = env && env.SLACK_SC_LEADS_WEBHOOK_URL;
   if (!webhook) return;                       // not configured: skip, silently
-
-  const lines = [
-    `*New Super Connector ${info.source === "single" ? "intro" : "upload"}*`,
-    `*Connector:* ${calEsc(info.connector)}`,
-    `*Rows uploaded:* ${info.saved}`,
-    `*Leads:* ${info.leads}`,
-    `*Warm:* ${info.warm}   *Cold:* ${info.cold}`,
-  ];
-  if (info.duplicates) lines.push(`*Already shared by someone else:* ${info.duplicates}`);
-  if (info.skipped) lines.push(`*Rows skipped (no LinkedIn URL):* ${info.skipped}`);
-  lines.push("<https://timerich.ai/club/deal-hub-admin|Open the Deal Hub admin table>");
 
   const work = fetch(webhook, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: lines.join("\n"), mrkdwn: true }),
+    body: JSON.stringify({ text, mrkdwn: true }),
   }).then(
     (res) => {
-      // Status only. The rows are already saved either way.
+      // Status only. The URL is a secret and the rows are already saved.
       if (!res.ok) console.error("[super-connector] slack webhook returned", res.status);
     },
     () => { console.error("[super-connector] slack webhook request failed"); }
@@ -2920,6 +3244,64 @@ function notifySlackSuperConnector(env, ctx, info) {
 
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
 }
+
+// "Brand 3, Founder 1" from { Brand: 3, Founder: 1 }, in a fixed order so
+// two posts about the same shape of upload read the same.
+function scBreakdown(counts, order, label) {
+  const parts = [];
+  for (const key of order) {
+    const n = Number((counts || {})[key]) || 0;
+    if (n) parts.push(`${label ? label(key) : key} ${n}`);
+  }
+  return parts.join(", ") || "none";
+}
+
+function notifySlackScUpload(env, ctx, info) {
+  const lines = [
+    "*New Super Connector upload*",
+    `*Connector:* ${calEsc(info.connector)}${info.email ? ` (${calEsc(info.email)})` : ""}`,
+    `*Rows:* ${info.saved}   *Leads:* ${info.leads}`,
+    `*By type:* ${scBreakdown(info.byType, SC_NOTION_TYPES)}`,
+    `*By path:* ${scBreakdown(info.byPath, SC_PATHS, (key) => SC_PATH_LABEL[key] || key)}`,
+    `*Warm:* ${info.warm}   *Cold:* ${info.cold}`,
+    `*Intros already made:* ${info.intros}`,
+  ];
+  if (info.duplicates) lines.push(`*Already shared by someone else:* ${info.duplicates}`);
+  if (info.skipped) lines.push(`*Rows skipped (no LinkedIn URL):* ${info.skipped}`);
+  lines.push(SC_DASHBOARD_LINK);
+  scPostSlack(env, ctx, lines.join("\n"));
+}
+
+function notifySlackScSingle(env, ctx, info) {
+  const row = info.row || {};
+  const lines = [
+    "*New Super Connector intro*",
+    `*Lead:* ${calEsc(scLeadName(row))}${row.company ? ` at ${calEsc(row.company)}` : ""}`,
+    `*Type:* ${scNotionType(row.area)}`,
+    `*Path:* ${SC_PATH_LABEL[row.commission_path] || SC_PATH_LABEL.none}`,
+    `*Warm or cold:* ${row.warmth === "warm" ? "Warm" : "Cold"}`,
+    `*Intro made:* ${row.status === "intro_made" || row.status === "call_booked" ? "Yes" : "No"}`,
+    `*Connector:* ${calEsc(info.connector)}${info.email ? ` (${calEsc(info.email)})` : ""}`,
+  ];
+  if (row.reason) lines.push(`*Reason:* ${calEsc(row.reason)}`);
+  if (row.linkedin_url) lines.push(`<${row.linkedin_url}|Open on LinkedIn>`);
+  if (info.duplicates) lines.push("*Already shared by someone else*");
+  lines.push(SC_DASHBOARD_LINK);
+  scPostSlack(env, ctx, lines.join("\n"));
+}
+
+function notifySlackScIntro(env, ctx, info) {
+  const row = info.row || {};
+  const lines = [
+    `*${info.status === "call_booked" ? "Call booked" : "Intro made"}*`,
+    `*Lead:* ${calEsc(scLeadName(row))}${row.company ? ` at ${calEsc(row.company)}` : ""}`,
+    `*Connector:* ${calEsc(row.connector)}`,
+    `*Path:* ${SC_PATH_LABEL[row.commission_path] || SC_PATH_LABEL.none}`,
+    SC_DASHBOARD_LINK,
+  ];
+  scPostSlack(env, ctx, lines.join("\n"));
+}
+
 
 function corsHeaders(request, env) {
   const allowed = (env.ALLOWED_ORIGIN || "*")

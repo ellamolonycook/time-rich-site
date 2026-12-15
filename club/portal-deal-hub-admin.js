@@ -1,12 +1,12 @@
 /* =====================================================================
  * Super Connector Club - the Deal Hub admin dashboard.
  *
- * Ella and Ash's desk: the key numbers, four charts, and the table of
+ * Ella and Ash's desk: the key numbers, five charts, and the table of
  * every row every Super Connector has shared.
  *
  * ONE FETCH. POST /portal-sc-admin is called once, with no filters, and
  * everything on the page is worked out in the browser from the rows it
- * returns: the six numbers, all four charts, the search, the five filters
+ * returns: the six numbers, all five charts, the search, the six filters
  * and the paging. There is no second route and no reporting endpoint,
  * which also means a filter never changes the numbers above it -- those
  * are always the whole picture.
@@ -54,6 +54,21 @@
   // something else is counted as.
   var AREAS = ['Brand', 'Founder community', 'Expert speaker', 'Founder', 'Other'];
 
+  /* The five commission paths from the signed agreement, in the order the
+     agreement sets them out, with its own wording. */
+  var PATHS = [
+    ['team_5', '5% We do the outreach'],
+    ['connector_10', '10% You bring the deal'],
+    ['accelerator_20', '20% Founder into the accelerator'],
+    ['community_20', '20% Founder community'],
+    ['none', 'No path yet']
+  ];
+
+  function pathLabel(value) {
+    for (var i = 0; i < PATHS.length; i++) if (PATHS[i][0] === value) return PATHS[i][1];
+    return 'No path yet';
+  }
+
   var PAGE_SIZE = 25;
   var WEEKS_SHOWN = 8;
   var DAY = 24 * 60 * 60 * 1000;
@@ -75,7 +90,9 @@
     ['reason', 'Reason'],
     ['is_lead', 'Lead or Network'],
     ['is_duplicate', 'Duplicate'],
-    ['status', 'Status']
+    ['status', 'Status'],
+    ['commission_path', 'Commission path'],
+    ['logged', 'Logged']
   ];
 
   /* Every row the Worker returned, and the page the table is showing. The
@@ -427,11 +444,59 @@
     return card;
   }
 
+  /* ---- leads by commission path -------------------------------------------
+     Beside "Leads by area", because the two answer different questions: what
+     kind of lead it is, and what it earns on. */
+  function pathChart(rows) {
+    var card = chartCard('By commission path');
+    var leads = rows.filter(function (r) { return r.is_lead === true; });
+    if (!leads.length) return nothingYet(card, 'No leads yet.');
+
+    var counts = PATHS.map(function (pair) {
+      return {
+        label: pair[1],
+        n: leads.filter(function (r) { return (r.commission_path || 'none') === pair[0]; }).length
+      };
+    });
+    var most = Math.max.apply(null, counts.map(function (c) { return c.n; }).concat([1]));
+    var rowH = 32;
+    var labelW = 210;
+    var width = 420;
+    var barW = width - labelW - 44;
+
+    var chart = svg('svg', {
+      viewBox: '0 0 ' + width + ' ' + counts.length * rowH,
+      role: 'img',
+      'aria-label': 'Leads by commission path: ' +
+        counts.map(function (c) { return c.label + ' ' + c.n; }).join(', ')
+    });
+
+    counts.forEach(function (c, i) {
+      var y = i * rowH;
+      chart.appendChild(svgText(0, y + 20, c.label, { 'font-size': '12', fill: 'var(--trp-soft)' }));
+      chart.appendChild(svg('rect', {
+        x: labelW, y: y + 8, width: barW, height: 14, rx: 7, fill: 'var(--trp-sagelt)'
+      }));
+      if (c.n) {
+        chart.appendChild(svg('rect', {
+          x: labelW, y: y + 8, width: Math.max(4, (c.n / most) * barW), height: 14, rx: 7,
+          fill: 'var(--trp-green)'
+        }));
+      }
+      chart.appendChild(svgText(width, y + 20, String(c.n), {
+        'font-size': '12', 'font-weight': '600', 'text-anchor': 'end', fill: 'var(--trp-deep)'
+      }));
+    });
+
+    card.appendChild(chart);
+    return card;
+  }
+
   function renderCharts(rows) {
     var target = document.querySelector('[data-sc-charts]');
     if (!target) return;
     L.clear(target);
-    [pipelineChart(rows), areaChart(rows), weeksChart(rows), boardChart(rows)]
+    [pipelineChart(rows), areaChart(rows), pathChart(rows), weeksChart(rows), boardChart(rows)]
       .forEach(function (card) { target.appendChild(card); });
   }
 
@@ -469,6 +534,7 @@
       if (f.connector && String(r.member_id) !== f.connector) return false;
       if (f.warmth && r.warmth !== f.warmth) return false;
       if (f.status && r.status !== f.status) return false;
+      if (f.path && r.commission_path !== f.path) return false;
       if (typeof f.duplicates === 'boolean' && r.is_duplicate !== f.duplicates) return false;
       if (f.search) {
         var hay = [personName(r), L.str(r.company)].join(' ').toLowerCase();
@@ -482,6 +548,16 @@
     var select = document.querySelector('[data-sc-filter="status"]');
     if (!select || select.options.length > 1) return;
     STATUSES.forEach(function (pair) {
+      var option = L.el('option', null, pair[1]);
+      option.value = pair[0];
+      select.appendChild(option);
+    });
+  }
+
+  function fillPathFilter() {
+    var select = document.querySelector('[data-sc-filter="path"]');
+    if (!select || select.options.length > 1) return;
+    PATHS.forEach(function (pair) {
       var option = L.el('option', null, pair[1]);
       option.value = pair[0];
       select.appendChild(option);
@@ -560,6 +636,39 @@
     var pop = L.el('div', 'trp-ad-pop');
     pop.hidden = true;
 
+    /* The commission path, in the menu rather than as a tenth column: it is
+       changed now and then, not read at a glance, and the table is already
+       wide. Goes through the same admin route the status does. */
+    var pathLine = L.el('p', 'trp-ad-pop-line', 'Commission path');
+    var pathPick = L.el('select', 'trp-sc-input trp-ad-status');
+    pathPick.setAttribute('aria-label', 'Commission path for ' + personName(row));
+    PATHS.forEach(function (pair) {
+      var option = L.el('option', null, pair[1]);
+      option.value = pair[0];
+      pathPick.appendChild(option);
+    });
+    pathPick.value = row.commission_path || 'none';
+    pathPick.addEventListener('click', function (event) { event.stopPropagation(); });
+    pathPick.addEventListener('change', function () {
+      var wanted = pathPick.value;
+      pathPick.disabled = true;
+      call('scStatusUrl', { row_id: row.id, path: wanted }).then(function (result) {
+        pathPick.disabled = false;
+        if (result.status === 200 && result.data && result.data.ok === true) {
+          row.commission_path = wanted;
+          renderCharts(allRows);
+          return;
+        }
+        pathPick.value = row.commission_path || 'none';
+        window.alert(result.status === 403
+          ? 'Only an admin can change a commission path.'
+          : 'That did not save. Try again in a moment.');
+      }, function () {
+        pathPick.disabled = false;
+        pathPick.value = row.commission_path || 'none';
+      });
+    });
+
     var ask = L.el('button', 'trp-ad-pop-act', 'Delete this upload');
     ask.type = 'button';
 
@@ -575,6 +684,8 @@
 
     var step = function (confirming) {
       ask.hidden = confirming;
+      pathLine.hidden = confirming;
+      pathPick.hidden = confirming;
       sure.hidden = !confirming;
       yes.hidden = !confirming;
       no.hidden = !confirming;
@@ -614,6 +725,8 @@
       });
     });
 
+    pop.appendChild(pathLine);
+    pop.appendChild(pathPick);
     pop.appendChild(ask);
     pop.appendChild(sure);
     pop.appendChild(yes);
@@ -640,7 +753,8 @@
     return link;
   }
 
-  var COLUMNS = ['Date', 'Connector', 'Person', 'Company', 'Area', 'Warm/Cold', 'Lead', 'Status', ''];
+  var COLUMNS = ['Logged', 'Connector', 'Person', 'Company', 'Area', 'Commission path',
+                 'Warm/Cold', 'Lead', 'Status', ''];
 
   function table(rows, reload) {
     var wrap = L.el('div', 'trp-ad-wrap');
@@ -666,7 +780,9 @@
         return td;
       };
 
-      cell('Date', shortDate(row.created_at));
+      // "Logged" rather than "Date": the first lead logged is the one that
+      // gets the credit, so this is the column that settles it.
+      cell('Logged', shortDate(row.created_at));
       cell('Connector', L.str(row.connector));
 
       var person = cell('Person');
@@ -678,6 +794,7 @@
 
       cell('Company', L.str(row.company));
       cell('Area', L.str(row.area));
+      cell('Commission path', pathLabel(row.commission_path));
       cell('Warm/Cold', row.warmth === 'warm' ? pill('Warm', 'warm') : pill('Cold'));
 
       // Lead or Network, and the duplicate badge only where it is set.
@@ -845,6 +962,11 @@
         else if (key === 'is_duplicate') value = row.is_duplicate ? 'Yes' : 'No';
         else if (key === 'status') value = statusLabel(row.status);
         else if (key === 'warmth') value = row.warmth === 'warm' ? 'Warm' : 'Cold';
+        else if (key === 'commission_path') value = pathLabel(row.commission_path);
+        // Uploaded and Logged are the same instant; both are in the export
+        // because "Logged" is the word the agreement uses for what settles
+        // who gets the credit.
+        else if (key === 'logged') value = shortDate(row.created_at);
         return csvCell(value);
       }).join(','));
     });
@@ -870,6 +992,7 @@
     started = true;
 
     fillStatusFilter();
+    fillPathFilter();
 
     var filters = document.querySelectorAll('[data-sc-filter]');
     for (var i = 0; i < filters.length; i++) {
@@ -913,6 +1036,8 @@
   window.TRDealHubAdmin = {
     csvCell: csvCell,
     statuses: STATUSES,
+    paths: PATHS,
+    pathLabel: pathLabel,
     exportColumns: EXPORT,
     pageSize: PAGE_SIZE,
     stats: stats,

@@ -162,6 +162,10 @@
           <svg class="w-4 h-4 shrink-0 text-brand-ink/50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
           Deal Hub
         </a>
+        <a href="deal-hub-admin" data-portal-lead-dash-link hidden class="flex items-center gap-3 px-4 py-3 rounded-[14px] text-sm font-medium text-brand-ink/70 hover:text-brand-ink hover:bg-brand-ink/5 transition-colors">
+          <svg class="w-4 h-4 shrink-0 text-brand-ink/50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 15l3-3 3 3 5-6"></path></svg>
+          Lead dashboard
+        </a>
       </nav>
       <div class="mt-auto pt-8 border-t border-brand-ink/10">
         <button type="button" data-portal-signout class="w-full text-left px-4 py-3 rounded-[14px] text-sm font-medium text-brand-ink/70 hover:text-brand-ink hover:bg-brand-ink/5 transition-colors">Sign out</button>
@@ -194,6 +198,7 @@
         <a href="curriculum" data-portal-accelerator-link class="trp-nav-link px-3.5 text-[13px] font-medium text-brand-ink/70 hover:text-brand-ink">Accelerator</a>
         <a href="resources" data-portal-accelerator-link class="trp-nav-link px-3.5 text-[13px] font-medium text-brand-ink/70 hover:text-brand-ink">Resources</a>
         <a href="deal-hub" data-portal-deal-hub-link hidden aria-current="page" class="trp-nav-link px-3.5 text-[13px] font-medium">Deal Hub</a>
+        <a href="deal-hub-admin" data-portal-lead-dash-link hidden class="trp-nav-link px-3.5 text-[13px] font-medium text-brand-ink/70 hover:text-brand-ink">Lead dashboard</a>
       </nav>
     </div>
 
@@ -239,11 +244,25 @@
                  title's row, right-aligned. -->
             <span class="trp-dh-head-links">
               <a class="trp-dh-jump" href="#prompts">Prompts</a>
-              <!-- Admins only, and shown from the payload. The dashboard
-                   itself refuses anyone else in Postgres regardless. -->
-              <a class="trp-dh-jump" data-sc-admin-link hidden href="deal-hub-admin">Admin dashboard</a>
             </span>
           </header>
+
+          <!-- ============================================== THE DASHBOARD -->
+          <!-- Admins only, above everything, because Ella and Ash open this
+               page to review leads rather than to share them. The four counts
+               are read from the same admin route the dashboard uses; a
+               connector never sees this and Postgres refuses them the route
+               regardless. -->
+          <section class="trp-dh-admin" data-sc-admin-card hidden aria-labelledby="dh-admin-h">
+            <div class="trp-dh-admin-text">
+              <h2 class="trp-dh-admin-h" id="dh-admin-h">Lead dashboard</h2>
+              <p class="trp-dh-admin-l">Every lead your Super Connectors have shared.</p>
+            </div>
+            <div class="trp-dh-admin-nums" data-sc-admin-nums></div>
+            <p class="trp-dh-admin-act">
+              <a class="trp-btn trp-dh-btn" href="deal-hub-admin">Open the lead dashboard</a>
+            </p>
+          </section>
 
           <!-- =============================================== THE STEPPER -->
           <!-- Five numbered circles joined by a line, each with its title and
@@ -409,19 +428,65 @@
               <!-- ---- tab 2: one person ---- -->
               <div class="trp-dh-panel" role="tabpanel" id="dh-panel-one"
                    aria-labelledby="dh-tab-one" data-sc-panel="one" hidden>
+                <!-- Every field has a real label, and every control is at
+                     least 44px tall, so this works with a thumb. Only the
+                     LinkedIn URL is required. -->
                 <div class="trp-dh-fields">
                   <p class="trp-dh-field trp-dh-field-wide">
                     <label class="trp-dh-label" for="sc-one-url">Their LinkedIn URL</label>
                     <input class="trp-sc-input" id="sc-one-url" type="url" inputmode="url"
                            placeholder="https://www.linkedin.com/in/their-name"
-                           autocapitalize="off" autocorrect="off" spellcheck="false"/>
+                           autocapitalize="off" autocorrect="off" spellcheck="false" required/>
                   </p>
-                  <p class="trp-dh-field trp-dh-field-wide">
+                  <p class="trp-dh-field">
+                    <label class="trp-dh-label" for="sc-one-first">First name</label>
+                    <input class="trp-sc-input" id="sc-one-first" type="text" autocomplete="off"/>
+                  </p>
+                  <p class="trp-dh-field">
+                    <label class="trp-dh-label" for="sc-one-last">Last name</label>
+                    <input class="trp-sc-input" id="sc-one-last" type="text" autocomplete="off"/>
+                  </p>
+                  <p class="trp-dh-field">
+                    <label class="trp-dh-label" for="sc-one-company">Company</label>
+                    <input class="trp-sc-input" id="sc-one-company" type="text" autocomplete="off"/>
+                  </p>
+                  <p class="trp-dh-field">
+                    <label class="trp-dh-label" for="sc-one-position">Position</label>
+                    <input class="trp-sc-input" id="sc-one-position" type="text" autocomplete="off"/>
+                  </p>
+                  <p class="trp-dh-field">
+                    <label class="trp-dh-label" for="sc-one-area">Type</label>
+                    <select class="trp-sc-input" id="sc-one-area">
+                      <option value="Brand">Brand</option>
+                      <option value="Founder">Founder</option>
+                      <option value="Founder community">Founder community</option>
+                      <option value="Expert speaker">Expert speaker</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </p>
+                  <p class="trp-dh-field">
                     <label class="trp-dh-label" for="sc-one-warmth">Warm or cold</label>
                     <select class="trp-sc-input" id="sc-one-warmth">
-                      <option value="warm">Warm &mdash; I have a real relationship with them</option>
-                      <option value="cold">Cold &mdash; our team handles the outreach</option>
+                      <option value="warm">Warm, I know them</option>
+                      <option value="cold">Cold, our team reaches out</option>
                     </select>
+                  </p>
+                  <!-- Pre-filled from the type and the warmth, and updated
+                       live when either changes, but the connector can still
+                       set it themselves. What is stored is whatever Postgres
+                       works out, from the same rule. -->
+                  <p class="trp-dh-field trp-dh-field-wide">
+                    <label class="trp-dh-label" for="sc-one-path">Commission path</label>
+                    <select class="trp-sc-input" id="sc-one-path" data-sc-path-select></select>
+                  </p>
+                  <p class="trp-dh-field trp-dh-field-wide">
+                    <label class="trp-dh-label" for="sc-one-reason">Reason (optional)</label>
+                    <input class="trp-sc-input" id="sc-one-reason" type="text" autocomplete="off"
+                           placeholder="One line on why they fit"/>
+                  </p>
+                  <p class="trp-dh-check trp-dh-field-wide">
+                    <input id="sc-one-made" type="checkbox"/>
+                    <label for="sc-one-made">I&rsquo;ve already made the intro</label>
                   </p>
                 </div>
                 <p class="trp-dh-prompt-acts">
@@ -436,9 +501,78 @@
           <!-- ================================================= MY LEADS -->
           <section class="trp-dh-sec" data-sc-connector-only hidden aria-labelledby="dh-leads-h">
             <h2 id="dh-leads-h">My leads</h2>
+            <!-- Four numbers, counted in the browser from the rows below. -->
+            <div class="trp-dh-mine" data-sc-my-numbers></div>
             <div data-sc-leads data-portal-message>
               <p class="trp-sc-note" role="status">Loading your leads&hellip;</p>
             </div>
+          </section>
+
+
+          <!-- ====================================================== FAQ -->
+          <!-- Straight from the signed agreement, word for word. Nothing
+               is added and nothing is softened: these are the commission
+               terms somebody has put their name to. Closed to start with,
+               and static markup rather than something a script draws, so
+               the wording can be read in this file. -->
+          <section class="trp-dh-sec" id="faq" aria-labelledby="dh-faq-h">
+            <h2 id="dh-faq-h">FAQ</h2>
+            <details class="trp-dh-faq-item">
+              <summary>How much do I earn?</summary>
+              <p class="trp-dh-faq-a">5%, 10% or 20% of what the brand, founder or partner pays Time Rich on its first contract. Your rate depends on the path you take for each lead.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Which path is my lead on?</summary>
+              <p class="trp-dh-faq-a">5% if you give us the LinkedIn profile and our team does the outreach. 10% if you bring the deal yourself, with a warm intro or your own outreach, and book the call on Ella&rsquo;s calendar. 20% for a founder who joins the accelerator through you. 20% for a founder community you bring in.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>When do I get paid?</summary>
+              <p class="trp-dh-faq-a">Only once Time Rich Club or Superhuman Accelerator has received the payment, and only on the amount received. Bigger partnerships are often paid in milestones, so you&rsquo;re paid on the same schedule, within 5 business days of each payment.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Can you show me an example?</summary>
+              <p class="trp-dh-faq-a">A $40,000 partnership at 10%, paid in three milestones: $10,000 on signing pays you $1,000, $20,000 on event delivery pays you $2,000, and $10,000 on the final report pays you $1,000. Total: $4,000.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>What if two of us know the same person?</summary>
+              <p class="trp-dh-faq-a">The first one logged gets the credit, so add every intro here the same day. There&rsquo;s no credit for someone who was already talking to us.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>How long does an intro count?</summary>
+              <p class="trp-dh-faq-a">If the deal signs within 6 months of the day you logged it.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Do renewals pay commission?</summary>
+              <p class="trp-dh-faq-a">No, unless we agree otherwise in writing.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Can I talk about prices or terms?</summary>
+              <p class="trp-dh-faq-a">No. Ella walks every brand, founder and community through the options on a call.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Who can I introduce?</summary>
+              <p class="trp-dh-faq-a">Only people who&rsquo;ve said yes to an intro.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Can I message people now?</summary>
+              <p class="trp-dh-faq-a">Connect on LinkedIn as much as you like, but hold off messaging anyone about this until after Christmas.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>What do I keep private?</summary>
+              <p class="trp-dh-faq-a">Our prices, commission rates and deal terms, which brands we&rsquo;re talking to, partner contacts and results, member details, and any deck or doc we share that isn&rsquo;t public. Only name a partner or brand in public once we&rsquo;ve said yes in writing.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Do I need to say I earn commission?</summary>
+              <p class="trp-dh-faq-a">Yes, in any public post where you do.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>What about tax?</summary>
+              <p class="trp-dh-faq-a">You&rsquo;re responsible for your own taxes. Send us your tax form and payout details before your first payment.</p>
+            </details>
+            <details class="trp-dh-faq-item">
+              <summary>Who do I ask?</summary>
+              <p class="trp-dh-faq-a">Questions go to Ash.</p>
+            </details>
           </section>
 
         </div>
