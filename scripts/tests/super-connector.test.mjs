@@ -609,10 +609,10 @@ console.log('\nSuper Connector — a connector sees their own rows and nobody el
   const samUrls = samRows.rows.map((r) => r.linkedin_url);
   const raeUrls = raeRows.rows.map((r) => r.linkedin_url);
   check('Rae never sees a row of Sam\'s',
-    !raeUrls.includes('https://www.linkedin.com/in/lead-two') &&
-    !raeUrls.includes('https://www.linkedin.com/in/single-add'), raeUrls);
+    !new Set(raeUrls).has('https://www.linkedin.com/in/lead-two') &&
+    !new Set(raeUrls).has('https://www.linkedin.com/in/single-add'), raeUrls);
   check('Sam never sees a row of Rae\'s',
-    !samUrls.includes('https://www.linkedin.com/in/rae-only'), samUrls);
+    !new Set(samUrls).has('https://www.linkedin.com/in/rae-only'), samUrls);
   check('neither answer carries a member id or an email',
     !/member_id|@example\.com/.test(JSON.stringify(raeRows)));
   check('and uploads come back per connector too',
