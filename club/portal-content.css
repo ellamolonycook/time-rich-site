@@ -10,18 +10,28 @@
  * on the class names.
  * ===================================================================== */
 
-/* "Members" is in the menu for everyone now, carrying a purple Soon pill,
-   so the two rules that used to hide it are gone.
+/* "Members (Soon)" is out of the menu entirely, so the rules that used to
+   hide it and the Soon pill beside it are both gone with it. The /club/members
+   page itself is untouched and still answers on its own address.
 
-   They worked because Tailwind's .flex on the phone-menu link, and
-   .trp-nav-link's own display on the desktop one, both beat the browser's
-   [hidden] rule -- so [hidden] only did anything here while this file put
-   it back. Without them the link shows whatever portal-access.js decides.
+   ONE TRAP TO KNOW ABOUT, because the Deal Hub link now depends on it.
+   Tailwind's .flex on a phone-menu link, .trp-nav-link's own display on a
+   desktop one, and .trp-foot-link / .trp-foot-sep in the footer line ALL BEAT
+   the browser's built-in [hidden] rule, which Tailwind's preflight writes with
+   a zero-specificity :where(). A link that needs hiding therefore needs the
+   rule below as well as the attribute, and the !important is what settles it
+   against .trp-foot-sep, whose display is set again inside a media query.
 
-   The script itself is untouched: it still asks the Worker whether the
-   directory is open and still toggles [hidden] and [data-pending]. That
-   answer simply no longer decides anything, which is what lets the gate be
-   switched back on by restoring these two rules and dropping the pill. */
+   That is what keeps "Deal Hub" out of the menu for everybody until
+   portal-access.js reads the payload and finds a Super Connector or an admin,
+   and what takes Club, Accelerator, Resources and the footer's "Give feedback"
+   back out again for a Super Connector who has not bought a seat. Marking the
+   separator beside a hidden footer link with the same attribute is what stops
+   a stranded dot.
+   --------------------------------------------------------------------- */
+
+[data-portal-deal-hub-link][hidden],
+[data-portal-accelerator-link][hidden] { display: none !important; }
 
 /* ---- the palette ------------------------------------------------------
    The redesign's colours, written down once. These mirror the --c-* RGB
@@ -801,4 +811,1537 @@ html.trp-has-pill main { padding-bottom: 72px; }
   }
   .trp-fb-anim-in, .trp-fb-anim-settle { opacity: 1; }
   .trp-fb-thanks-ring path { stroke-dashoffset: 0; }
+}
+
+/* =====================================================================
+ * Super Connector Club: the Deal Hub and its admin table.
+ *
+ * Hand-written like everything else in this file, so no Tailwind build is
+ * needed to ship a Deal Hub change. Colours come from the --trp- palette
+ * at the top, so both themes are covered by one set of rules.
+ *
+ * Built narrow first. Every table here becomes a stack of cards under
+ * 760px, because a connector checking their leads is usually on a phone.
+ * ===================================================================== */
+
+/* ---- a card, and the fields in it ------------------------------------- */
+.trp-sc-card {
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .trp-sc-card { padding: 26px 28px; }
+}
+
+.trp-sc-fields {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .trp-sc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.trp-sc-field {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The portal's one text field. signin.html keeps a .trp-code of its own
+   for the sign-in box; this is the same idea written for a form with more
+   than one field in it. */
+.trp-sc-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 15px;
+  color: var(--trp-deep);
+  background: var(--trp-cream);
+  border: 1px solid var(--trp-line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  /* 16px on a phone, or iOS zooms the whole page on focus. */
+  min-height: 44px;
+}
+
+@media (max-width: 639px) {
+  .trp-sc-input { font-size: 16px; }
+}
+
+.trp-sc-input::placeholder { color: var(--trp-soft); }
+.trp-sc-input:focus {
+  outline: none;
+  border-color: var(--trp-deep);
+}
+.trp-sc-input:focus-visible {
+  outline: 2px solid var(--trp-deep);
+  outline-offset: 1px;
+}
+
+select.trp-sc-input { appearance: auto; cursor: pointer; }
+
+input[type="file"].trp-sc-input { padding: 9px 11px; }
+
+.trp-sc-actions {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.trp-sc-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+.trp-sc-note:empty { display: none; }
+
+.trp-sc-note.is-bad { color: var(--trp-plum); font-weight: 500; }
+.trp-sc-note.is-good { color: var(--trp-olive); font-weight: 500; }
+
+/* ---- the filters on the admin table ----------------------------------- */
+.trp-sc-filters {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .trp-sc-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .trp-sc-filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* ---- the row tables ---------------------------------------------------
+ * One markup for both pages. Wide: a real table. Narrow: every cell
+ * becomes its own line with the column name in front of it, which is what
+ * data-label carries.
+ * --------------------------------------------------------------------- */
+.trp-sc-table-wrap { overflow-x: auto; }
+
+.trp-sc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: var(--trp-deep);
+}
+
+.trp-sc-table th,
+.trp-sc-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--trp-line);
+  vertical-align: top;
+}
+
+.trp-sc-table th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+  white-space: nowrap;
+}
+
+.trp-sc-table a { color: var(--trp-deep); text-decoration: underline; text-underline-offset: 2px; }
+
+.trp-sc-count {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--trp-soft);
+}
+
+@media (max-width: 759px) {
+  .trp-sc-table, .trp-sc-table tbody, .trp-sc-table tr, .trp-sc-table td { display: block; width: 100%; }
+  .trp-sc-table thead { display: none; }
+  .trp-sc-table tr {
+    border: 1px solid var(--trp-line);
+    border-radius: 14px;
+    padding: 6px 2px;
+    margin-bottom: 12px;
+    background: var(--trp-cream);
+  }
+  .trp-sc-table td {
+    border-bottom: 0;
+    padding: 6px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .trp-sc-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    min-width: 92px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--trp-soft);
+  }
+  .trp-sc-table td:empty { display: none; }
+}
+
+/* ---- the little pills: warm/cold, lead/network, duplicate ------------- */
+.trp-sc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  background: var(--trp-sagelt);
+  color: var(--trp-deep);
+}
+
+.trp-sc-pill.is-warm { background: var(--trp-lime); color: var(--trp-deep); }
+.trp-sc-pill.is-lead { background: var(--trp-green); color: var(--trp-offwhite); }
+/* Purple is the portal's "not yet" colour, which is exactly what a
+   duplicate is: saved, but not this connector's credit. */
+.trp-sc-pill.is-dupe { background: var(--trp-plumbg); color: var(--trp-plum); }
+
+/* A hidden section must stay hidden: .glass-card and the Tailwind spacing
+   utilities on these sections both set display, which beats the
+   zero-specificity [hidden] rule Tailwind's preflight writes. Same trap as
+   the nav and footer links above. */
+[data-sc-connector-only][hidden],
+[data-sc-locked][hidden] { display: none !important; }
+
+/* =====================================================================
+ * Super Connector Club - the Deal Hub, redesigned.
+ *
+ * ONE RHYTHM, ON AN 8PX SCALE. Every gap, pad and radius below is a
+ * multiple of 8 (or 4 where a half-step is the only thing that reads
+ * right). The page is 960px at most, sections are 56px apart on a laptop
+ * and 40px on a phone, and a card is 24px of padding on a phone and 32px
+ * from 640px up.
+ *
+ * Colours, faces and radii all come from the tokens at the top of this
+ * file, which mirror brand/index.html: Space Grotesk for anything that is
+ * a heading, Inter for everything a member reads, the deep green for ink,
+ * the lime for the one pastel action, sage for a quiet fill. Built and
+ * checked on the light theme; because nothing here hard-codes a colour,
+ * the dark theme follows from the same tokens.
+ *
+ * NARROW FIRST. Every section is written for 375px and widened at 640 and
+ * 900, so a phone gets one column, full-width controls and no sideways
+ * scroll anywhere.
+ * ===================================================================== */
+
+.trp-dh {
+  --dh-gap:        56px;   /* between sections, laptop */
+  --dh-gap-narrow: 40px;   /* between sections, phone  */
+  --dh-pad:        24px;   /* card padding, phone      */
+  --dh-pad-wide:   32px;   /* card padding, 640px up   */
+  --dh-radius:     20px;
+
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dh-gap-narrow);
+}
+
+@media (min-width: 640px) {
+  .trp-dh { gap: var(--dh-gap); }
+}
+
+/* A section is a title and its body, 16px apart. Nothing sets a margin:
+   every gap on this page comes from a flex or grid gap, so there are no
+   collapsing margins to reason about. */
+.trp-dh-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.trp-dh-sec > h2 {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--trp-deep);
+}
+
+/* ---- the head: title, one line, nothing else -------------------------- */
+
+/* Title, one line, and the way to the prompts. Laid out by area rather than
+   by source order, so the markup reads title -> intro -> link (which is the
+   order a screen reader and a phone both want) while a laptop puts the link
+   up on the title's row, right-aligned. Three areas, no empty cell, so
+   there is no gap left under the intro. */
+.trp-dh-head {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    'title'
+    'intro'
+    'jump';
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .trp-dh-head {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'title jump'
+      'intro intro';
+    align-items: baseline;
+    column-gap: 24px;
+  }
+}
+
+.trp-dh-title {
+  grid-area: title;
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 700;
+  font-size: clamp(30px, 7vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-intro {
+  grid-area: intro;
+  margin: 0;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+/* The one way out of the head: a quiet link to the prompts, which is the
+   first thing most members want and five rows down on a phone. */
+/* One or two links, side by side, sharing the jump area. */
+.trp-dh-head-links {
+  grid-area: jump;
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+}
+
+@media (min-width: 640px) {
+  .trp-dh-head-links { justify-self: end; }
+}
+
+.trp-dh-jump {
+  justify-self: start;
+  /* A proper tap target on a phone, where it is a line of its own; quieter
+     on a laptop, where it rides on the title's row. */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--trp-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--trp-line);
+}
+
+.trp-dh-jump:hover { text-decoration-color: var(--trp-deep); }
+
+.trp-dh-jump:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+@media (min-width: 640px) {
+  .trp-dh-jump { min-height: 32px; }
+}
+
+/* On the admin page the Deal Hub link is marked aria-current="true" --
+   the current item in this set, which is honest, because the admin table
+   is not the Deal Hub itself. The portal's green pill is keyed on
+   aria-current="page", so it is brought in here, scoped to this one
+   page rather than loosened for every other. */
+[data-trp-portal-admin] .trp-nav-link[aria-current='true'] {
+  background: rgb(var(--c-green));
+  color: rgb(var(--c-bg));
+  font-weight: 500;
+}
+
+/* ---- the stepper ------------------------------------------------------
+   A sequence, read as one: numbered circles joined by a line, each with its
+   title under the number and one short line under that. No boxes -- the
+   numbers and the line between them do the work.
+
+   Top to bottom on a phone, left to right from 900px. Across, the step is
+   `display: contents` so the circle, the title and the sub-line become
+   items of the LIST's own grid: that is what makes row 2 one height for all
+   five titles, so the sub-lines sit on one line whatever the titles do.
+
+   Placement is explicit -- a row per class, a column per step -- because
+   auto-placement cannot be trusted once the steps contribute four or five
+   items each and one of them is sometimes hidden.
+   --------------------------------------------------------------------- */
+
+.trp-dh-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+@media (min-width: 900px) {
+  .trp-dh-steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* Circle, title, sub-line. The last takes the slack, so every column is
+       the same height and every sub-line starts on the same line. */
+    grid-template-rows: 32px auto 1fr;
+  }
+}
+
+.trp-dh-step {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  /* Narrow: the circle in a column of its own with the words beside it. */
+  grid-template-columns: 32px 1fr;
+  align-items: start;
+  gap: 0 16px;
+  padding-bottom: 24px;
+}
+
+.trp-dh-step:last-child { padding-bottom: 0; }
+
+@media (min-width: 900px) {
+  .trp-dh-step { display: contents; }
+}
+
+/* The circle. */
+.trp-dh-step-n {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+  font-family: var(--trp-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* The vertical line is drawn from here, so the circle needs its own
+     ground to sit on. */
+  position: relative;
+  z-index: 1;
+}
+
+@media (min-width: 900px) {
+  .trp-dh-step-n { grid-row: 1; justify-self: start; }
+}
+
+/* A step with nowhere to go yet is quieter than the rest, and is not a
+   link, so there is nothing to click at. */
+.trp-dh-step.is-waiting .trp-dh-step-n {
+  background: var(--trp-sage);
+  color: var(--trp-deep);
+}
+
+.trp-dh-step-t {
+  grid-column: 2;
+  grid-row: 1;
+  font-family: var(--trp-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-step-sub {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--trp-soft);
+}
+
+@media (min-width: 900px) {
+  .trp-dh-step-t { grid-row: 2; padding: 16px 24px 0 0; }
+  .trp-dh-step-sub { grid-row: 3; margin-top: 8px; padding-right: 24px; }
+}
+
+/* ---- the joining line -------------------------------------------------
+   NARROW: drawn down from the circle to the next one, so it turns with the
+   layout and needs nothing in the markup.
+
+   ACROSS: its own element, one per step except the last. It sits in the
+   circle's own grid cell, which is the full width of the column, so
+   stretching it and pushing it past the circle makes it run the WHOLE way
+   from this circle's edge to the next circle's edge -- the columns touch,
+   there is no gap between them, so the cell's right edge IS where the next
+   circle begins.
+
+   It is its own element rather than a pseudo on the circle because a
+   pseudo-element can only be sized against the circle, which is 32px, and
+   rather than a pseudo on the step's link because step 1 has no link until
+   the agreement URL is set and the line still has to be there.
+   --------------------------------------------------------------------- */
+
+.trp-dh-step-line { display: none; }
+
+@media (min-width: 900px) {
+  .trp-dh-step-line {
+    display: block;
+    grid-row: 1;
+    align-self: center;
+    /* Starts at the circle's edge, ends at the column's, which is the next
+       circle's edge. */
+    margin-left: 32px;
+    height: 1px;
+    background: var(--trp-line);
+  }
+}
+
+.trp-dh-step:not(:last-child) .trp-dh-step-n::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: calc(100% + 24px);
+  transform: translateX(-50%);
+  background: var(--trp-line);
+}
+
+@media (min-width: 900px) {
+  /* The element above takes over; the vertical one would otherwise hang off
+     the bottom of every circle. */
+  .trp-dh-step:not(:last-child) .trp-dh-step-n::after { content: none; }
+}
+
+/* ---- which column each step is in -------------------------------------
+   `display: contents` hands four or five items per step straight to the
+   list's grid, and one of them is hidden some of the time, so the column
+   is named rather than left to auto-placement. Five steps, five rules.
+   --------------------------------------------------------------------- */
+
+@media (min-width: 900px) {
+  .trp-dh-step:nth-child(1) > * { grid-column: 1; }
+  .trp-dh-step:nth-child(2) > * { grid-column: 2; }
+  .trp-dh-step:nth-child(3) > * { grid-column: 3; }
+  .trp-dh-step:nth-child(4) > * { grid-column: 4; }
+  .trp-dh-step:nth-child(5) > * { grid-column: 5; }
+}
+
+/* The whole step is the target, and only where it has somewhere to go. */
+.trp-dh-step-hit {
+  position: absolute;
+  inset: 0 0 8px;
+  border-radius: 16px;
+  text-decoration: none;
+}
+
+.trp-dh-step-hit:hover { background: rgb(var(--c-rule) / .05); }
+
+.trp-dh-step-hit:focus-visible {
+  outline: 2px solid var(--trp-deep);
+  outline-offset: 2px;
+}
+
+@media (min-width: 900px) {
+  /* A grid item of its own now, spanning the column's three rows and
+     sitting behind the words. */
+  .trp-dh-step-hit {
+    position: relative;
+    inset: auto;
+    grid-row: 1 / -1;
+    margin-right: 24px;
+  }
+}
+
+/* ---- the next-call strip ----------------------------------------------
+   One quiet sage band. Stacks to a column on a phone, where two buttons
+   side by side would each be too narrow to read. */
+
+.trp-dh-call {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-sagelt);
+}
+
+@media (min-width: 720px) {
+  .trp-dh-call {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+}
+
+.trp-dh-call-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.trp-dh-call-label {
+  font-family: var(--trp-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+}
+
+.trp-dh-call-when {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--trp-deep);
+}
+
+.trp-dh-call-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (min-width: 720px) {
+  .trp-dh-call-acts { width: auto; flex-wrap: nowrap; }
+}
+
+/* Full width on a phone, so each is a proper tap target. */
+.trp-dh-call-acts > * { flex: 1 1 auto; }
+
+@media (min-width: 720px) {
+  .trp-dh-call-acts > * { flex: 0 0 auto; }
+}
+
+/* ---- a card ------------------------------------------------------------ */
+
+.trp-dh-card {
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-offwhite);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .trp-dh-card { padding: var(--dh-pad-wide); }
+}
+
+/* ---- every field on this page -----------------------------------------
+   .trp-sc-input is shared with the admin table and is painted the portal's
+   cream. The Deal Hub carries no cream anywhere, so every field on it --
+   the inputs, the selects and anything added later -- is repainted here.
+
+   Scoped to .trp-dh, so the admin table is untouched. The focus and the
+   autofill states are both covered: Chrome paints an autofilled field its
+   own hard yellow, and the only way to stop it is an inset shadow the size
+   of the box.
+   --------------------------------------------------------------------- */
+
+.trp-dh input,
+.trp-dh select,
+.trp-dh textarea {
+  background: var(--trp-offwhite);
+  border: 1px solid var(--trp-line);
+  color: var(--trp-deep);
+}
+
+.trp-dh input:hover,
+.trp-dh select:hover,
+.trp-dh textarea:hover { border-color: var(--trp-rule-2); }
+
+.trp-dh input:focus,
+.trp-dh select:focus,
+.trp-dh textarea:focus {
+  background: var(--trp-offwhite);
+  border-color: var(--trp-deep);
+  outline: none;
+}
+
+.trp-dh input:focus-visible,
+.trp-dh select:focus-visible,
+.trp-dh textarea:focus-visible {
+  outline: 2px solid var(--trp-deep);
+  outline-offset: 1px;
+}
+
+.trp-dh input:-webkit-autofill,
+.trp-dh input:-webkit-autofill:hover,
+.trp-dh input:-webkit-autofill:focus,
+.trp-dh textarea:-webkit-autofill,
+.trp-dh select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px var(--trp-offwhite) inset !important;
+  box-shadow: 0 0 0 40px var(--trp-offwhite) inset !important;
+  -webkit-text-fill-color: var(--trp-deep) !important;
+  caret-color: var(--trp-deep);
+  /* Chrome re-applies its own background after a moment otherwise. */
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* ---- the badges, repainted ---------------------------------------------
+   .trp-sc-pill is shared with the old member-facing table and paints Warm
+   with --trp-lime, which is the near-yellow this page does not use. Both
+   Deal Hub pages are .trp-dh, so the badges are repainted here: Warm is the
+   deeper sage with an olive hairline so it still reads apart from Cold,
+   Lead stays the deep green, and Duplicate keeps the reserved purple --
+   purple is the portal's "not yet", which is exactly what a duplicate is.
+   --------------------------------------------------------------------- */
+
+.trp-dh .trp-sc-pill {
+  background: var(--trp-sagelt);
+  color: var(--trp-deep);
+  border: 1px solid transparent;
+}
+
+.trp-dh .trp-sc-pill.is-warm {
+  background: var(--trp-sage);
+  border-color: var(--trp-olive);
+  color: var(--trp-deep);
+}
+
+.trp-dh .trp-sc-pill.is-lead {
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+}
+
+.trp-dh .trp-sc-pill.is-dupe {
+  background: var(--trp-plumbg);
+  color: var(--trp-plum);
+}
+
+/* ---- the page's one button shape ---------------------------------------
+   The deep green, not the portal's pastel lime: this page carries no cream
+   and no near-yellow anywhere, so the primary action is the green and the
+   secondary a hairline. Both invert on the dark theme because --trp-green
+   and --trp-offwhite swap over with it. */
+.trp-dh-btn {
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+  border-color: transparent;
+}
+
+.trp-dh-btn:hover { background: var(--trp-deep); color: var(--trp-offwhite); }
+
+.trp-dh-btn:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+/* ---- the two tabs on Add leads ----------------------------------------- */
+
+.trp-dh-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--trp-line);
+  border-radius: 999px;
+  background: var(--trp-offwhite);
+}
+
+.trp-dh-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--trp-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--trp-soft);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.trp-dh-tab:hover { color: var(--trp-deep); }
+
+.trp-dh-tab[aria-selected="true"] {
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+}
+
+.trp-dh-tab:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+.trp-dh-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.trp-dh-panel[hidden] { display: none; }
+
+/* ---- the identity line, and the fields behind Edit --------------------- */
+
+.trp-dh-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+.trp-dh-who-bits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+/* Each part on its own line on a phone rather than a wrapped run of dots. */
+.trp-dh-who-bit { overflow-wrap: anywhere; }
+
+.trp-dh-who-sep { color: var(--trp-line); }
+
+@media (max-width: 479px) {
+  .trp-dh-who-bits { flex-direction: column; gap: 4px; }
+  .trp-dh-who-sep { display: none; }
+}
+
+.trp-dh-edit {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--trp-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.trp-dh-edit:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+.trp-dh-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+}
+
+.trp-dh-fields[hidden] { display: none; }
+
+@media (min-width: 640px) {
+  .trp-dh-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trp-dh-fields > .trp-dh-field-wide { grid-column: 1 / -1; }
+}
+
+.trp-dh-field { margin: 0; display: grid; gap: 8px; min-width: 0; }
+
+.trp-dh-label {
+  font-family: var(--trp-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+}
+
+/* ---- the drop zone ----------------------------------------------------- */
+
+.trp-dh-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border: 1px dashed var(--trp-rule-2);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.trp-dh-drop:hover,
+.trp-dh-drop:focus-within { border-color: var(--trp-deep); }
+
+.trp-dh-drop.is-over {
+  border-color: var(--trp-olive);
+  background: var(--trp-sagelt);
+}
+
+.trp-dh-drop-icon { width: 24px; height: 24px; color: var(--trp-soft); }
+
+.trp-dh-drop-main {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--trp-deep);
+}
+
+.trp-dh-drop-sub { font-size: 13px; color: var(--trp-soft); }
+
+/* The input is reachable by keyboard and by a screen reader; the label
+   above is what is seen. */
+.trp-dh-drop input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- the "What columns?" disclosure ------------------------------------ */
+
+.trp-dh-more { border: 0; padding: 0; margin: 0; }
+
+.trp-dh-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--trp-deep);
+  cursor: pointer;
+  list-style: none;
+}
+
+.trp-dh-more > summary::-webkit-details-marker { display: none; }
+
+.trp-dh-more > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 160ms ease;
+}
+
+.trp-dh-more[open] > summary::after { transform: rotate(-135deg) translate(-1px, -1px); }
+
+.trp-dh-more > summary:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+.trp-dh-more-body {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--trp-soft);
+}
+
+/* ---- the upload preview ------------------------------------------------
+   Drawn by portal-deal-hub.js once a file has been read: a count, a Confirm
+   button, and the first twenty rows in the same table My leads uses. */
+.trp-sc-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.trp-sc-preview-title {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+/* ---- the join note, word for word as Ella wrote it ---------------------
+   One paragraph at reading size, with the address inside it underlined
+   because it is a link. A long URL mid-sentence must not push the card
+   wider than a phone, hence the wrap. */
+.trp-sc-join {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--trp-deep);
+  overflow-wrap: anywhere;
+}
+
+.trp-sc-join-link {
+  color: var(--trp-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--trp-line);
+}
+
+.trp-sc-join-link:hover { text-decoration-color: var(--trp-deep); }
+
+/* ---- the empty state on My leads --------------------------------------- */
+
+.trp-dh-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-offwhite);
+}
+
+.trp-dh-empty-line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+/* ---- the prompt cards --------------------------------------------------
+   Compact and closed. The title and its one line are what is read; Copy is
+   the action, and the text itself is behind a toggle because three full
+   prompts open at once is four screens of prose before the upload. */
+
+.trp-dh-prompts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.trp-dh-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-offwhite);
+  min-width: 0;
+}
+
+.trp-dh-prompt-head { display: flex; flex-direction: column; gap: 8px; }
+
+.trp-dh-prompt-title {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-prompt-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--trp-soft);
+}
+
+.trp-dh-prompt-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Full width on a phone; side by side from 400px, where both still fit. */
+.trp-dh-prompt-acts > * { flex: 1 1 100%; }
+
+@media (min-width: 400px) {
+  .trp-dh-prompt-acts > * { flex: 0 0 auto; }
+}
+
+.trp-dh-prompt-text {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 12px;
+  background: var(--trp-offwhite);
+  font-family: var(--trp-sans);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--trp-deep);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.trp-dh-prompt-text[hidden] { display: none; }
+
+/* ---- the join note ----------------------------------------------------- */
+
+.trp-dh-join {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-sagelt);
+}
+
+@media (min-width: 640px) {
+  .trp-dh-join { padding: var(--dh-pad-wide); }
+}
+
+.trp-dh-join-title {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+/* A hidden section must stay hidden: the card classes above set display,
+   which beats the zero-specificity [hidden] rule Tailwind's preflight
+   writes. Same trap as the nav and footer links at the top of this file. */
+[data-sc-connector-only][hidden],
+[data-sc-locked][hidden],
+[data-sc-field-identity][hidden],
+[data-sc-step-agreement][hidden] { display: none !important; }
+
+/* =====================================================================
+ * Super Connector Club - the Deal Hub admin dashboard.
+ *
+ * The Deal Hub's own tokens, spacing and buttons: .trp-dh wraps this page
+ * too, so the 8px rhythm, the card padding, the green button and the
+ * repainted fields all come for free. Nothing here is cream or lime --
+ * surfaces are the off-white, soft fills the two sages, and the one
+ * emphasis colour is the deep green.
+ *
+ * Wider than the Deal Hub, because this is a table: 1200px rather than
+ * 960. Everything is still narrow-first and checked at 375px, where the
+ * stat cards go two up, the charts one per row and the table becomes a
+ * stack of cards.
+ * ===================================================================== */
+
+.trp-dh-wide { max-width: 1200px; }
+
+/* ---- the Last updated / Refresh line ----------------------------------- */
+
+.trp-ad-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: -24px;
+}
+
+.trp-ad-updated { font-size: 13px; color: var(--trp-soft); }
+
+.trp-ad-refresh { min-height: 36px; padding: 8px 16px; font-size: 13px; }
+
+/* ---- the key numbers ---------------------------------------------------
+   Two up on a phone, three from 640px, six across from 1040px. */
+
+.trp-ad-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .trp-ad-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+
+@media (min-width: 1040px) {
+  .trp-ad-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+.trp-ad-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .trp-ad-stat { padding: 24px; }
+}
+
+.trp-ad-stat-n {
+  font-family: var(--trp-display);
+  font-size: clamp(26px, 5vw, 32px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--trp-deep);
+}
+
+.trp-ad-stat-l {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--trp-soft);
+}
+
+.trp-ad-stat-d {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--trp-olive);
+}
+
+/* ---- the charts --------------------------------------------------------
+   One per row on a phone, two up from 900px. Each is a card with a title
+   and an inline SVG; there is no charting library on this page and no
+   request for one. */
+
+.trp-ad-charts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .trp-ad-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+}
+
+.trp-ad-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--trp-line);
+  border-radius: 20px;
+  background: var(--trp-offwhite);
+  min-width: 0;
+}
+
+.trp-ad-chart-h {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+.trp-ad-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.trp-ad-chart-empty { margin: 0; font-size: 13px; color: var(--trp-soft); }
+
+/* The leaderboard is a small table rather than bars: five names with three
+   numbers each reads better as rows. */
+.trp-ad-board { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.trp-ad-board th,
+.trp-ad-board td { text-align: right; padding: 8px 0 8px 16px; color: var(--trp-deep); }
+
+.trp-ad-board th:first-child,
+.trp-ad-board td:first-child { text-align: left; padding-left: 0; }
+
+.trp-ad-board th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+  border-bottom: 1px solid var(--trp-line);
+  white-space: nowrap;
+}
+
+.trp-ad-board td { border-bottom: 1px solid var(--trp-line); }
+.trp-ad-board tr:last-child td { border-bottom: 0; }
+
+/* ---- the filter bar ----------------------------------------------------
+   One row of controls on a laptop, stacked on a phone. Search takes the
+   room it needs; the two actions sit at the end. */
+
+.trp-ad-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+}
+
+@media (min-width: 720px) {
+  .trp-ad-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .trp-ad-search { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1100px) {
+  .trp-ad-filters { grid-template-columns: 1.6fr repeat(5, minmax(0, 1fr)); align-items: end; }
+  .trp-ad-search { grid-column: auto; }
+  .trp-ad-filter-acts { grid-column: 1 / -1; }
+}
+
+.trp-ad-search,
+.trp-ad-filter { margin: 0; display: grid; gap: 8px; min-width: 0; }
+
+.trp-ad-filter-acts {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trp-ad-filter-acts > * { flex: 1 1 auto; }
+
+@media (min-width: 560px) {
+  .trp-ad-filter-acts { justify-content: flex-end; }
+  .trp-ad-filter-acts > * { flex: 0 0 auto; }
+}
+
+/* ---- the table ---------------------------------------------------------
+   Thin row lines, no zebra, a sticky header, and cards under 900px. The
+   admin table is its own thing now rather than the Deal Hub's: it has a row
+   menu and a status picker in it, which the member-facing one does not. */
+
+.trp-ad-count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--trp-soft);
+}
+
+.trp-ad-wrap {
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  overflow: hidden;
+}
+
+.trp-ad-scroll { overflow-x: auto; }
+
+.trp-ad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: var(--trp-deep);
+}
+
+.trp-ad-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+  white-space: nowrap;
+  background: var(--trp-sagelt);
+  border-bottom: 1px solid var(--trp-line);
+}
+
+.trp-ad-table td {
+  padding: 12px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--trp-line);
+}
+
+.trp-ad-table tbody tr:last-child td { border-bottom: 0; }
+.trp-ad-table tbody tr:hover td { background: rgb(var(--c-rule) / .035); }
+
+.trp-ad-person { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+
+.trp-ad-person-name { color: var(--trp-deep); }
+
+/* The LinkedIn mark, as a link beside the name. */
+.trp-ad-in {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--trp-soft);
+}
+
+.trp-ad-in:hover { color: var(--trp-deep); background: rgb(var(--c-rule) / .06); }
+.trp-ad-in:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+.trp-ad-in svg { width: 16px; height: 16px; }
+
+.trp-ad-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* The status picker in a row: the shared field style, sized down. */
+.trp-ad-status { min-height: 36px; padding: 7px 10px; font-size: 13px; }
+
+/* ---- the row menu ------------------------------------------------------ */
+
+.trp-ad-menu { position: relative; }
+
+.trp-ad-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--trp-soft);
+  cursor: pointer;
+}
+
+.trp-ad-dots:hover { color: var(--trp-deep); border-color: var(--trp-line); }
+.trp-ad-dots:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+.trp-ad-dots svg { width: 16px; height: 16px; }
+
+.trp-ad-pop {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  z-index: 3;
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--trp-line);
+  border-radius: 12px;
+  background: var(--trp-offwhite);
+  box-shadow: 0 16px 40px -24px rgba(26, 24, 22, .45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trp-ad-pop[hidden] { display: none; }
+
+.trp-ad-pop-line { margin: 0; font-size: 13px; line-height: 1.45; color: var(--trp-soft); }
+
+.trp-ad-pop-act {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--trp-line);
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--trp-deep);
+  cursor: pointer;
+}
+
+.trp-ad-pop-act:hover { border-color: var(--trp-deep); }
+.trp-ad-pop-act:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+
+/* ---- paging ------------------------------------------------------------ */
+
+.trp-ad-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 16px;
+}
+
+.trp-ad-pager-at { font-size: 13px; color: var(--trp-soft); }
+
+.trp-ad-pager-acts { display: flex; gap: 8px; }
+
+.trp-ad-page {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--trp-line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--trp-deep);
+  cursor: pointer;
+}
+
+.trp-ad-page:hover:not(:disabled) { border-color: var(--trp-deep); }
+.trp-ad-page:disabled { opacity: .4; cursor: default; }
+.trp-ad-page:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 1px; }
+
+/* ---- the empty states -------------------------------------------------- */
+
+.trp-ad-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  text-align: left;
+}
+
+.trp-ad-empty-h {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--trp-deep);
+}
+
+.trp-ad-empty-l { margin: 0; font-size: 14px; line-height: 1.5; color: var(--trp-soft); }
+.trp-ad-empty .trp-btn { margin-top: 8px; }
+
+/* ---- cards under 900px -------------------------------------------------
+   The same markup, read as a stack. Every cell carries its column name in
+   data-label, which is what the ::before draws. */
+
+@media (max-width: 899px) {
+  .trp-ad-wrap { border: 0; border-radius: 0; background: none; overflow: visible; }
+  .trp-ad-scroll { overflow-x: visible; }
+  .trp-ad-table, .trp-ad-table tbody, .trp-ad-table tr, .trp-ad-table td { display: block; width: 100%; }
+  .trp-ad-table thead { display: none; }
+
+  .trp-ad-table tr {
+    border: 1px solid var(--trp-line);
+    border-radius: 16px;
+    background: var(--trp-offwhite);
+    padding: 8px 0;
+    margin-bottom: 16px;
+  }
+
+  .trp-ad-table tbody tr:hover td { background: none; }
+
+  .trp-ad-table td {
+    border-bottom: 0;
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .trp-ad-table td::before {
+    content: attr(data-label);
+    flex: 0 0 96px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--trp-soft);
+  }
+
+  .trp-ad-table td:empty { display: none; }
+  .trp-ad-status { width: auto; flex: 1 1 auto; }
+  /* The menu sits in the corner of the card rather than on a line of its
+     own with an empty label beside it. */
+  .trp-ad-table td[data-label=''] { justify-content: flex-end; }
+  .trp-ad-table td[data-label='']::before { display: none; }
 }

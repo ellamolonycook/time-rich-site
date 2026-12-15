@@ -350,3 +350,185 @@ the member had just started.
 jsdom does no layout, so the 16:9 box, the rounded corners, the video-beside
 -card / video-above-card switch at 760px and the absence of sideways
 scrolling at 320–1440px are eyeball checks.
+
+## `super-connector.test.mjs` and `super-connector-pages.test.mjs`
+
+The Super Connector Club, in two halves. PGlite is a whole Postgres in wasm
+and jsdom is a whole browser; one process running eighteen page loads beside a
+database ran Node out of memory, so the SQL and the Worker routes are one
+suite and the pages are another. Run both: `npm run test:superconnector`.
+
+The Super Connector Club: the migration run for real in PGlite, the five
+Worker routes with Supabase stubbed and Slack made to fail, and the three
+pages in jsdom.
+
+The rules it exists to pin:
+
+- **One canonical LinkedIn URL, worked out identically in three places.**
+  Postgres (`portal_sc_normalize_linkedin`), the Worker
+  (`scNormalizeLinkedIn`) and the browser (`TRDealHub.normalizeLinkedIn`) are
+  all run against one table of twenty-odd cases, so the three cannot drift.
+  A query string, a hash, a trailing slash, `/detail/recent-activity`, a
+  country or mobile subdomain and any casing all reduce to
+  `https://www.linkedin.com/in/<slug>`; `/company/` the same way; anything
+  that is not a LinkedIn person or company is refused.
+- **A row is a Lead only when "Submit as lead" says yes, or it was added one
+  at a time.** Everything else is Network, which only an admin ever sees.
+- **A duplicate never says who.** The second connector's row is still saved
+  and flagged; the answer carries a count and nothing else, and the test
+  greps the whole JSON for the first connector's name and email. The earlier
+  `lead_at` keeps the credit, and a re-upload by the same connector updates
+  their row rather than making a second one.
+- **A connector sees their own rows and nobody else's**, cannot delete
+  another connector's upload, and a buyer who is not on the allowlist cannot
+  read the Deal Hub at all.
+- **A connector-only member gets no accelerator content.** Their payload
+  comes back with `weeks: []` and `sessions: []`, so there is no lesson,
+  replay or resource in it to render whatever address is typed into the bar.
+  A buyer, a second seat, team and an ambassador are all byte-for-byte
+  unchanged, and a buyer who joins the Club keeps the accelerator and gains
+  the Deal Hub rather than being demoted.
+- **Eight pages are marked accelerator-only** — the Club home, Curriculum,
+  Dashboard, Resources, Prompts, Members, Feedback and the Testimonial Prize.
+  A connector-only member is turned away from each and the page never opens
+  to them; a buyer and an admin both get in. Club, Accelerator and Resources
+  in the menu and "Give feedback" in the footer all carry
+  `data-portal-accelerator-link` and come out of the line for them, with the
+  separator beside the footer link so no dot is left stranded. jsdom cannot
+  show where a page sends someone — `location.replace` is a non-configurable
+  own property there and the "Not implemented: navigation" error does not
+  name a target — so the suite checks that the page tried to leave and never
+  opened, and pins the destination against the one constant each guard
+  replaces with.
+- **Only an admin sets a status**, and only one of the seven the brief lists.
+- **A failed Slack post never fails an upload.** The post goes to `#sc-leads`
+  through an incoming webhook (`SLACK_SC_LEADS_WEBHOOK_URL`), not through
+  `SLACK_BOT_TOKEN`, because that bot is in a different Slack workspace. The
+  webhook is made to answer `400` and then to throw outright; both still
+  answer 200 with the rows saved, and the `waitUntil` promise is checked for
+  settling rather than rejecting, because an unhandled rejection in a Worker
+  is a 1101. The bot token and a booking channel id are both left in `env`
+  throughout, so the suite can assert `chat.postMessage` is never called and
+  that an unset webhook secret posts nothing anywhere rather than falling
+  back onto the bot.
+- **No email address and no phone number reaches the database.** A row is
+  sent with `email`, `Email Address` and `phone` on it on purpose; the test
+  asserts none of them is in the body the Worker sends to Postgres, and the
+  rows table has no column they could land in.
+- **Each prompt is the brief's text, character for character.** The three
+  fixtures in `fixtures/` were taken out of the brief verbatim and
+  `club/portal-sc-prompts.js` is generated from them; the test compares what
+  the page renders and what the Copy button puts on the clipboard with the
+  fixture, and reports the first differing character if they ever part.
+- **"Members (Soon)" is gone from every portal page**, phone menu and desktop
+  pills alike, and Deal Hub ships `hidden` on every one of them and is then
+  shown to EVERY signed-in member, not just Super Connectors.
+- **Everyone lands on the Deal Hub.** `TRPortal.landingPath` is run for a
+  connector-only member, a buyer, a buyer who is also a connector, an
+  ambassador and an admin, and all five get `/club/deal-hub`. The rule is one
+  `return`, in one function, which `club/signin.html` asks rather than
+  deciding for itself; `ACCELERATOR_LANDING` is kept beside it so sending
+  buyers back to the curriculum stays a one-line change.
+- **The prompts are on the Deal Hub.** Three compact cards inside the
+  `#prompts` section the stepper points at, each with its own
+  `#prompt-1/2/3` id, each collapsed with a "Show prompt" toggle that names
+  the text it controls. **Copy works on a collapsed card**: the button reads
+  the array in `club/portal-sc-prompts.js`, not the DOM, and the suite
+  clicks all three while closed and compares what reached the clipboard.
+  `/club/super-connector-prompts` is a redirect stub to
+  `/club/deal-hub#prompts`, the same shape as the one at `/club/sessions`.
+- **The redesigned layout, checked down to 375px.** The page is 960px at
+  most, sections 48-64px apart, cards 24-32px of padding, and every gap and
+  pad in the `.trp-dh` block is on the 4px grid — the suite greps for an
+  off-grid value rather than trusting the eye. Each thing that could
+  overflow a phone has the rule that stops it asserted: the stepper one
+  column until it goes five across at 900px, the call strip turning to a
+  column under 720px with full-width buttons, the field grid at one column
+  under 640px, the identity line one part per line under 480px, the prompt
+  buttons stacked under 400px, and `overflow-wrap` on the two places a long
+  URL appears.
+- **No cream and no near-yellow on the Deal Hub.** `--trp-cream` (#FFFCEB)
+  and `--trp-lime` (#CCEEA0) appear nowhere in the `.trp-dh` block, and the
+  pastel button class is gone from the page, its script and the prompts
+  renderer. Surfaces are `--trp-offwhite`, soft accents the two sages, and
+  the primary button and active tab are `--trp-green`. No colour is
+  hard-coded, so both themes come from the tokens.
+- **The stepper reads as a sequence.** Numbered circles joined by a line —
+  vertical when stacked, horizontal when across, never after the last step —
+  with the title under the number and one short sub-line under that. Equal
+  heights come from three equal grid rows, which the suite pins, and the
+  number precedes the title in the markup so it reads 1 then 2 then 3. The
+  whole step is the link, named by its own title rather than left bare.
+- **The page order follows the steps.** head → stepper → call → Prompts →
+  (join note) → Add leads → My leads, asserted as one string, with the join
+  note between the prompts and Add leads so it stands exactly where the
+  upload would. A non-connector gets the same order.
+- **The details block has two states.** While the LinkedIn URL is empty it
+  shows that field and nothing else; name and email stay on the read-only
+  line and only become inputs after Edit, which the suite drives both ways.
+- **The stepper goes where the work is done.** Step 2 → `#prompt-2`, 3 →
+  `#prompt-1`, 4 → `#add-leads`, 5 → `#prompt-3`, and each target is checked
+  to exist. Step 1 reads "Link coming soon" as a `<span>`, not a dead link,
+  until `portal_settings.super_connector_agreement_url` is set, and becomes
+  a new-tab link once it is. That setting is read for **every** member, not
+  just allowlisted ones, because the member who has not signed one is
+  exactly who needs it — unlike the Slack invite, which stays members-only.
+- **Two migrations define `portal_payload`, and the order matters.**
+  `20261215090000_super_connector_club.sql` has been applied to the live
+  database, so it is history and is never edited;
+  `20261215140000_super_connector_agreement_url.sql` carries its body
+  forward with the one new key. The suite finds every file that defines the
+  function, asserts those two are the last of them in that order, and that
+  the applied one is never the one holding the newest body. It then puts the
+  26 Oct function back and applies the two one at a time: stopping after the
+  first leaves the payload without `super_connector_agreement_url`, which is
+  what proves the second is neither optional nor interchangeable. Both are
+  then run twice over, to pin that they are safe to re-run.
+- **Add leads is one card with two tabs**, Upload selected, a real
+  `role="tablist"`, both panels swapping on click, a drop zone wrapped round
+  the file input, the formats on one line and the column list closed behind
+  "What columns?". **There is no separate Your details form**: name and
+  email show as a compact line with Edit, and the LinkedIn field sits inside
+  the card, open while it is empty.
+- **The admin dashboard works everything out in the browser.** One fetch of
+  `/portal-sc-admin` with **no filters**, which the suite asserts, and the six
+  numbers, all four charts, the search, the five filters and the paging are
+  computed from the rows it returns — so a filter never changes the numbers
+  above it, which is checked by filtering down to nothing and reading them
+  again. Sixty stub rows across three connectors, every status, both warmths
+  and a spread of dates drive it. The charts are inline SVG with every value
+  written on the chart; the suite reads the `<text>` nodes rather than
+  trusting the drawing, checks Passed is a muted line and not a pipeline
+  stage, that an area the prompt did not write counts as Other, that eight
+  weeks are labelled, and that the leaderboard is ranked by leads. No chart
+  library is loaded and nothing is fetched for a chart.
+- **The admin table.** Columns in order, sticky header, no zebra, 25 to a
+  page with Previous and Next driven both ways, leads first with network rows
+  behind the filter, search by person and by company, a LinkedIn icon link in
+  a new tab, the duplicate badge only where set, the status picker still
+  calling the admin-only route, and the row menu asking before it deletes —
+  the suite checks that clicking Delete fires **no** request until "Yes,
+  delete it". Both empty states, and the no-matches one clearing the filters
+  itself.
+- **No cream on either Deal Hub page, badges included.** The suite injects the
+  field rules from the stylesheet and reads `getComputedStyle().background`
+  back off every input and select on both the Deal Hub and the dashboard:
+  jsdom resolves which rule wins (not what a custom property holds), so what
+  comes back names the token. `.trp-sc-pill.is-warm` was `--trp-lime`, so the
+  badges are repainted inside `.trp-dh` as well.
+- **The floating pills follow their pages.** "Submit testimonial & win" and
+  "Feedback" both lead to accelerator pages a connector-only member is
+  turned away from, so the row is hidden for them and the footer padding
+  given back. A buyer and an admin keep both. The rule is an explicit
+  `member.accelerator === false`, so a page with no payload is left alone.
+- **A member who is not on the allowlist gets the Deal Hub too.** They are no
+  longer turned away: they get the five steps, the three prompts and Ella's
+  join note, checked character for character, with the AddEvent address now a
+  link reading "Add the call to your calendar" and no raw URL left in the
+  note. Your details, the upload, Add one
+  person and My leads are all hidden for them, and `/portal-sc-rows` is never
+  called on their behalf, since it could only come back 403.
+
+jsdom does no layout, so the field grid collapsing to one column, the admin
+table turning into a stack of cards under 760px and the absence of sideways
+scrolling at 320-1440px are eyeball checks.

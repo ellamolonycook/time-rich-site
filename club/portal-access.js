@@ -276,6 +276,117 @@
     });
   }
 
+  /* =====================================================================
+   * WHERE A MEMBER LANDS AFTER SIGN-IN.
+   *
+   * THIS IS THE ONE PLACE THE LANDING RULE LIVES. Nothing else in the
+   * portal decides where sign-in goes: club/signin.html asks this
+   * function and sends the browser wherever it says.
+   *
+   * Today, as Ella has confirmed it: EVERYONE lands on the Deal Hub.
+   * Every signed-in member gets that page -- a Super Connector to upload
+   * to, and everybody else for the five steps, the prompts and the note
+   * about joining. The accelerator is one click away in the menu for
+   * anybody who has it.
+   *
+   * To send buyers back to the curriculum instead, return
+   * ACCELERATOR_LANDING for a member whose accelerator is true. The
+   * constant is kept here for exactly that, and because
+   * guardAcceleratorPage needs SC_LANDING to send a connector somewhere.
+   * ===================================================================== */
+
+  var SC_LANDING = '/club/deal-hub';
+  var ACCELERATOR_LANDING = '/club/curriculum';
+
+  // data is still taken, and still passed by every caller, so putting a
+  // member test back here is a change to this function and nothing else.
+  function landingPath(data) {
+    return SC_LANDING;
+  }
+
+  /* ---- the Deal Hub nav link, and the accelerator gate -----------------
+   *
+   * Both read the payload that has just arrived, so neither costs a
+   * request and neither can disagree with what the server said.
+   *
+   * The Deal Hub link is in the menu for EVERY signed-in member, which is
+   * what Ella confirmed: the page itself decides what each of them sees on
+   * it. It is still marked hidden in the markup, so it appears when the
+   * payload lands rather than sitting in the menu of a signed-out page.
+   *
+   * The gate is the other half of the rule in portal_payload: a page that
+   * carries accelerator content marks itself with data-trp-accelerator on
+   * <html>, and a member the server says is not in the accelerator is sent
+   * to the Deal Hub instead. The payload for such a member already has no
+   * weeks and no sessions in it, so this is a courtesy redirect rather
+   * than the thing keeping the content back.
+   */
+
+  function revealDealHubLink(data) {
+    var member = (data && data.member) || {};
+    var i;
+
+    // Everyone who is signed in. A member who is not on the Super Connector
+    // allowlist still gets the page: the five steps, the three prompts and
+    // the note about joining. What they do NOT get is the upload, and that
+    // is decided on the page and again in Postgres, not by this link.
+    var links = document.querySelectorAll('[data-portal-deal-hub-link]');
+    for (i = 0; i < links.length; i++) links[i].hidden = false;
+
+    // The other side of it. A connector-only member has no accelerator
+    // content in their payload at all, so Club, Accelerator and Resources in
+    // the menu, and "Give feedback" in the footer, would be four links to a
+    // page that sends them straight back. They come out rather than being
+    // left there to be bounced off. Every separator beside a hidden footer
+    // link carries the attribute too, so no dot is left stranded.
+    //
+    // This is tidiness, not the gate. The gate is portal_payload withholding
+    // the content and guardAcceleratorPage turning those pages away.
+    var accel = document.querySelectorAll('[data-portal-accelerator-link]');
+    for (i = 0; i < accel.length; i++) accel[i].hidden = member.accelerator !== true;
+  }
+
+  function guardAcceleratorPage(data) {
+    var root = document.documentElement;
+    if (!root || !root.hasAttribute('data-trp-accelerator')) return false;
+    var member = (data && data.member) || {};
+    if (member.accelerator === true) return false;
+    window.location.replace(SC_LANDING);
+    return true;
+  }
+
+  /* The mirror of the above, for a page only a Super Connector may open:
+     it marks itself with data-trp-super-connector and anyone the server
+     does not name as a Super Connector or an admin is sent back.
+
+     NO PAGE CARRIES THAT ATTRIBUTE TODAY. The Deal Hub used to, and does
+     not any more: it is open to every signed-in member, and the page shows
+     a member who is not on the allowlist the five steps, the prompts and
+     the note about joining instead of the upload. The guard is kept
+     because the next connector-only page would want it, and because its
+     absence is the thing worth being explicit about. */
+  function guardSuperConnectorPage(data) {
+    var root = document.documentElement;
+    if (!root || !root.hasAttribute('data-trp-super-connector')) return false;
+    var member = (data && data.member) || {};
+    if (member.super_connector === true || member.admin === true) return false;
+    window.location.replace(landingPath(data));
+    return true;
+  }
+
+  /* And the admin table, which is data-trp-portal-admin. Every row it
+     shows comes from a Worker route Postgres refuses to answer for anyone
+     who is not on the admin list, so this only saves a connector from
+     looking at an empty page they were never meant to open. */
+  function guardAdminPage(data) {
+    var root = document.documentElement;
+    if (!root || !root.hasAttribute('data-trp-portal-admin')) return false;
+    var member = (data && data.member) || {};
+    if (member.admin === true) return false;
+    window.location.replace(landingPath(data));
+    return true;
+  }
+
   /* ---- Time Rich Members nav link ------------------------------------- */
   //
   // Every portal page carries a hidden "Members" link marked
@@ -802,6 +913,12 @@
     // is still opened below, because a cached draw leaves it open already and
     // setState is idempotent.
     if (sameAsPainted(data)) { setState('in'); return; }
+
+    // Before anything is drawn: a member this page is not for is sent
+    // somewhere it is, rather than being shown the frame of a page whose
+    // content the server has already withheld.
+    if (guardAcceleratorPage(data) || guardSuperConnectorPage(data) || guardAdminPage(data)) return;
+
     try { paintedJson = JSON.stringify(data); } catch (e) { paintedJson = null; }
 
     var first = str(data && data.member && data.member.first_name);
@@ -825,6 +942,8 @@
 
     // Off the critical path: the page opens now, the link appears if allowed.
     revealMembersLink();
+    // This one is free: the answer is already in the payload.
+    revealDealHubLink(data);
 
     setState('in');
   }
@@ -967,7 +1086,10 @@
 
     var wantsData = document.querySelector('[data-portal-weeks]') ||
                     document.querySelector('[data-portal-sessions]') ||
-                    document.querySelector('[data-portal-name]');
+                    document.querySelector('[data-portal-name]') ||
+                    // The Deal Hub pages render themselves from the payload
+                    // and have none of the generic hooks above.
+                    document.querySelector('[data-portal-deal-hub]');
 
     if (!wantsData) {
       // Nothing to fill. A login-only page shows its form; any other
@@ -1044,6 +1166,15 @@
     embedSrc: embedSrc,
     videoFrame: videoFrame,
     revealMembersLink: revealMembersLink,
+    // Super Connector Club. landingPath is the one place the after-sign-in
+    // rule lives; token and post are what club/portal-deal-hub.js uses to
+    // reach the five Deal Hub routes without a second copy of the fetch
+    // plumbing or a second copy of where the token is kept.
+    landingPath: landingPath,
+    revealDealHubLink: revealDealHubLink,
+    token: readCode,
+    endpoint: portalEndpoint,
+    post: post,
     messages: MSG
   };
 

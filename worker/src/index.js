@@ -34,7 +34,7 @@ export default {
     // single origin rather than the Worker-wide ALLOWED_ORIGIN list.
     // Same for Time Rich Members, which the portal calls from timerich.ai only.
     if (request.method === "OPTIONS" &&
-        /\/portal-(download|directory|login|session|logout|progress)$/
+        /\/portal-(download|directory|login|session|logout|progress|sc-(upload|rows|delete|admin|status))$/
           .test(new URL(request.url).pathname.replace(/\/+$/, ""))) {
       return new Response(null, { status: 204, headers: portalDownloadCors(request) });
     }
@@ -91,6 +91,14 @@ export default {
     if (path.endsWith("/portal-download")) {
       return handlePortalDownload(request, env);
     }
+
+    // Routes: Super Connector Club, the Deal Hub. All five take the same
+    // portal session token and leave every access decision to Postgres.
+    if (path.endsWith("/portal-sc-upload")) return handleScUpload(request, env, ctx);
+    if (path.endsWith("/portal-sc-rows"))   return handleScRows(request, env);
+    if (path.endsWith("/portal-sc-delete")) return handleScDelete(request, env);
+    if (path.endsWith("/portal-sc-admin"))  return handleScAdmin(request, env);
+    if (path.endsWith("/portal-sc-status")) return handleScStatus(request, env);
 
     // Route: Time Rich Members backfill (POST /portal-directory-sync). Team
     // only, behind DIRECTORY_SYNC_SECRET; copies every questionnaire row into
@@ -2584,6 +2592,333 @@ async function handlePortalDownload(request, env) {
   if (typeof path !== "string" || !path) return deny();
 
   return json({ url: `${base}/storage/v1${path.startsWith("/") ? "" : "/"}${path}` }, 200, cors);
+}
+
+/* ---- Super Connector Club: the Deal Hub -------------------------------
+ *
+ * Five routes, all additive, all behind the same portal session token
+ * every other portal route uses and all answering the same portal CORS.
+ *
+ *   POST /portal-sc-upload   a spreadsheet, or one pasted LinkedIn URL
+ *   POST /portal-sc-rows     the signed-in connector's own rows
+ *   POST /portal-sc-delete   delete one upload (own, or any for an admin)
+ *   POST /portal-sc-admin    every row, for the admin table
+ *   POST /portal-sc-status   set one lead's status, admins only
+ *
+ * WHO IS ALLOWED IS DECIDED IN POSTGRES, NOT HERE. Every function the
+ * routes call starts at portal_sc_member(token), which refuses anyone who
+ * is not on the Super Connector allowlist, and the two admin functions
+ * refuse anyone who is not on the admin list. This file forwards and
+ * shapes; it never decides.
+ *
+ * WHAT NEVER REACHES THE DATABASE. Each row is rebuilt from the twelve
+ * fields below and nothing else, so an Email Address or Phone column that
+ * survived the browser still has nowhere to land. That is the one rule in
+ * here that is not Postgres's job, because it has to happen before the
+ * write rather than after it.
+ */
+
+// The one canonical form of a LinkedIn URL, matching
+// portal_sc_normalize_linkedin() in the migration character for
+// character in behaviour. It is here as well as in SQL so the Worker can
+// refuse a pasted address with a clear message before a round trip, and
+// so the Slack counts are taken from the same rows that were saved.
+// scripts/tests/super-connector.test.mjs runs one case table through both.
+export function scNormalizeLinkedIn(raw) {
+  let v = String(raw == null ? "" : raw).trim().toLowerCase();
+  if (!v) return null;
+
+  // Protocol off, then everything from the first ? or # on, then any
+  // trailing slashes. A pasted "@https://..." loses the @ too.
+  v = v.replace(/^[@\s]+/, "").replace(/[@\s]+$/, "");
+  v = v.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+  v = v.split("?")[0].split("#")[0];
+  v = v.replace(/\/+$/, "");
+  if (/\s/.test(v)) return null;
+
+  const parts = v.split("/");
+  const host = parts[0] || "";
+  // www.linkedin.com, uk.linkedin.com, m.linkedin.com and bare
+  // linkedin.com are all the same site. Nothing else is.
+  if (!/^([a-z0-9-]+\.)*linkedin\.com$/.test(host)) return null;
+  if (parts.length < 3) return null;
+
+  const kind = parts[1];
+  const slug = parts[2];
+  if (kind !== "in" && kind !== "company") return null;
+  if (!slug || slug.length > 200) return null;
+
+  return `https://www.linkedin.com/${kind}/${slug}`;
+}
+
+// The only fields that are ever forwarded. Anything else in a row object
+// is dropped here, which is where "never store an email or a phone
+// number" is actually enforced.
+const SC_ROW_FIELDS = [
+  "linkedin_url", "first_name", "last_name", "company", "position",
+  "connected_on", "area", "tier", "warmth", "who_reaches", "reason", "is_lead",
+];
+
+const SC_MAX_ROWS = 20000;
+const SC_STATUSES = [
+  "submitted", "accepted", "already_talking",
+  "passed", "intro_made", "call_booked", "signed",
+];
+const SC_BAD_URL =
+  "That is not a LinkedIn profile or company URL. It needs to look like " +
+  "https://www.linkedin.com/in/their-name";
+
+function scField(value) {
+  if (value == null) return "";
+  // A spreadsheet cell can arrive as a number or a date.
+  return String(value).trim().slice(0, 2000);
+}
+
+/* One RPC call, with the refusal kept as a status rather than a throw, so
+ * a route can tell "not allowed" from "database down". */
+async function scRpc(sb, fn, args) {
+  let res;
+  try {
+    res = await fetch(`${sb.base}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: sb.headers,
+      body: JSON.stringify(args),
+    });
+  } catch {
+    return { ok: false, status: 503, payload: null, code: "" };
+  }
+
+  let payload = null;
+  try { payload = await res.json(); } catch { /* non-JSON: the status still speaks */ }
+
+  if (!res.ok) {
+    const code = payload && typeof payload.code === "string" ? payload.code : "";
+    // 42501 is "admins only" / "not a super connector"; 28000 is a token
+    // that is no longer any use. Both are a flat refusal to the browser.
+    const status = code === "42501" ? 403 : code === "28000" ? 401 : 400;
+    return { ok: false, status, payload, code };
+  }
+  return { ok: true, status: 200, payload, code: "" };
+}
+
+/* POST /portal-sc-upload
+ *
+ * Body: { token, linkedin, source: "file" | "single", filename, rows: [...] }
+ *
+ * The Slack post happens after the rows are safe, so a Slack outage can
+ * never cost a connector their upload.
+ */
+async function handleScUpload(request, env, ctx) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+
+  const token = String(body?.token ?? "").trim();
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401, cors);
+
+  const source = body?.source === "single" ? "single" : "file";
+  const rows = Array.isArray(body?.rows) ? body.rows : [];
+  if (!rows.length) {
+    return json({ ok: false, error: "no_rows", message: "There was nothing in that file to upload." }, 400, cors);
+  }
+  if (rows.length > SC_MAX_ROWS) {
+    return json({
+      ok: false,
+      error: "too_many_rows",
+      message: `That file has more than ${SC_MAX_ROWS.toLocaleString("en-GB")} rows. Split it in two and upload each half.`,
+    }, 413, cors);
+  }
+
+  // Rebuilt field by field. An Email Address or Phone column cannot
+  // survive this, whatever the browser sent.
+  const clean = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const url = scNormalizeLinkedIn(row.linkedin_url);
+    if (!url) continue;
+    const out = { linkedin_url: url };
+    for (const key of SC_ROW_FIELDS) {
+      if (key === "linkedin_url") continue;
+      const value = scField(row[key]);
+      if (value) out[key] = value;
+    }
+    clean.push(out);
+  }
+
+  if (!clean.length) {
+    return json({
+      ok: false,
+      error: "no_valid_rows",
+      message: source === "single"
+        ? SC_BAD_URL
+        : "None of those rows had a LinkedIn URL we could read. Check the LinkedIn URL column and try again.",
+    }, 400, cors);
+  }
+
+  const result = await scRpc(sb, "portal_sc_save_rows", {
+    p_token: token,
+    p_linkedin: scField(body?.linkedin) || null,
+    p_source: source,
+    p_filename: scField(body?.filename) || null,
+    p_rows: clean,
+  });
+  if (!result.ok) {
+    return json({ ok: false, error: result.status === 403 ? "forbidden" : "unavailable" }, result.status, cors);
+  }
+
+  const saved = result.payload;
+  if (!saved || saved.ok !== true) {
+    return json({ ok: false, error: "no_valid_rows", message: SC_BAD_URL }, 400, cors);
+  }
+
+  notifySlackSuperConnector(env, ctx, {
+    connector: scField(saved.connector_name) || scField(body?.name) || "A Super Connector",
+    source,
+    saved: Number(saved.saved) || 0,
+    leads: Number(saved.leads) || 0,
+    warm: Number(saved.warm) || 0,
+    cold: Number(saved.cold) || 0,
+    skipped: Number(saved.skipped) || 0,
+    duplicates: Number(saved.duplicates) || 0,
+  });
+
+  return json(saved, 200, cors);
+}
+
+/* POST /portal-sc-rows -> the signed-in connector's own rows, nobody else's. */
+async function handleScRows(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = String(body?.token ?? "").trim();
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401, cors);
+
+  const result = await scRpc(sb, "portal_sc_my_rows", { p_token: token });
+  if (!result.ok) return json({ ok: false, error: "forbidden" }, result.status, cors);
+  return json(result.payload, 200, cors);
+}
+
+/* POST /portal-sc-delete -> remove one upload and its rows. */
+async function handleScDelete(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = String(body?.token ?? "").trim();
+  const uploadId = String(body?.upload_id ?? "").trim();
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401, cors);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uploadId)) {
+    return json({ ok: false, error: "not_found" }, 400, cors);
+  }
+
+  const result = await scRpc(sb, "portal_sc_delete_upload", { p_token: token, p_upload_id: uploadId });
+  if (!result.ok) return json({ ok: false, error: "forbidden" }, result.status, cors);
+  return json(result.payload, 200, cors);
+}
+
+/* POST /portal-sc-admin -> every row, filtered. Postgres refuses anyone
+ * who is not on the admin list, so there is no check to forget here. */
+async function handleScAdmin(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = String(body?.token ?? "").trim();
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401, cors);
+
+  const pick = (value, allowed) => {
+    const v = scField(value);
+    return allowed.includes(v) ? v : null;
+  };
+  const dupes = body?.duplicates;
+
+  const result = await scRpc(sb, "portal_sc_admin_rows", {
+    p_token: token,
+    p_kind: pick(body?.kind, ["lead", "network"]),
+    p_connector: /^[0-9a-f-]{36}$/i.test(scField(body?.connector)) ? scField(body?.connector) : null,
+    p_warmth: pick(body?.warmth, ["warm", "cold"]),
+    p_status: pick(body?.status, SC_STATUSES),
+    p_duplicates: typeof dupes === "boolean" ? dupes : null,
+    p_limit: 2000,
+  });
+  if (!result.ok) return json({ ok: false, error: "forbidden" }, result.status, cors);
+  return json(result.payload, 200, cors);
+}
+
+/* POST /portal-sc-status -> set one lead's status. Admins only. */
+async function handleScStatus(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = String(body?.token ?? "").trim();
+  const rowId = Number(body?.row_id);
+  const status = scField(body?.status);
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401, cors);
+  if (!Number.isSafeInteger(rowId) || rowId <= 0 || !SC_STATUSES.includes(status)) {
+    return json({ ok: false, error: "bad_request" }, 400, cors);
+  }
+
+  const result = await scRpc(sb, "portal_sc_set_status", {
+    p_token: token, p_row_id: rowId, p_status: status,
+  });
+  if (!result.ok) return json({ ok: false, error: "forbidden" }, result.status, cors);
+  return json(result.payload, 200, cors);
+}
+
+/* The #sc-leads post. Counts only: NO LEAD NAMES, no companies and no URLs,
+ * because the channel is a notification and the names belong in the admin
+ * table behind the sign-in.
+ *
+ * An INCOMING WEBHOOK, not chat.postMessage. SLACK_BOT_TOKEN belongs to a
+ * different Slack workspace and could never reach #sc-leads, so this posts
+ * the way /qualify, /feedback and the questionnaire already do: one secret
+ * that is a whole webhook URL, pointed at the one channel it was made for.
+ * The URL is a secret, so it never goes near a log line -- a failure logs a
+ * fixed string and, at most, a status code.
+ *
+ * Fired through waitUntil and the rejection is swallowed, so a failed Slack
+ * post can never fail an upload. */
+function notifySlackSuperConnector(env, ctx, info) {
+  const webhook = env && env.SLACK_SC_LEADS_WEBHOOK_URL;
+  if (!webhook) return;                       // not configured: skip, silently
+
+  const lines = [
+    `*New Super Connector ${info.source === "single" ? "intro" : "upload"}*`,
+    `*Connector:* ${calEsc(info.connector)}`,
+    `*Rows uploaded:* ${info.saved}`,
+    `*Leads:* ${info.leads}`,
+    `*Warm:* ${info.warm}   *Cold:* ${info.cold}`,
+  ];
+  if (info.duplicates) lines.push(`*Already shared by someone else:* ${info.duplicates}`);
+  if (info.skipped) lines.push(`*Rows skipped (no LinkedIn URL):* ${info.skipped}`);
+  lines.push("<https://timerich.ai/club/deal-hub-admin|Open the Deal Hub admin table>");
+
+  const work = fetch(webhook, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: lines.join("\n"), mrkdwn: true }),
+  }).then(
+    (res) => {
+      // Status only. The rows are already saved either way.
+      if (!res.ok) console.error("[super-connector] slack webhook returned", res.status);
+    },
+    () => { console.error("[super-connector] slack webhook request failed"); }
+  );
+
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
 }
 
 function corsHeaders(request, env) {

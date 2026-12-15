@@ -158,8 +158,11 @@ console.log('\nTime Rich Members page — still a portal page');
   check('the header is there, with the nav',
     page.doc.querySelector('header#top-nav') !== null &&
     page.doc.querySelector('nav[aria-label="Portal"]') !== null);
-  check('Members is marked as the current page in the nav',
-    page.doc.querySelector('nav a[href="members"][aria-current="page"]') !== null);
+  // The nav no longer carries a Members link at all, on this page or any
+  // other, so there is nothing left to mark as current. The page is still a
+  // portal page and still has the nav.
+  check('no Members link is left in the nav to mark as current',
+    page.doc.querySelector('nav a[href="members"]') === null);
   check('the footer line is there',
     page.doc.querySelector('footer .trp-foot') !== null);
   check('and the theme control is still the one every page has',
@@ -236,94 +239,51 @@ async function openPortalPage(name, { directoryStatus = 200, cache, directoryThr
   return { dom, links, calls, release, directoryCalls: () => calls.filter((u) => u === DIRECTORY_URL).length };
 }
 
-// Members is in the menu for everyone now, carrying a purple Soon pill. The
-// directory itself has not opened; what changed is the way in. The link used
-// to be hidden in the markup and revealed only when the Worker said this
-// member could see the directory.
+// "Members (Soon)" is OUT OF THE MENU, for everyone, on the phone and on the
+// desktop. The /club/members page itself is untouched and still answers on its
+// own address; what is gone is the way in from the nav, which the Super
+// Connector Club brief asked for so that "Deal Hub" is the one link that
+// appears there conditionally.
 //
-// portal-access.js is untouched. It still asks, still remembers the answer
-// for ten minutes and still toggles [hidden] and [data-pending] on the link,
-// and every assertion below about that is the one it always was. What is
-// gone is the pair of rules in portal-content.css that made [hidden] mean
-// anything here — so the answer no longer decides whether the link shows,
-// and the gate can be switched back on by restoring two rules rather than by
-// rebuilding any of this.
-console.log('\nMembers nav link on the other portal pages');
+// portal-access.js keeps revealMembersLink untouched -- it still asks the
+// Worker, still remembers the answer for ten minutes and still toggles
+// [hidden] and [data-pending]. With no link on any page to toggle it returns
+// before it asks anything, which is the assertion below: no page makes a
+// directory call any more. Putting the link back in the markup is all it
+// would take to switch that machinery on again.
+console.log('\nMembers is out of the menu');
 for (const name of PAGES) {
   const html = readFileSync(new URL(`../../club/${name}.html`, import.meta.url), 'utf8');
-  // The link is extensionless now; club/members.html is still the file
-  // behind it, and still served, so an old bookmark keeps working.
-  const raw = [...html.matchAll(/<a href="members"([^>]*)>/g)].map((m) => m[1]);
-  check(name + '.html: a Members link in the top nav and the phone menu, neither hidden',
-    raw.length === 2 && raw.every((attrs) => !/\shidden(\s|$)/.test(attrs)), raw);
-  check(name + '.html: the attribute stays, so portal-access.js still finds them',
-    raw.length === 2 && raw.every((attrs) => /data-portal-members-link/.test(attrs)), raw);
-  check(name + '.html: both carry a Soon pill',
-    (html.match(/<span class="trp-soon[^"]*">Soon<\/span>/g) || []).length === 2);
+  check(name + '.html: no Members link in either menu',
+    !/<a href="members"/.test(html),
+    (html.match(/<a href="members"[^>]*>/g) || []));
+  check(name + '.html: and no Soon pill left behind',
+    !/trp-soon/.test(html));
+  check(name + '.html: Deal Hub is there instead, hidden until the payload says otherwise',
+    (html.match(/<a [^>]*data-portal-deal-hub-link[^>]*>/g) || [])
+      .every((tag) => /\shidden[\s>]/.test(tag)) &&
+    (html.match(/data-portal-deal-hub-link/g) || []).length === 2);
 }
 {
-  const css = readFileSync(new URL('../../club/portal-content.css', import.meta.url), 'utf8');
-  check('the stylesheet no longer hides the link on [hidden]',
-    !/\[data-portal-members-link\]\[hidden\]\s*\{\s*display:\s*none/.test(css),
-    (css.match(/\[data-portal-members-link\]\[hidden\][^}]*\}/) || [])[0]);
+  const nothing = await openPortalPage('dashboard', { directoryStatus: 200 });
+  check('with no link to reveal, no page asks the directory at all',
+    nothing.links.length === 0 && nothing.directoryCalls() === 0,
+    [nothing.links.length, nothing.directoryCalls()]);
+  check('and nothing is remembered either',
+    nothing.dom.window.localStorage.getItem('tr_members_link') === null);
 
-  const closed = await openPortalPage('dashboard', { directoryStatus: 403 });
-  check('directory 403 (switched off, a buyer): the link stays hidden',
-    closed.links.length === 2 && closed.links.every((a) => a.hidden), closed.links.map((a) => a.hidden));
-  check('the session token is sent to the directory with POST', closed.directoryCalls() === 1);
-  check('a 403 is remembered, as "hidden"',
-    JSON.parse(closed.dom.window.localStorage.getItem('tr_members_link')).ok === false);
+  // The machinery itself is still there, and still exported, so restoring the
+  // link in the markup is the whole of switching it back on.
+  check('revealMembersLink is still exported, untouched',
+    /revealMembersLink: revealMembersLink/.test(ACCESS_JS) &&
+    /\[data-portal-members-link\]/.test(ACCESS_JS));
 
-  const open200 = await openPortalPage('curriculum', { directoryStatus: 200 });
-  check('directory 200 (switched on, or team): the link is shown', open200.links.every((a) => !a.hidden));
-
-  const cached = await openPortalPage('prompts', { cache: { ok: true, at: Date.now() } });
-  check('a recent answer is reused: no extra call, link shown', cached.directoryCalls() === 0 && cached.links.every((a) => !a.hidden));
-
-  const stale = await openPortalPage('dashboard', { cache: { ok: true, at: Date.now() - 11 * 60 * 1000 }, directoryStatus: 403 });
-  check('an answer older than ten minutes is asked again', stale.directoryCalls() === 1 && stale.links.every((a) => a.hidden));
-
-  const down = await openPortalPage('resources', { directoryStatus: 500 });
-  check('Worker error: link hidden and nothing remembered, so the next page asks again',
-    down.links.every((a) => a.hidden) && down.dom.window.localStorage.getItem('tr_members_link') === null);
-
-  const offline = await openPortalPage('dashboard', { directoryThrows: true });
-  check('network failure: link hidden', offline.links.every((a) => a.hidden));
-
-  // The top nav is centred, so a fifth link arriving after the Worker answers
-  // used to shove the other four sideways. With nothing remembered the link
-  // keeps its box while the answer is in flight.
-  {
-    const css = readFileSync(new URL('../../club/portal-content.css', import.meta.url), 'utf8');
-    check('nor blanks it while the answer is in flight',
-      !/\[data-portal-members-link\]\[data-pending\]\s*\{\s*visibility:\s*hidden/.test(css),
-      (css.match(/\[data-portal-members-link\]\[data-pending\][^}]*\}/) || [])[0]);
-
-    const slow = await openPortalPage('dashboard', { holdDirectory: true });
-    check('while the answer is in flight the link is not hidden, just unpainted',
-      slow.links.length === 2 &&
-      slow.links.every((a) => !a.hidden && a.hasAttribute('data-pending')),
-      slow.links.map((a) => [a.hidden, a.getAttribute('data-pending')]));
-
-    await slow.release(200);
-    check('once the answer lands the box is kept and the link paints',
-      slow.links.every((a) => !a.hidden && !a.hasAttribute('data-pending')),
-      slow.links.map((a) => [a.hidden, a.getAttribute('data-pending')]));
-
-    const slowNo = await openPortalPage('curriculum', { holdDirectory: true });
-    await slowNo.release(403);
-    check('a 403 takes the box away again',
-      slowNo.links.every((a) => a.hidden && !a.hasAttribute('data-pending')));
-
-    // A remembered answer is applied before any request, so there is no
-    // reserved box and nothing moves at all.
-    const remembered = await openPortalPage('prompts', { cache: { ok: true, at: Date.now() } });
-    check('a remembered answer never reserves anything',
-      remembered.links.every((a) => !a.hidden && !a.hasAttribute('data-pending')));
-  }
-
-  open200.dom.window.TRPortal.signOut();
-  check('signing out forgets the remembered answer', open200.dom.window.localStorage.getItem('tr_members_link') === null);
+  // Signing out still clears what it remembered, for a browser that has an
+  // answer left over from before this change.
+  nothing.dom.window.localStorage.setItem('tr_members_link', JSON.stringify({ ok: true, at: Date.now() }));
+  nothing.dom.window.TRPortal.signOut();
+  check('signing out forgets a remembered answer',
+    nothing.dom.window.localStorage.getItem('tr_members_link') === null);
 }
 
 // ---------------------------------------------------------------------------

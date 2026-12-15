@@ -1104,7 +1104,10 @@
 
   /* ---- the pill, and the panel it opens -------------------------------- */
 
-  var NO_PILL = /\/club\/(feedback|testimonial|signin)(\.html)?\/?$/;
+  // deal-hub-admin is in here because it is a desk, not a page to be
+  // nudged on: Ella and Ash are reviewing other people's leads, and a
+  // floating "Submit testimonial & win" over the table is noise.
+  var NO_PILL = /\/club\/(feedback|testimonial|signin|deal-hub-admin)(\.html)?\/?$/;
 
   /* Switched off on 8 Nov until Ella approved the new feedback form; her
      9 Nov brief is that approval, so the pill, the footer links and the
@@ -1255,6 +1258,9 @@
     winPill.hidden = false;
     pill.classList.add('is-shown');
     winPill.classList.add('is-shown');
+    // The payload may already have arrived and said this member has no
+    // accelerator, in which case the row goes straight back out again.
+    renderPills(lastData);
     refresh();
 
     /* When the footer comes on screen the pill rides up above it, so it
@@ -1417,11 +1423,44 @@
     host.appendChild(built.root);
   }
 
+  /* ---- the floating pills, for members who have those pages ------------
+   *
+   * "Submit testimonial & win" goes to /club/testimonial and "Feedback"
+   * opens the form that lives at /club/feedback. Both pages are accelerator
+   * content and both turn a Super Connector who has not bought a seat away,
+   * so for that member the two pills are a pair of buttons that bounce
+   * them. They come out.
+   *
+   * member.accelerator is the server's own word. It has to be an explicit
+   * false: on a page with no payload yet, or one that never asks for one,
+   * the pills stay exactly as they were.
+   */
+  function noAccelerator(data) {
+    var member = (data && data.member) || {};
+    return member.accelerator === false;
+  }
+
+  function renderPills(data) {
+    var pills = document.querySelector('[data-feedback-pills]');
+    if (!pills) return;
+    var hide = noAccelerator(data);
+    pills.hidden = hide;
+    // The class is what reserves room above the footer for them.
+    document.documentElement.classList.toggle('trp-has-pill', !hide);
+  }
+
   /* ---- wiring ---------------------------------------------------------- */
 
+  /* The payload and the mounting race: this file is deferred and the pills
+     are built on DOMContentLoaded, so either can be first. Keeping the last
+     payload means whichever arrives second still applies it. */
+  var lastData = null;
+
   function fill(data) {
+    lastData = data || lastData;
     try { renderJoin(data); } catch (err) { /* chrome is not worth a broken page */ }
     try { renderCommunity(data); } catch (err) { /* ditto */ }
+    try { renderPills(data); } catch (err) { /* ditto */ }
   }
 
   document.addEventListener('trportal:data', function (e) { fill(e && e.detail); });
