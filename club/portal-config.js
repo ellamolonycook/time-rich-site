@@ -22,5 +22,19 @@ window.TR_PORTAL_CONFIG = {
   downloadUrl: "https://time-rich-forms.timerich.workers.dev/portal-download",
   // Worker route behind Time Rich Members. Re-checks the session and the
   // directory_enabled switch, and returns profiles with 1-hour photo URLs.
-  directoryUrl: "https://time-rich-forms.timerich.workers.dev/portal-directory"
+  directoryUrl: "https://time-rich-forms.timerich.workers.dev/portal-directory",
+
+  /* Super Connector Club, the Deal Hub. Every one of these re-checks the
+     session token and the Super Connector allowlist in Postgres, so the
+     addresses being public here gives nobody anything. */
+  // A parsed spreadsheet, or one pasted LinkedIn URL.
+  scUploadUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-upload",
+  // The signed-in connector's own rows. Never anyone else's.
+  scRowsUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-rows",
+  // Delete one upload: own for a connector, any for an admin.
+  scDeleteUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-delete",
+  // The admin table. Postgres refuses anyone not on the admin list.
+  scAdminUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-admin",
+  // Set one lead's status. Admins only, checked in Postgres.
+  scStatusUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-status"
 };

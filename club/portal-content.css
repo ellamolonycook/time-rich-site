@@ -10,18 +10,28 @@
  * on the class names.
  * ===================================================================== */
 
-/* "Members" is in the menu for everyone now, carrying a purple Soon pill,
-   so the two rules that used to hide it are gone.
+/* "Members (Soon)" is out of the menu entirely, so the rules that used to
+   hide it and the Soon pill beside it are both gone with it. The /club/members
+   page itself is untouched and still answers on its own address.
 
-   They worked because Tailwind's .flex on the phone-menu link, and
-   .trp-nav-link's own display on the desktop one, both beat the browser's
-   [hidden] rule -- so [hidden] only did anything here while this file put
-   it back. Without them the link shows whatever portal-access.js decides.
+   ONE TRAP TO KNOW ABOUT, because the Deal Hub link now depends on it.
+   Tailwind's .flex on a phone-menu link, .trp-nav-link's own display on a
+   desktop one, and .trp-foot-link / .trp-foot-sep in the footer line ALL BEAT
+   the browser's built-in [hidden] rule, which Tailwind's preflight writes with
+   a zero-specificity :where(). A link that needs hiding therefore needs the
+   rule below as well as the attribute, and the !important is what settles it
+   against .trp-foot-sep, whose display is set again inside a media query.
 
-   The script itself is untouched: it still asks the Worker whether the
-   directory is open and still toggles [hidden] and [data-pending]. That
-   answer simply no longer decides anything, which is what lets the gate be
-   switched back on by restoring these two rules and dropping the pill. */
+   That is what keeps "Deal Hub" out of the menu for everybody until
+   portal-access.js reads the payload and finds a Super Connector or an admin,
+   and what takes Club, Accelerator, Resources and the footer's "Give feedback"
+   back out again for a Super Connector who has not bought a seat. Marking the
+   separator beside a hidden footer link with the same attribute is what stops
+   a stranded dot.
+   --------------------------------------------------------------------- */
+
+[data-portal-deal-hub-link][hidden],
+[data-portal-accelerator-link][hidden] { display: none !important; }
 
 /* ---- the palette ------------------------------------------------------
    The redesign's colours, written down once. These mirror the --c-* RGB
@@ -802,3 +812,319 @@ html.trp-has-pill main { padding-bottom: 72px; }
   .trp-fb-anim-in, .trp-fb-anim-settle { opacity: 1; }
   .trp-fb-thanks-ring path { stroke-dashoffset: 0; }
 }
+
+/* =====================================================================
+ * Super Connector Club: the Deal Hub and its admin table.
+ *
+ * Hand-written like everything else in this file, so no Tailwind build is
+ * needed to ship a Deal Hub change. Colours come from the --trp- palette
+ * at the top, so both themes are covered by one set of rules.
+ *
+ * Built narrow first. Every table here becomes a stack of cards under
+ * 760px, because a connector checking their leads is usually on a phone.
+ * ===================================================================== */
+
+/* ---- the five steps --------------------------------------------------- */
+.trp-sc-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.trp-sc-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--trp-deep);
+}
+
+.trp-sc-step-n {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- a card, and the fields in it ------------------------------------- */
+.trp-sc-card {
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .trp-sc-card { padding: 26px 28px; }
+}
+
+.trp-sc-fields {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .trp-sc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.trp-sc-field {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The portal's one text field. signin.html keeps a .trp-code of its own
+   for the sign-in box; this is the same idea written for a form with more
+   than one field in it. */
+.trp-sc-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 15px;
+  color: var(--trp-deep);
+  background: var(--trp-cream);
+  border: 1px solid var(--trp-line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  /* 16px on a phone, or iOS zooms the whole page on focus. */
+  min-height: 44px;
+}
+
+@media (max-width: 639px) {
+  .trp-sc-input { font-size: 16px; }
+}
+
+.trp-sc-input::placeholder { color: var(--trp-soft); }
+.trp-sc-input:focus {
+  outline: none;
+  border-color: var(--trp-deep);
+}
+.trp-sc-input:focus-visible {
+  outline: 2px solid var(--trp-deep);
+  outline-offset: 1px;
+}
+
+select.trp-sc-input { appearance: auto; cursor: pointer; }
+
+input[type="file"].trp-sc-input { padding: 9px 11px; }
+
+.trp-sc-actions {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.trp-sc-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+.trp-sc-note:empty { display: none; }
+
+.trp-sc-note.is-bad { color: var(--trp-plum); font-weight: 500; }
+.trp-sc-note.is-good { color: var(--trp-olive); font-weight: 500; }
+
+/* ---- the filters on the admin table ----------------------------------- */
+.trp-sc-filters {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .trp-sc-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .trp-sc-filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* ---- the row tables ---------------------------------------------------
+ * One markup for both pages. Wide: a real table. Narrow: every cell
+ * becomes its own line with the column name in front of it, which is what
+ * data-label carries.
+ * --------------------------------------------------------------------- */
+.trp-sc-table-wrap { overflow-x: auto; }
+
+.trp-sc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: var(--trp-deep);
+}
+
+.trp-sc-table th,
+.trp-sc-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--trp-line);
+  vertical-align: top;
+}
+
+.trp-sc-table th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+  white-space: nowrap;
+}
+
+.trp-sc-table a { color: var(--trp-deep); text-decoration: underline; text-underline-offset: 2px; }
+
+.trp-sc-count {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--trp-soft);
+}
+
+@media (max-width: 759px) {
+  .trp-sc-table, .trp-sc-table tbody, .trp-sc-table tr, .trp-sc-table td { display: block; width: 100%; }
+  .trp-sc-table thead { display: none; }
+  .trp-sc-table tr {
+    border: 1px solid var(--trp-line);
+    border-radius: 14px;
+    padding: 6px 2px;
+    margin-bottom: 12px;
+    background: var(--trp-cream);
+  }
+  .trp-sc-table td {
+    border-bottom: 0;
+    padding: 6px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .trp-sc-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    min-width: 92px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--trp-soft);
+  }
+  .trp-sc-table td:empty { display: none; }
+}
+
+/* ---- the little pills: warm/cold, lead/network, duplicate ------------- */
+.trp-sc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  background: var(--trp-sagelt);
+  color: var(--trp-deep);
+}
+
+.trp-sc-pill.is-warm { background: var(--trp-lime); color: var(--trp-deep); }
+.trp-sc-pill.is-lead { background: var(--trp-green); color: var(--trp-offwhite); }
+/* Purple is the portal's "not yet" colour, which is exactly what a
+   duplicate is: saved, but not this connector's credit. */
+.trp-sc-pill.is-dupe { background: var(--trp-plumbg); color: var(--trp-plum); }
+
+/* ---- the upload preview ----------------------------------------------- */
+.trp-sc-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.trp-sc-preview-title {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--trp-deep);
+}
+
+/* ---- the Links list ---------------------------------------------------- */
+.trp-sc-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.trp-sc-links a {
+  color: var(--trp-deep);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--trp-line);
+}
+
+.trp-sc-links a:hover { text-decoration-color: var(--trp-deep); }
+
+/* ---- the prompts page -------------------------------------------------- */
+.trp-sc-prompt + .trp-sc-prompt { margin-top: 40px; }
+
+.trp-sc-prompt-title {
+  margin: 0 0 8px;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: clamp(19px, 3vw, 23px);
+  letter-spacing: -0.02em;
+  color: var(--trp-deep);
+}
+
+.trp-sc-prompt-line {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--trp-soft);
+}
+
+/* ---- the join note, where the upload is for everybody else ------------
+   Shown to a member who is not on the Super Connector allowlist. It is one
+   paragraph in Ella's words, so it is set at reading size rather than as a
+   quiet note, and the address inside it is underlined like a link because
+   that is what it is. */
+.trp-sc-join {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--trp-deep);
+  /* A long URL in the middle of a sentence must not push the card wider
+     than a phone. */
+  overflow-wrap: anywhere;
+}
+
+.trp-sc-join-link {
+  color: var(--trp-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--trp-line);
+}
+
+.trp-sc-join-link:hover { text-decoration-color: var(--trp-deep); }
+
+/* A hidden section must stay hidden: .glass-card and the Tailwind spacing
+   utilities on these sections both set display, which beats the
+   zero-specificity [hidden] rule Tailwind's preflight writes. Same trap as
+   the nav and footer links above. */
+[data-sc-connector-only][hidden],
+[data-sc-locked][hidden] { display: none !important; }

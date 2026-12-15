@@ -102,8 +102,11 @@ console.log('\n/club is the Club home, gated like every other portal page');
 
   check('it is the Club home, not the apply page',
     CLUB.includes('<title>Time Rich Club</title>') && !CLUB.includes('Apply to the Time Rich Club'));
+  // The Club link also carries data-portal-accelerator-link now: it comes out
+  // of the menu for a Super Connector who has not bought a seat, because
+  // their payload has no accelerator content in it to show.
   check('and it is the page the Club menu item points at',
-    /<a href="\/club" aria-current="page" class="trp-nav-link/.test(CLUB));
+    /<a href="\/club" aria-current="page" data-portal-accelerator-link class="trp-nav-link/.test(CLUB));
 }
 
 console.log('\nA visitor without a session is sent to the sign-in page');
@@ -144,9 +147,14 @@ console.log('\nClean addresses still work, and the old ones still land');
 console.log('\nThe way in, and the way back');
 {
   const signin = read('club/signin.html');
-  check('signing in lands on the curriculum',
-    /window\.location\.replace\('\/club\/curriculum'\);/.test(signin),
-    (signin.match(/window\.location\.replace\('[^']*'\)/g) || []));
+  // Where sign-in lands is no longer written here. TRPortal.landingPath in
+  // portal-access.js is the one place that rule lives, because Ella may
+  // decide everyone lands on the Deal Hub; this page only asks it.
+  check('signing in asks the one place that owns the landing rule',
+    /TRPortal\.landingPath/.test(signin) && /window\.location\.replace\(where\)/.test(signin),
+    (signin.match(/window\.location\.replace\([^)]*\)/g) || []));
+  check('and the curriculum is still where everyone but a Super Connector lands',
+    /ACCELERATOR_LANDING = '\/club\/curriculum'/.test(read('club/portal-access.js')));
 
   // sessions is not in the list: it is a redirect to the Curriculum now,
   // with no menu on it.

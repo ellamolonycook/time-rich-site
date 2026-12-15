@@ -18,6 +18,10 @@
 #   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY  # service role key, Worker only, never in the browser
 #   npx wrangler secret put DIRECTORY_SYNC_SECRET # guards POST /portal-directory-sync (the Members backfill)
 #   npx wrangler secret put SLACK_GRANTS_CHANNEL_ID    # e.g. C0123ABCD — grant application alerts
+#   npx wrangler secret put SLACK_SC_LEADS_WEBHOOK_URL # incoming webhook for #sc-leads (the Deal Hub).
+#                                                      # NOT the bot token: that bot is in a different
+#                                                      # workspace. Without it the Deal Hub still works
+#                                                      # and simply posts nothing.
 #   npx wrangler secret put RESEND_API_KEY        # also powers POST /os-email (the /os gate)
 #   npx wrangler secret put ONBOARDING_FROM       # sender for the automatic onboarding emails (see below)
 #
@@ -210,6 +214,25 @@ NOTION_PARTNER_DATABASE_ID = "42bca5eb-e557-810f-b529-f1c30149d002"
 # IMPORTANT: connect the SAME Notion integration (NOTION_TOKEN) to this
 # database (••• -> Connections) or writes will 404.
 NOTION_DRAW_DATABASE_ID = "46244286-6aca-436a-a8aa-51320500e1a0"
+
+# Super Connector Club, the Deal Hub (POST /portal-sc-upload, -rows, -delete,
+# -admin, -status). No new vars and no Notion database: the rows live in
+# Supabase, so it uses SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (secrets,
+# see top) plus one new secret, SLACK_SC_LEADS_WEBHOOK_URL, the incoming
+# webhook for #sc-leads that every upload is posted to.
+#
+# It is a WEBHOOK and not SLACK_BOT_TOKEN on purpose: that bot is in a
+# different Slack workspace and chat.postMessage with it could never reach
+# #sc-leads. Same shape as SLACK_WEBHOOK_URL, SLACK_FORMS_WEBHOOK_URL and
+# SLACK_QUESTIONNAIRE_WEBHOOK_URL above. A failed post never fails an upload,
+# and with the secret unset nothing is posted at all.
+#
+# Who may open the Deal Hub and who may review leads are both database
+# lists, not config:
+#   select public.add_super_connector('jane@example.com', 'Jane Doe');
+#   select public.add_portal_admin('someone@example.com', 'Their Name');
+# The Slack invite the page shows is portal_settings.super_connector_slack_url,
+# and the page hides the link while that is empty.
 
 # Club feedback and testimonials (POST /feedback) -> "Superhuman Feedback &
 # Testimonials" in Time Rich Club OS. The short form on /club/feedback: the

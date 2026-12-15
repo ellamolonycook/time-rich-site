@@ -10,9 +10,11 @@
 //
 // The menu is four places now. Live Sessions and Prompts are not in it —
 // both pages are still served, they are just reached from the course rather
-// than steered to — and Club, Accelerator and Resources are. Members is
-// shown to everyone with a purple Soon pill rather than being hidden until
-// the Worker says the directory is open.
+// than steered to — and Club, Accelerator and Resources are. The fourth is
+// Deal Hub, for the Super Connector Club: it ships hidden on every page and
+// portal-access.js shows it only to a Super Connector or an admin. Members
+// (Soon) is gone from the menu entirely; club/members.html is still served
+// and is simply no longer steered to, the same as Prompts and Sessions.
 //
 // jsdom does no layout and no painting, so what is checked here is the shape
 // the look depends on, not the look.
@@ -37,7 +39,9 @@ const MENU = [
   { href: '/club', label: 'Club' },
   { href: 'curriculum', label: 'Accelerator' },
   { href: 'resources', label: 'Resources' },
-  { href: 'members', label: 'Members' },
+  // Hidden in the markup on every page. Only a Super Connector or an admin
+  // is ever shown it, and that is decided from the payload, not here.
+  { href: 'deal-hub', label: 'Deal Hub', hidden: true },
 ];
 
 // Which menu entry is lit on each page. Live Sessions and Prompts sit under
@@ -47,13 +51,15 @@ const MENU = [
 //
 // The Club home's file is club/index.html and the address it is lit by is
 // /club, which is the same page.
+//
+// members is deliberately absent. Its own entry is gone from the menu, and
+// nothing else on that page is the page you are on, so nothing is lit.
 const LIT = {
   index: '/club',
   dashboard: 'curriculum',
   curriculum: 'curriculum',
   prompts: 'curriculum',
   resources: 'resources',
-  members: 'members',
 };
 
 const SRC = read('club/portal-tailwind-src.css');
@@ -81,10 +87,20 @@ console.log('\nThe menu is the same four places on every page');
 {
   for (const name of PAGES) {
     const links = [...navOf(docs[name]).querySelectorAll('a')];
+    const label = (a) => a.textContent.trim().replace(/\s+/g, ' ');
     check(name + ': all four links, in order',
-      JSON.stringify(links.map((a) => [a.getAttribute('href'), a.textContent.trim().split(/\s+/)[0]])) ===
+      JSON.stringify(links.map((a) => [a.getAttribute('href'), label(a)])) ===
       JSON.stringify(MENU.map((m) => [m.href, m.label])),
-      links.map((a) => a.getAttribute('href')));
+      links.map((a) => [a.getAttribute('href'), label(a)]));
+
+    // Every entry the menu only shows some members ships hidden, in both
+    // menus, so nobody sees it before the payload has been read.
+    for (const entry of MENU.filter((m) => m.hidden)) {
+      const both = [...docs[name].querySelectorAll('a[href="' + entry.href + '"]')];
+      check(name + ': ' + entry.label + ' ships hidden in both menus',
+        both.length === 2 && both.every((a) => a.hasAttribute('hidden')),
+        both.map((a) => a.hasAttribute('hidden')));
+    }
 
     // The two that came out. Checked by href so a stray "Prompts" in body
     // copy somewhere cannot fail this.
@@ -131,6 +147,15 @@ console.log('\nThe page you are on is marked, in both menus');
   for (const name of PAGES) {
     for (const [what, root] of [['top nav', navOf(docs[name])], ['phone menu', menuOf(docs[name])]]) {
       const marked = [...root.querySelectorAll('[aria-current]')];
+
+      // The Members page has no entry of its own in the menu any more, and
+      // nothing else on it is the page you are on, so nothing is lit.
+      if (!LIT[name]) {
+        check(name + ': nothing in the ' + what + ' is marked current',
+          marked.length === 0, marked.map((a) => a.getAttribute('href')));
+        continue;
+      }
+
       check(name + ': exactly one entry in the ' + what + ' is current',
         marked.length === 1, marked.map((a) => a.getAttribute('href')));
       check(name + ': and it is the right one',
@@ -155,6 +180,13 @@ console.log('\nThe active tab is a filled pill, and the quiet ones are not');
   for (const name of PAGES) {
     const nav = navOf(docs[name]);
     const active = nav.querySelector('.trp-nav-link[aria-current]');
+
+    // Members lights nothing now, so there is no pill on it to look at.
+    if (!LIT[name]) {
+      check(name + ': no tab is filled, because none of them is this page',
+        active === null && [...nav.querySelectorAll('.trp-nav-link')].every((a) => !/\bbg-/.test(a.className)));
+      continue;
+    }
 
     // Medium, not semibold. The second pass took the weight down across the
     // portal, and the weight is set by a utility in the markup, which beats
@@ -225,42 +257,55 @@ console.log('\nThe build matches the source');
     (BUILT.match(/\.trp-nav-link:[a-z-]*(,\.trp-nav-link:[a-z-]*)?\{[^}]*\}/) || [])[0]);
 }
 
-console.log('\nMembers is in the menu for everyone, marked Soon');
+console.log('\nMembers is out of the menu, Deal Hub is in it');
 {
   for (const name of PAGES) {
     for (const [what, root] of [['top nav', navOf(docs[name])], ['phone menu', menuOf(docs[name])]]) {
-      const link = root.querySelector('[data-portal-members-link]');
-      check(name + ': the ' + what + ' carries the Members link',
-        link !== null && link.getAttribute('href') === 'members');
-      // The attribute stays so portal-access.js still finds it; the markup
-      // no longer starts it hidden.
-      check(name + ': it is not hidden in the markup (' + what + ')',
-        link !== null && !link.hasAttribute('hidden'));
-      const pill = link && link.querySelector('.trp-soon');
-      check(name + ': and it carries a Soon pill (' + what + ')',
-        pill !== null && pill.textContent.trim() === 'Soon');
+      // Gone, with the purple Soon pill that went with it. club/members.html
+      // is still served and still answers; it is simply not steered to.
+      check(name + ': no Members link in the ' + what,
+        root.querySelector('[data-portal-members-link]') === null &&
+        root.querySelector('a[href="members"]') === null);
+      check(name + ': and no Soon pill left in the ' + what,
+        root.querySelector('.trp-soon') === null);
+
+      // Deal Hub takes its place, hidden until portal-access.js reads the
+      // payload and finds a Super Connector or an admin.
+      const hub = root.querySelector('[data-portal-deal-hub-link]');
+      check(name + ': the ' + what + ' carries the Deal Hub link',
+        hub !== null && hub.getAttribute('href') === 'deal-hub' &&
+        hub.textContent.trim().replace(/\s+/g, ' ') === 'Deal Hub');
+      check(name + ': and it ships hidden (' + what + ')',
+        hub !== null && hub.hasAttribute('hidden'));
     }
   }
 
-  // The two rules that used to hide it are gone, or it would still be
-  // hidden the moment the Worker answered 403.
+  // [hidden] does not win on its own here: Tailwind's .flex on the phone-menu
+  // link and .trp-nav-link's own display both beat it. These rules are what
+  // actually keep the link out of the menu.
   const CONTENT = read('club/portal-content.css');
-  check('nothing hides the link on [hidden] any more',
+  check('the stylesheet makes [hidden] beat the nav link’s own display',
+    /\[data-portal-deal-hub-link\]\[hidden\][\s\S]{0,140}display:\s*none\s*!important/.test(CONTENT),
+    (CONTENT.match(/\[data-portal-deal-hub-link\]\[hidden\][^}]*\}/) || [])[0]);
+  check('and the same for the accelerator links, which come out of a connector’s menu',
+    /\[data-portal-accelerator-link\]\[hidden\]/.test(CONTENT));
+  check('nothing hides the old Members link any more',
     !/\[data-portal-members-link\]\[hidden\]\s*\{\s*display:\s*none/.test(CONTENT),
     (CONTENT.match(/\[data-portal-members-link\]\[hidden\][^}]*\}/) || [])[0]);
-  check('nor blanks it while the Worker is asked',
-    !/\[data-portal-members-link\]\[data-pending\]\s*\{\s*visibility:\s*hidden/.test(CONTENT));
 
-  // Purple is spent on "not yet" and nothing else.
-  check('the Soon pill is the reserved purple',
-    SRC_T.includes('.trp-soon{') &&
-    SRC_T.includes('background:rgb(var(--c-plumbg));color:rgb(var(--c-plum));'),
-    (SRC.match(/\.trp-soon \{[\s\S]*?\}/) || [])[0]);
-  check('which is #EEEBFF on #4A3DB8 in light',
-    /--c-plumbg: 238 235 255;/.test(SRC) && /--c-plum: 74 61 184;/.test(SRC));
-  check('and is given a dark-theme pair, so it is not a hole in a dark page',
-    /:root\[data-theme='dark'\][\s\S]*?--c-plumbg: 47 43 79;/.test(SRC) &&
-    /:root\[data-theme='system'\][\s\S]*?--c-plumbg: 47 43 79;/.test(SRC));
+  // Club, Accelerator and Resources are all marked, so a Super Connector who
+  // has not bought a seat is not left with three links that bounce them.
+  // Scoped to the two menus: the footer's "Give feedback" carries the same
+  // attribute for the same reason, and portal-footer.test.mjs pins that end.
+  for (const name of PAGES) {
+    for (const [what, root] of [['top nav', navOf(docs[name])], ['phone menu', menuOf(docs[name])]]) {
+      const marked = [...root.querySelectorAll('[data-portal-accelerator-link]')]
+        .map((a) => a.getAttribute('href'));
+      check(name + ': the three accelerator links are marked in the ' + what,
+        JSON.stringify(marked) === JSON.stringify(['/club', 'curriculum', 'resources']),
+        marked);
+    }
+  }
 }
 
 console.log('\nThe wordmark goes to the Club home');
@@ -293,7 +338,13 @@ console.log('\nThe phone menu keeps its own classes');
       menu !== null && menu.querySelectorAll('.trp-nav-link').length === 0,
       menu && menu.querySelectorAll('.trp-nav-link').length);
     // Its own filled row is the brand green too, so the two menus agree.
+    // Members lights nothing now, so there is no filled row on it.
     const current = menu.querySelector('[aria-current]');
+    if (!LIT[name]) {
+      check(name + ': and nothing in it is filled, because none of it is this page',
+        current === null);
+      continue;
+    }
     check(name + ': and marks the current page with the same green',
       /\bbg-brand-green\b/.test(current.className) && /\btext-brand-bg\b/.test(current.className),
       current.className);

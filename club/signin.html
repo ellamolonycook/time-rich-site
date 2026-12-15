@@ -259,10 +259,16 @@
         }).observe(slot, { childList: true, characterData: true, subtree: true });
       }
 
-      // An address we know lands on the curriculum. The dashboard is not
-      // offered from here; the Accelerator opens on the curriculum itself.
-      document.addEventListener('trportal:data', function () {
-        window.location.replace('/club/curriculum');
+      // Where an address we know lands. The rule itself is NOT written
+      // here: TRPortal.landingPath in portal-access.js is the one place it
+      // lives, so changing where people land is a change in one file.
+      // Today a Super Connector who has not bought a seat lands on the
+      // Deal Hub and everybody else on the curriculum.
+      document.addEventListener('trportal:data', function (event) {
+        var where = (window.TRPortal && window.TRPortal.landingPath)
+          ? window.TRPortal.landingPath(event && event.detail)
+          : '/club/curriculum';
+        window.location.replace(where);
       });
     })();
   </script>

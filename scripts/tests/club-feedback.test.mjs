@@ -883,10 +883,15 @@ console.log('\na submit from the panel posts the same fields as the page');
 
 console.log('\nthe footer still points at the page as well');
 {
+  // The link also carries data-portal-accelerator-link now: it comes out of
+  // the footer line for a Super Connector who has not bought a seat, the same
+  // way the three accelerator nav links do, because /club/feedback is an
+  // accelerator page they are turned away from. Every member who can open the
+  // form still has the link.
   for (const name of ['index', 'dashboard', 'curriculum', 'resources', 'prompts', 'members', 'feedback']) {
     check(name + ': the footer carries Give feedback',
       read('club/' + name + '.html')
-        .includes('<a href="/club/feedback" class="trp-foot-link">Give feedback</a>'));
+        .includes('<a href="/club/feedback" data-portal-accelerator-link class="trp-foot-link">Give feedback</a>'));
   }
   check('and every week still ends by asking',
     /How's it going\? Tell us in 2 minutes/.test(read('club/curriculum.html')));
@@ -937,7 +942,7 @@ console.log('\nthe testimonial page is the same shell as the feedback page');
   check('and the theme control has an id of its own, not the feedback page\'s',
     TEST_HTML.includes('id="theme-testimonial"') && !TEST_HTML.includes('theme-feedback'));
   check('the footer is the Club footer',
-    TEST_HTML.includes('<a href="/club/feedback" class="trp-foot-link">Give feedback</a>'));
+    TEST_HTML.includes('<a href="/club/feedback" data-portal-accelerator-link class="trp-foot-link">Give feedback</a>'));
   check('and the prefetch rules already cover a new /club page',
     /"href_matches": "\/club\/:page"/.test(TEST_HTML));
 }

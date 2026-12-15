@@ -350,3 +350,93 @@ the member had just started.
 jsdom does no layout, so the 16:9 box, the rounded corners, the video-beside
 -card / video-above-card switch at 760px and the absence of sideways
 scrolling at 320–1440px are eyeball checks.
+
+## `super-connector.test.mjs`
+
+The Super Connector Club: the migration run for real in PGlite, the five
+Worker routes with Supabase stubbed and Slack made to fail, and the three
+pages in jsdom.
+
+The rules it exists to pin:
+
+- **One canonical LinkedIn URL, worked out identically in three places.**
+  Postgres (`portal_sc_normalize_linkedin`), the Worker
+  (`scNormalizeLinkedIn`) and the browser (`TRDealHub.normalizeLinkedIn`) are
+  all run against one table of twenty-odd cases, so the three cannot drift.
+  A query string, a hash, a trailing slash, `/detail/recent-activity`, a
+  country or mobile subdomain and any casing all reduce to
+  `https://www.linkedin.com/in/<slug>`; `/company/` the same way; anything
+  that is not a LinkedIn person or company is refused.
+- **A row is a Lead only when "Submit as lead" says yes, or it was added one
+  at a time.** Everything else is Network, which only an admin ever sees.
+- **A duplicate never says who.** The second connector's row is still saved
+  and flagged; the answer carries a count and nothing else, and the test
+  greps the whole JSON for the first connector's name and email. The earlier
+  `lead_at` keeps the credit, and a re-upload by the same connector updates
+  their row rather than making a second one.
+- **A connector sees their own rows and nobody else's**, cannot delete
+  another connector's upload, and a buyer who is not on the allowlist cannot
+  read the Deal Hub at all.
+- **A connector-only member gets no accelerator content.** Their payload
+  comes back with `weeks: []` and `sessions: []`, so there is no lesson,
+  replay or resource in it to render whatever address is typed into the bar.
+  A buyer, a second seat, team and an ambassador are all byte-for-byte
+  unchanged, and a buyer who joins the Club keeps the accelerator and gains
+  the Deal Hub rather than being demoted.
+- **Eight pages are marked accelerator-only** — the Club home, Curriculum,
+  Dashboard, Resources, Prompts, Members, Feedback and the Testimonial Prize.
+  A connector-only member is turned away from each and the page never opens
+  to them; a buyer and an admin both get in. Club, Accelerator and Resources
+  in the menu and "Give feedback" in the footer all carry
+  `data-portal-accelerator-link` and come out of the line for them, with the
+  separator beside the footer link so no dot is left stranded. jsdom cannot
+  show where a page sends someone — `location.replace` is a non-configurable
+  own property there and the "Not implemented: navigation" error does not
+  name a target — so the suite checks that the page tried to leave and never
+  opened, and pins the destination against the one constant each guard
+  replaces with.
+- **Only an admin sets a status**, and only one of the seven the brief lists.
+- **A failed Slack post never fails an upload.** The post goes to `#sc-leads`
+  through an incoming webhook (`SLACK_SC_LEADS_WEBHOOK_URL`), not through
+  `SLACK_BOT_TOKEN`, because that bot is in a different Slack workspace. The
+  webhook is made to answer `400` and then to throw outright; both still
+  answer 200 with the rows saved, and the `waitUntil` promise is checked for
+  settling rather than rejecting, because an unhandled rejection in a Worker
+  is a 1101. The bot token and a booking channel id are both left in `env`
+  throughout, so the suite can assert `chat.postMessage` is never called and
+  that an unset webhook secret posts nothing anywhere rather than falling
+  back onto the bot.
+- **No email address and no phone number reaches the database.** A row is
+  sent with `email`, `Email Address` and `phone` on it on purpose; the test
+  asserts none of them is in the body the Worker sends to Postgres, and the
+  rows table has no column they could land in.
+- **Each prompt is the brief's text, character for character.** The three
+  fixtures in `fixtures/` were taken out of the brief verbatim and
+  `club/portal-sc-prompts.js` is generated from them; the test compares what
+  the page renders and what the Copy button puts on the clipboard with the
+  fixture, and reports the first differing character if they ever part.
+- **"Members (Soon)" is gone from every portal page**, phone menu and desktop
+  pills alike, and Deal Hub ships `hidden` on every one of them and is then
+  shown to EVERY signed-in member, not just Super Connectors.
+- **Everyone lands on the Deal Hub.** `TRPortal.landingPath` is run for a
+  connector-only member, a buyer, a buyer who is also a connector, an
+  ambassador and an admin, and all five get `/club/deal-hub`. The rule is one
+  `return`, in one function, which `club/signin.html` asks rather than
+  deciding for itself; `ACCELERATOR_LANDING` is kept beside it so sending
+  buyers back to the curriculum stays a one-line change.
+- **The prompts are on the Deal Hub.** All three render inside the `#prompts`
+  section the jump link points at, outside the connector-only sections so a
+  member who is not on the allowlist gets them too.
+  `/club/super-connector-prompts` is a redirect stub to
+  `/club/deal-hub#prompts`, the same shape as the one at `/club/sessions`,
+  because that address is already in the Links list and the agreement email.
+- **A member who is not on the allowlist gets the Deal Hub too.** They are no
+  longer turned away: they get the five steps, the three prompts and Ella's
+  join note, checked character for character, with the AddEvent address as a
+  real link whose text is the address. Your details, the upload, Add one
+  person and My leads are all hidden for them, and `/portal-sc-rows` is never
+  called on their behalf, since it could only come back 403.
+
+jsdom does no layout, so the field grid collapsing to one column, the admin
+table turning into a stack of cards under 760px and the absence of sideways
+scrolling at 320-1440px are eyeball checks.
