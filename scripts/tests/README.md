@@ -424,12 +424,53 @@ The rules it exists to pin:
   `return`, in one function, which `club/signin.html` asks rather than
   deciding for itself; `ACCELERATOR_LANDING` is kept beside it so sending
   buyers back to the curriculum stays a one-line change.
-- **The prompts are on the Deal Hub.** All three render inside the `#prompts`
-  section the jump link points at, outside the connector-only sections so a
-  member who is not on the allowlist gets them too.
+- **The prompts are on the Deal Hub.** Three compact cards inside the
+  `#prompts` section the stepper points at, each with its own
+  `#prompt-1/2/3` id, each collapsed with a "Show prompt" toggle that names
+  the text it controls. **Copy works on a collapsed card**: the button reads
+  the array in `club/portal-sc-prompts.js`, not the DOM, and the suite
+  clicks all three while closed and compares what reached the clipboard.
   `/club/super-connector-prompts` is a redirect stub to
-  `/club/deal-hub#prompts`, the same shape as the one at `/club/sessions`,
-  because that address is already in the Links list and the agreement email.
+  `/club/deal-hub#prompts`, the same shape as the one at `/club/sessions`.
+- **The redesigned layout, checked down to 375px.** The page is 960px at
+  most, sections 48-64px apart, cards 24-32px of padding, and every gap and
+  pad in the `.trp-dh` block is on the 4px grid — the suite greps for an
+  off-grid value rather than trusting the eye. Each thing that could
+  overflow a phone has the rule that stops it asserted: the stepper stacking
+  5 → 2 → 1, the call strip turning to a column under 720px with full-width
+  buttons, the field grid at one column under 640px, the identity line one
+  part per line under 480px, the prompt buttons stacked under 400px, and
+  `overflow-wrap` on the two places a long URL appears. No colour is
+  hard-coded, so both themes come from the tokens.
+- **The stepper goes where the work is done.** Step 2 → `#prompt-2`, 3 →
+  `#prompt-1`, 4 → `#add-leads`, 5 → `#prompt-3`, and each target is checked
+  to exist. Step 1 reads "Link coming soon" as a `<span>`, not a dead link,
+  until `portal_settings.super_connector_agreement_url` is set, and becomes
+  a new-tab link once it is. That setting is read for **every** member, not
+  just allowlisted ones, because the member who has not signed one is
+  exactly who needs it — unlike the Slack invite, which stays members-only.
+- **Two migrations define `portal_payload`, and the order matters.**
+  `20261215090000_super_connector_club.sql` has been applied to the live
+  database, so it is history and is never edited;
+  `20261215140000_super_connector_agreement_url.sql` carries its body
+  forward with the one new key. The suite finds every file that defines the
+  function, asserts those two are the last of them in that order, and that
+  the applied one is never the one holding the newest body. It then puts the
+  26 Oct function back and applies the two one at a time: stopping after the
+  first leaves the payload without `super_connector_agreement_url`, which is
+  what proves the second is neither optional nor interchangeable. Both are
+  then run twice over, to pin that they are safe to re-run.
+- **Add leads is one card with two tabs**, Upload selected, a real
+  `role="tablist"`, both panels swapping on click, a drop zone wrapped round
+  the file input, the formats on one line and the column list closed behind
+  "What columns?". **There is no separate Your details form**: name and
+  email show as a compact line with Edit, and the LinkedIn field sits inside
+  the card, open while it is empty.
+- **The floating pills follow their pages.** "Submit testimonial & win" and
+  "Feedback" both lead to accelerator pages a connector-only member is
+  turned away from, so the row is hidden for them and the footer padding
+  given back. A buyer and an admin keep both. The rule is an explicit
+  `member.accelerator === false`, so a page with no payload is left alone.
 - **A member who is not on the allowlist gets the Deal Hub too.** They are no
   longer turned away: they get the five steps, the three prompts and Ella's
   join note, checked character for character, with the AddEvent address as a

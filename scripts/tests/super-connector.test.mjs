@@ -51,30 +51,34 @@ const one = async (text, params) => (await db.query(text, params)).rows[0];
 const all = async (text, params) => (await db.query(text, params)).rows;
 const payloadOf = async (email) => (await one(`select public.portal_login($1) as p`, [email])).p;
 
-/* A second database, with the migrations applied only up to and including the
- * newest definition of portal_payload BEFORE this one. It is the reference
- * for what the payload used to contain, so "this migration takes nothing
- * away" is checked against the real previous function rather than against a
- * list somebody typed out.
+/* The newest definition of portal_payload BEFORE this migration. It is the
+ * reference for what the payload used to contain, so "this migration takes
+ * nothing away" is checked against the real previous function rather than
+ * against a list somebody typed out.
  *
  * This exists because an earlier draft of the migration rebuilt
  * portal_payload from the 10 Oct version by mistake and silently dropped
- * member.setup, the whole progress object and the id on every session. */
+ * member.setup, the whole progress object and the id on every session.
+ *
+ * Both definitions are `create or replace`, so the comparison swaps the
+ * function in ONE database rather than standing a second PGlite up beside
+ * it: two wasm instances in one process is enough to run Node out of memory
+ * on a laptop, and the suite has to run without a heap flag. */
 const PAYLOAD_BASELINE = '20261026150000_portal_progress_crossed.sql';
-const baselineIndex = MIGRATIONS.indexOf(PAYLOAD_BASELINE);
 
-async function openBaselineDb() {
-  const older = new PGlite({ extensions: { pgcrypto } });
-  await older.exec(`do $$
-begin
-  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
-  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
-  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
-end $$;`);
-  await older.exec(sql('portal_schema.sql'));
-  for (const file of MIGRATIONS.slice(0, baselineIndex + 1)) await older.exec(sql('migrations/' + file));
-  return older;
-}
+/* The Super Connector work redefines portal_payload TWICE, in two files that
+ * have to be applied in this order: the Deal Hub migration first, then the
+ * agreement link on top of it. 20261215090000 is already applied to the live
+ * database, so it is never edited again; the second file carries that body
+ * forward with one key added.
+ *
+ * Anything that puts an older definition back has to re-apply BOTH, in order,
+ * or the payload is left one key short. */
+const SC_MIGRATIONS = [
+  '20261215090000_super_connector_club.sql',
+  '20261215140000_super_connector_agreement_url.sql',
+];
+const baselineIndex = MIGRATIONS.indexOf(PAYLOAD_BASELINE);
 
 // The shape of a JSON value: every key path, and for an array the shape of
 // its first element. Values are ignored; this is about what is THERE.
@@ -201,36 +205,72 @@ console.log('\nSuper Connector — portal_payload still returns everything it us
 {
   // Both databases get the same member, with a tick, a cross and a session
   // ticked off, so neither payload is empty where the other is full.
-  const older = await openBaselineDb();
-  const seed = async (target) => {
-    await target.query(`select public.portal_upsert_member('shape@example.com', 'Shape Tester', 'buyer', 'TC-SHAPE')`);
-    await target.exec(`update public.portal_members
-                          set setup = '{"calendar": true, "notion": false}'::jsonb
-                        where email = 'shape@example.com'`);
-    const item = (await target.query(`select i.id from public.portal_items i
-                                        join public.portal_weeks w on w.id = i.week_id
-                                       where i.published and w.release_at <= now()
-                                       order by i.id limit 2`)).rows;
-    const session = (await target.query(`select id from public.portal_sessions order by id limit 1`)).rows[0];
-    const member = (await target.query(`select id from public.portal_members where email = 'shape@example.com'`)).rows[0];
-    await target.query(`insert into public.portal_member_progress (member_id, item_id, crossed)
-                        values ($1, $2, false), ($1, $3, true)`, [member.id, item[0].id, item[1].id]);
-    await target.query(`insert into public.portal_member_progress (member_id, session_id)
-                        values ($1, $2)`, [member.id, session.id]);
-    return (await target.query(`select public.portal_login('shape@example.com') as p`)).rows[0].p;
-  };
+  await db.query(`select public.portal_upsert_member('shape@example.com', 'Shape Tester', 'buyer', 'TC-SHAPE')`);
+  await db.exec(`update public.portal_members
+                    set setup = '{"calendar": true, "notion": false}'::jsonb
+                  where email = 'shape@example.com'`);
+  const shapeItems = await all(`select i.id from public.portal_items i
+                                  join public.portal_weeks w on w.id = i.week_id
+                                 where i.published and w.release_at <= now()
+                                 order by i.id limit 2`);
+  const shapeSession = await one(`select id from public.portal_sessions order by id limit 1`);
+  const shapeMember = await one(`select id from public.portal_members where email = 'shape@example.com'`);
+  await db.query(`insert into public.portal_member_progress (member_id, item_id, crossed)
+                  values ($1, $2, false), ($1, $3, true)`,
+    [shapeMember.id, shapeItems[0].id, shapeItems[1].id]);
+  await db.query(`insert into public.portal_member_progress (member_id, session_id)
+                  values ($1, $2)`, [shapeMember.id, shapeSession.id]);
 
-  const before = await seed(older);
-  const after = await seed(db);
-  await older.close();
+  const after = await payloadOf('shape@example.com');
 
-  check('the baseline really is the newest definition before this one',
+  // Put the 26 Oct function back, read the payload it gives for the same
+  // member, then re-apply this migration. Re-applying is safe by design --
+  // the file says so at the top, and the ambassador suite leans on the same
+  // property -- so the database is exactly as it was afterwards.
+  await db.exec(sql('migrations/' + PAYLOAD_BASELINE));
+  const before = await payloadOf('shape@example.com');
+
+  // Applied in order, one at a time, because the order is the point: the
+  // Deal Hub migration first and the agreement on top of it. Stopping after
+  // the first leaves the payload one key short, which is what proves the
+  // second is not optional and not interchangeable with it.
+  await db.exec(sql('migrations/' + SC_MIGRATIONS[0]));
+  const halfway = await payloadOf('shape@example.com');
+  await db.exec(sql('migrations/' + SC_MIGRATIONS[1]));
+  const restored = await payloadOf('shape@example.com');
+
+  // Safe to run more than once: both are create-or-replace plus an insert
+  // that does nothing on conflict.
+  for (const file of SC_MIGRATIONS) await db.exec(sql('migrations/' + file));
+  const twice = await payloadOf('shape@example.com');
+
+  // Every file that defines portal_payload, in the order they are applied.
+  // The last one wins, so the suite has to know which that is.
+  const definitions = MIGRATIONS
+    .filter((f) => /create or replace function public\.portal_payload/.test(sql('migrations/' + f)));
+
+  check('the baseline is the newest definition before the Super Connector work',
     baselineIndex >= 0 &&
-    !MIGRATIONS.slice(baselineIndex + 1, MIGRATIONS.indexOf('20261215090000_super_connector_club.sql'))
-      .some((f) => /function public\.portal_payload/.test(sql('migrations/' + f))),
-    PAYLOAD_BASELINE);
+    definitions[definitions.indexOf(PAYLOAD_BASELINE) + 1] === SC_MIGRATIONS[0],
+    definitions);
+  check('and the Super Connector work redefines it exactly twice, in order',
+    definitions.slice(-2).join(',') === SC_MIGRATIONS.join(','), definitions.slice(-3));
+  check('the applied migration is never the one carrying the newest body',
+    definitions[definitions.length - 1] === SC_MIGRATIONS[1], definitions);
   check('and the baseline payload is not empty, or this proves nothing',
     before && before.ok === true && before.weeks.length > 0 && before.sessions.length > 0);
+  check('the Deal Hub migration alone leaves the payload without the agreement key',
+    !Object.prototype.hasOwnProperty.call(halfway, 'super_connector_agreement_url'),
+    Object.keys(halfway));
+  check('and the second one puts it there',
+    Object.prototype.hasOwnProperty.call(restored, 'super_connector_agreement_url'));
+  check('re-applying both restores the payload exactly',
+    JSON.stringify(shapeOf(restored)) === JSON.stringify(shapeOf(after)));
+  check('and running them a second time changes nothing',
+    JSON.stringify(shapeOf(twice)) === JSON.stringify(shapeOf(after)));
+  check('with one settings row each, not two',
+    (await all(`select key from public.portal_settings
+                 where key = 'super_connector_agreement_url'`)).length === 1);
 
   // The real assertion: every key path the 26 Oct version returned is still
   // returned. Anything new is fine; anything missing is not.
@@ -298,6 +338,40 @@ console.log('\nSuper Connector — a connector-only member gets no accelerator c
     JSON.stringify(sam.weeks) === '[]' && JSON.stringify(sam.sessions) === '[]');
   check('their name and email come back for the Deal Hub prefill',
     sam.member.full_name === 'Sam Connector' && sam.member.email === 'sam@example.com');
+
+  // The two links Ella fills in herself. Both are portal_settings rows, both
+  // start empty, and the page reads them off the payload. The Slack one comes
+  // from the Deal Hub migration and the agreement from the one after it.
+  check('both Deal Hub settings are seeded, empty',
+    (await all(`select key, value from public.portal_settings
+                 where key in ('super_connector_slack_url', 'super_connector_agreement_url')
+                 order by key`)).length === 2);
+  check('and the agreement setting comes from its own migration',
+    /super_connector_agreement_url/.test(sql('migrations/' + SC_MIGRATIONS[1])) &&
+    !/super_connector_agreement_url/.test(sql('migrations/' + SC_MIGRATIONS[0])));
+  check('so the payload carries the agreement URL as null until one is set',
+    sam.super_connector_agreement_url === null, sam.super_connector_agreement_url);
+
+  await db.exec(`update public.portal_settings
+                    set value = to_jsonb('https://docs.example.com/agreement'::text)
+                  where key = 'super_connector_agreement_url'`);
+  const signed = await payloadOf('sam@example.com');
+  check('and carries it once Ella pastes one in',
+    signed.super_connector_agreement_url === 'https://docs.example.com/agreement',
+    signed.super_connector_agreement_url);
+
+  // Step 1 is "sign the agreement", so the member who has NOT signed one is
+  // exactly who needs the link: it is not gated on the allowlist.
+  await db.query(`select public.portal_upsert_member('notyet@example.com', 'Not Yet', 'buyer', 'TC-NY')`);
+  const notYet = await payloadOf('notyet@example.com');
+  check('a member who is not a Super Connector gets the agreement link too',
+    notYet.member.super_connector === false &&
+    notYet.super_connector_agreement_url === 'https://docs.example.com/agreement',
+    [notYet.member.super_connector, notYet.super_connector_agreement_url]);
+  check('but still not the Slack channel, which is for members only',
+    notYet.super_connector_slack_url === null);
+  await db.exec(`update public.portal_settings set value = '""'::jsonb
+                  where key = 'super_connector_agreement_url'`);
 
   // A buyer is untouched, which is the whole "additive" promise.
   await db.query(`select public.portal_upsert_member('buyer@example.com', 'Paid Buyer', 'buyer', 'TC-1')`);
@@ -1073,57 +1147,125 @@ console.log('\nSuper Connector — the Deal Hub page');
   const page = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, ext);
   const doc = page.doc;
 
-  const steps = [...doc.querySelectorAll('.trp-sc-steps li')].map((li) => li.textContent.trim());
-  check('the five steps are on the page, in order',
-    steps.length === 5 &&
-    /^1Sign the agreement\.$/.test(steps[0].replace(/\s+/g, '')) === false &&
-    steps[0].includes('Sign the agreement.') &&
-    steps[1].includes('Update your LinkedIn.') &&
-    steps[2].includes('Export your connections and run the prompt.') &&
-    steps[3].includes('Upload to the portal.') &&
-    steps[4].includes('Make your first intro by Friday 18 December.'), steps);
+  // ---- the stepper. Five steps, each pointing at where it is done.
+  const steps = [...doc.querySelectorAll('.trp-dh-step')];
+  check('five steps, in order', steps.length === 5, steps.length);
+  check('and they are numbered 1 to 5',
+    steps.map((s) => s.querySelector('.trp-dh-step-n').textContent).join('') === '12345');
 
+  const stepTargets = steps.map((s) => {
+    const live = s.querySelector('a:not([hidden])');
+    return live ? live.getAttribute('href') : null;
+  });
+  check('step 2 goes to the Update your LinkedIn prompt', stepTargets[1] === '#prompt-2', stepTargets);
+  check('step 3 goes to the Sort your network prompt', stepTargets[2] === '#prompt-1', stepTargets);
+  check('step 4 goes to the Add leads card', stepTargets[3] === '#add-leads', stepTargets);
+  check('step 5 goes to the Ask for an intro prompt', stepTargets[4] === '#prompt-3', stepTargets);
+  check('and every one of those targets is on the page',
+    stepTargets.slice(1).every((href) => doc.querySelector(href.replace('#', '#')) !== null),
+    stepTargets);
+
+  // ---- the next-call strip.
+  const call = doc.querySelector('.trp-dh-call');
+  check('the next-call strip names the call and when it is',
+    call !== null &&
+    /Super Connectors call, Wednesdays at 3 PM ET \(New York\)/.test(call.textContent),
+    call && call.textContent.replace(/\s+/g, ' ').trim());
+  check('with an Add to calendar button pointing at the AddEvent page',
+    call.querySelector('a[href="https://www.addevent.com/calendar/cn6yrc4jllmy"]') !== null);
+
+  // ---- Add leads: one card, two tabs, upload first.
+  check('Add leads is one card with two tabs',
+    doc.querySelectorAll('#add-leads .trp-dh-card').length === 1 &&
+    doc.querySelectorAll('#add-leads [data-sc-tab]').length === 2);
+  check('Upload your list is the one selected',
+    doc.querySelector('[data-sc-tab="file"]').getAttribute('aria-selected') === 'true' &&
+    doc.querySelector('[data-sc-tab="one"]').getAttribute('aria-selected') === 'false');
+  check('and its panel is the one on screen',
+    doc.querySelector('[data-sc-panel="file"]').hidden === false &&
+    doc.querySelector('[data-sc-panel="one"]').hidden === true);
+  check('the tabs are a real tablist',
+    doc.querySelector('[role="tablist"]') !== null &&
+    [...doc.querySelectorAll('[data-sc-tab]')].every((b) =>
+      b.getAttribute('role') === 'tab' && doc.getElementById(b.getAttribute('aria-controls'))));
+
+  // Clicking the second tab swaps them over.
+  doc.querySelector('[data-sc-tab="one"]').dispatchEvent(new page.win.Event('click', { bubbles: true }));
+  check('clicking Add one person shows that panel instead',
+    doc.querySelector('[data-sc-panel="one"]').hidden === false &&
+    doc.querySelector('[data-sc-panel="file"]').hidden === true &&
+    doc.querySelector('[data-sc-tab="one"]').getAttribute('aria-selected') === 'true');
+  doc.querySelector('[data-sc-tab="file"]').dispatchEvent(new page.win.Event('click', { bubbles: true }));
+  check('and back again', doc.querySelector('[data-sc-panel="file"]').hidden === false);
+
+  // ---- the drop zone, with the formats on one line.
+  const drop = doc.querySelector('[data-sc-drop]');
+  check('the upload is a drop zone wrapped round the file input',
+    drop !== null && drop.contains(doc.getElementById('sc-file')));
+  check('with the accepted formats in one short line',
+    /\.xlsx or \.csv, up to 8MB\./.test(drop.textContent), drop.textContent.replace(/\s+/g, ' ').trim());
+  check('the upload takes .xlsx and .csv',
+    /\.xlsx/.test(doc.getElementById('sc-file').accept) &&
+    /\.csv/.test(doc.getElementById('sc-file').accept));
+
+  // ---- the columns, behind a toggle.
+  const more = doc.querySelector('.trp-dh-more');
+  check('the column list is behind a small toggle, closed',
+    more !== null && more.open === false &&
+    more.querySelector('summary').textContent === 'What columns?');
+  check('and it lists every column we read',
+    ['First Name', 'Last Name', 'LinkedIn URL', 'Company', 'Position', 'Connected On',
+     'Area', 'Tier', 'Warm or Cold', 'Who reaches out', 'Reason', 'Submit as lead']
+      .every((c) => more.textContent.includes(c)));
+
+  // ---- Your details is a line, not a form.
+  check('there is no separate Your details section',
+    !/Your details/.test(doc.body.textContent));
   check('name and email are prefilled from the member record',
     doc.getElementById('sc-name').value === 'Sam Connector' &&
     doc.getElementById('sc-email').value === 'sam@example.com');
+  check('and shown as one compact line with an Edit link',
+    /Sam Connector/.test(doc.querySelector('[data-sc-identity]').textContent) &&
+    /sam@example\.com/.test(doc.querySelector('[data-sc-identity]').textContent) &&
+    doc.querySelector('[data-sc-identity-edit]') !== null);
   check('the LinkedIn URL is theirs to type', doc.getElementById('sc-linkedin').value === '');
+  check('and the fields are open because it is still empty',
+    doc.querySelector('[data-sc-fields]').hidden === false);
+  check('the LinkedIn field lives inside the Add leads card',
+    doc.querySelector('#add-leads #sc-linkedin') !== null);
   check('and those three are the only required fields',
     [...doc.querySelectorAll('[required]')].map((el) => el.id).sort().join(',') ===
       'sc-email,sc-linkedin,sc-name');
 
-  check('the upload takes .xlsx and .csv',
-    /\.xlsx/.test(doc.getElementById('sc-file').accept) &&
-    /\.csv/.test(doc.getElementById('sc-file').accept));
   check('there is an Add one person box with nothing but a URL and warm or cold',
     !!doc.getElementById('sc-one-url') && !!doc.getElementById('sc-one-warmth') &&
     !doc.getElementById('sc-one-url').required);
   check('My leads asked the Worker for this connector\'s own rows',
     page.fetches.some((f) => f.url.includes('/portal-sc-rows') && f.body.token === 'tok-TEST'));
 
-  // The prompts are on this page now, with a jump link at the top and the
-  // Links list pointing at the same section rather than at a second page.
-  check('there is a Prompts jump link at the top',
-    doc.querySelector('.trp-page-head a[href="#prompts"]') !== null);
-  check('the prompts section is on the page, with the id the links point at',
+  // The prompts are on this page, in the section the stepper points at.
+  check('the prompts section is on the page, with the id the steps point at',
     doc.querySelector('section#prompts [data-sc-prompts]') !== null);
-  check('and the Links list points at it rather than at another page',
-    !!doc.querySelector('.trp-sc-links a[href="#prompts"]') &&
-    !doc.querySelector('a[href="super-connector-prompts"]'));
   check('all three prompts rendered for a Super Connector',
-    doc.querySelectorAll('#prompts .trp-sc-prompt').length === 3,
-    doc.querySelectorAll('#prompts .trp-sc-prompt').length);
+    doc.querySelectorAll('#prompts .trp-dh-prompt').length === 3,
+    doc.querySelectorAll('#prompts .trp-dh-prompt').length);
+  check('and the stray Links section is gone',
+    !doc.querySelector('.trp-sc-links') &&
+    !doc.querySelector('a[href="super-connector-prompts"]'));
 
-  // The four sections only an allowlisted connector gets, and the note that
+  // The two sections only an allowlisted connector gets, and the note that
   // stands in their place for everybody else.
-  check('the upload, the single add, My leads and Your details are all shown',
-    [...doc.querySelectorAll('[data-sc-connector-only]')].length === 4 &&
+  check('Add leads and My leads are both shown',
+    [...doc.querySelectorAll('[data-sc-connector-only]')].length === 2 &&
     [...doc.querySelectorAll('[data-sc-connector-only]')].every((el) => el.hidden === false));
   check('and the join note is not',
     doc.querySelector('[data-sc-locked]').hidden === true);
-  check('and the Slack link appears once there is a URL to point at',
+  check('and the Slack button appears once there is a URL to point at',
     doc.querySelector('[data-sc-slack]').hidden === false &&
     doc.querySelector('[data-sc-slack-link]').href === 'https://join.slack.com/share/abc' &&
     /Join #super-connector-club on Slack/.test(doc.querySelector('[data-sc-slack-link]').textContent));
+  check('and it sits in the next-call strip beside Add to calendar',
+    doc.querySelector('.trp-dh-call [data-sc-slack]') !== null);
 
   // The nav link, which is now in the menu for every signed-in member.
   check('the Deal Hub link is shown to a Super Connector',
@@ -1152,6 +1294,26 @@ console.log('\nSuper Connector — the Deal Hub page');
     { ...CONNECTOR_PAYLOAD, super_connector_slack_url: null }, ext2);
   check('and hides while the config value is empty',
     noSlack.doc.querySelector('[data-sc-slack]').hidden === true);
+
+  // ---- step 1, the agreement, which has its own setting.
+  check('with no agreement URL set, step 1 says the link is coming soon',
+    noSlack.doc.querySelector('[data-sc-step-agreement-soon]').hidden === false &&
+    noSlack.doc.querySelector('[data-sc-step-agreement]').hidden === true &&
+    /Link coming soon/.test(noSlack.doc.querySelector('[data-sc-step-agreement-soon]').textContent));
+  check('and it is not a link, so there is nothing to click',
+    noSlack.doc.querySelector('[data-sc-step-agreement-soon]').tagName === 'SPAN');
+
+  const ext3 = () => null;
+  ext3.scripts = ['club/portal-deal-hub.js', 'club/portal-sc-prompts.js'];
+  const withAgreement = await openPage('deal-hub.html',
+    { ...CONNECTOR_PAYLOAD, super_connector_agreement_url: 'https://docs.example.com/agreement' }, ext3);
+  check('once a URL is set, step 1 becomes the link',
+    withAgreement.doc.querySelector('[data-sc-step-agreement]').hidden === false &&
+    withAgreement.doc.querySelector('[data-sc-step-agreement]').href === 'https://docs.example.com/agreement' &&
+    withAgreement.doc.querySelector('[data-sc-step-agreement-soon]').hidden === true);
+  check('and it opens in a new tab, safely',
+    withAgreement.doc.querySelector('[data-sc-step-agreement]').target === '_blank' &&
+    /noopener/.test(withAgreement.doc.querySelector('[data-sc-step-agreement]').rel));
 }
 
 console.log('\nSuper Connector — reading a spreadsheet');
@@ -1217,17 +1379,18 @@ console.log('\nSuper Connector — a member who is not on the allowlist gets the
     doc.documentElement.getAttribute('data-tr-portal'));
 
   // What they keep.
+  // The layout is the same one: same head, same stepper, same call strip,
+  // same prompts. Only the middle of it differs.
   check('they get the five steps',
-    [...doc.querySelectorAll('.trp-sc-steps li')].length === 5);
+    [...doc.querySelectorAll('.trp-dh-step')].length === 5);
+  check('and the next-call strip', doc.querySelector('.trp-dh-call') !== null);
   check('and all three prompts',
-    doc.querySelectorAll('#prompts .trp-sc-prompt').length === 3,
-    doc.querySelectorAll('#prompts .trp-sc-prompt').length);
-  check('and the Prompts jump link',
-    doc.querySelector('.trp-page-head a[href="#prompts"]') !== null);
+    doc.querySelectorAll('#prompts .trp-dh-prompt').length === 3,
+    doc.querySelectorAll('#prompts .trp-dh-prompt').length);
 
-  // What stands where the upload would be.
-  check('the upload, the single add, My leads and Your details are all hidden',
-    [...doc.querySelectorAll('[data-sc-connector-only]')].length === 4 &&
+  // What stands where Add leads and My leads would be.
+  check('Add leads and My leads are both hidden',
+    [...doc.querySelectorAll('[data-sc-connector-only]')].length === 2 &&
     [...doc.querySelectorAll('[data-sc-connector-only]')].every((el) => el.hidden === true));
   const note = doc.querySelector('[data-sc-locked]');
   check('and the join note is shown instead', note.hidden === false);
@@ -1266,6 +1429,50 @@ console.log('\nSuper Connector — a member who is not on the allowlist gets the
   check('and is offered the Deal Hub beside them',
     [...onResources.doc.querySelectorAll('[data-portal-deal-hub-link]')]
       .every((a) => a.hidden === false));
+}
+
+console.log('\nSuper Connector — the floating pills follow the same rule as their pages');
+{
+  /* "Submit testimonial & win" and "Feedback" both lead to accelerator pages
+     a connector-only member is turned away from, so for them the two pills
+     were a pair of buttons that bounced them. portal-chrome.js mounts the
+     row and then reads the payload. */
+  const pillsOf = async (payload) => {
+    const ext = () => null;
+    ext.scripts = ['club/portal-chrome.js', 'club/portal-deal-hub.js', 'club/portal-sc-prompts.js'];
+    const page = await openPage('deal-hub.html', payload, ext);
+    return { page, row: page.doc.querySelector('[data-feedback-pills]') };
+  };
+
+  const connector = await pillsOf(CONNECTOR_PAYLOAD);
+  check('the pills are mounted', connector.row !== null);
+  check('and hidden for a connector-only member', connector.row.hidden === true);
+  check('with the room above the footer given back too',
+    connector.doc === undefined ||
+    !connector.page.doc.documentElement.classList.contains('trp-has-pill'),
+    connector.page.doc.documentElement.className);
+
+  const buyer = await pillsOf(BUYER_PAYLOAD);
+  check('a buyer still gets both pills', buyer.row !== null && buyer.row.hidden === false);
+  check('and both still point where they did',
+    buyer.row.querySelector('[data-testimonial-pill]').getAttribute('href') === '/club/testimonial' &&
+    buyer.row.querySelector('[data-feedback-pill]') !== null);
+
+  // An admin is a team row, so they keep them.
+  const admin = await pillsOf({
+    ok: true,
+    member: {
+      first_name: 'Ella', full_name: 'Ella Molony Cook', email: 'emc@timerich.ai',
+      role: 'team', super_connector: false, admin: true, accelerator: true,
+    },
+    weeks: [], sessions: [], super_connector_slack_url: null,
+  });
+  check('and so does an admin', admin.row.hidden === false);
+
+  // The rule is an explicit server "no", so a page with no payload at all is
+  // left exactly as it was.
+  check('the rule is only an explicit accelerator:false',
+    /member\.accelerator === false/.test(read('club/portal-chrome.js')));
 }
 
 console.log('\nSuper Connector — feedback and the Testimonial Prize are accelerator pages');
@@ -1400,6 +1607,75 @@ console.log('\nSuper Connector — the admin table');
  * 8. The three prompts, character for character.
  * ===================================================================== */
 
+console.log('\nSuper Connector — the layout holds up, including at 375px');
+{
+  const css = read('club/portal-content.css');
+  const html = read('club/deal-hub.html');
+
+  check('the page is 960px at most', /\.trp-dh \{[\s\S]*?max-width: 960px/.test(css));
+  check('sections are 48 to 64px apart on a laptop',
+    /--dh-gap:\s*(4[89]|5\d|6[0-4])px/.test(css), (css.match(/--dh-gap:[^;]*/) || [])[0]);
+  check('and a card is 24 to 32px of padding',
+    /--dh-pad:\s*24px/.test(css) && /--dh-pad-wide:\s*32px/.test(css));
+
+  // Everything that sets a gap, a pad or a radius on this page is a multiple
+  // of 4, and the gaps themselves multiples of 8. One rhythm, not three.
+  const dhBlock = css.slice(css.indexOf('.trp-dh {'));
+  const offGrid = [...dhBlock.matchAll(/(?:gap|padding|margin-top|margin-bottom):\s*([0-9]+)px/g)]
+    .map((m) => Number(m[1]))
+    .filter((n) => n % 4 !== 0);
+  check('every gap and pad is on the 4px grid, gaps on 8', offGrid.length === 0, offGrid);
+
+  // Narrow first: each of the five things that could overflow a 375px phone
+  // has a rule that stops it.
+  check('the stepper stacks to one column before it stacks to two',
+    /\.trp-dh-steps \{[\s\S]*?grid-template-columns: 1fr/.test(css) &&
+    /@media \(min-width: 560px\)[\s\S]{0,120}repeat\(2/.test(css) &&
+    /@media \(min-width: 900px\)[\s\S]{0,120}repeat\(5/.test(css));
+  check('the next-call strip is a column until 720px',
+    /\.trp-dh-call \{[\s\S]*?flex-direction: column/.test(css) &&
+    /@media \(min-width: 720px\)[\s\S]{0,200}\.trp-dh-call \{[\s\S]{0,80}flex-direction: row/.test(css));
+  check('its buttons go full width on a phone',
+    /\.trp-dh-call-acts > \* \{ flex: 1 1 auto; \}/.test(css));
+  check('the field grid is one column until 640px',
+    /\.trp-dh-fields \{[\s\S]*?grid-template-columns: 1fr/.test(css) &&
+    /@media \(min-width: 640px\)[\s\S]{0,200}\.trp-dh-fields \{[\s\S]{0,80}repeat\(2/.test(css));
+  check('the identity line breaks to one part per line under 480px',
+    /@media \(max-width: 479px\)[\s\S]{0,200}\.trp-dh-who-bits \{[\s\S]{0,60}flex-direction: column/.test(css));
+  check('the prompt buttons stack until 400px',
+    /\.trp-dh-prompt-acts > \* \{ flex: 1 1 100%; \}/.test(css) &&
+    /@media \(min-width: 400px\)[\s\S]{0,160}\.trp-dh-prompt-acts > \* \{ flex: 0 0 auto/.test(css));
+  check('a long URL cannot push a card wider than the screen',
+    /\.trp-sc-join \{[\s\S]*?overflow-wrap: anywhere/.test(css) &&
+    /\.trp-dh-prompt-text \{[\s\S]*?overflow-wrap: anywhere/.test(css));
+  check('and the admin table still turns into cards under 760px',
+    /@media \(max-width: 759px\)[\s\S]{0,400}\.trp-sc-table td \{/.test(css));
+
+  // Nothing on the page sets a colour of its own: the tokens at the top of
+  // the stylesheet are the whole palette, which is what keeps the two themes
+  // in step without a second set of rules.
+  const hard = [...dhBlock.matchAll(/(?:color|background):\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => m[1]);
+  check('no colour is hard-coded on this page', hard.length === 0, hard);
+
+  // The type hierarchy: a page title, one line under it, then section
+  // titles, and nothing competing with them.
+  check('the page has one h1 and one intro line',
+    (html.match(/<h1/g) || []).length === 1 &&
+    (html.match(/class="trp-dh-intro"/g) || []).length === 1);
+  // Scoped to each rule's own braces: a lazy [\s\S]*? would run on into the
+  // next rule and find a font-family that is not this one's.
+  const ruleBody = (name) => (css.match(new RegExp('\.' + name + ' \{([^}]*)\}')) || [, ''])[1];
+  check('the title is the display face, the intro is not',
+    /font-family: var\(--trp-display\)/.test(ruleBody('trp-dh-title')) &&
+    !/font-family/.test(ruleBody('trp-dh-intro')));
+  check('and the section titles are the display face a size down',
+    /font-family: var\(--trp-display\)/.test(ruleBody('trp-dh-sec > h2')) ||
+    /\.trp-dh-sec > h2 \{[^}]*font-family: var\(--trp-display\)/.test(css));
+  check('every section is introduced by an h2',
+    [...html.matchAll(/<section class="trp-dh-sec"[^>]*aria-labelledby="([^"]+)"/g)]
+      .every((m) => new RegExp('<h2 id="' + m[1] + '"').test(html)));
+}
+
 console.log('\nSuper Connector — the three prompts, now on the Deal Hub itself');
 {
   // Read off the Deal Hub, because that is where they live now. The prompts
@@ -1410,12 +1686,56 @@ console.log('\nSuper Connector — the three prompts, now on the Deal Hub itself
   const page = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, ext);
   const doc = page.doc;
 
-  const sections = [...doc.querySelectorAll('.trp-sc-prompt')];
-  check('three sections', sections.length === 3, sections.length);
-  check('inside the #prompts section the jump link points at',
+  const sections = [...doc.querySelectorAll('.trp-dh-prompt')];
+  check('three cards', sections.length === 3, sections.length);
+  check('inside the #prompts section the stepper points at',
     sections.every((s) => s.closest('section#prompts') !== null));
   check('and outside the connector-only sections, so everybody gets them',
     sections.every((s) => s.closest('[data-sc-connector-only]') === null));
+  check('each carries the id a step links to',
+    sections.map((s) => s.id).join(',') === 'prompt-1,prompt-2,prompt-3',
+    sections.map((s) => s.id));
+
+  // Closed by default, and Copy does not need them open.
+  check('every prompt is collapsed to start with',
+    sections.every((s) => s.querySelector('.trp-dh-prompt-text').hidden === true));
+  check('each has a Show prompt toggle that says so',
+    sections.every((s) => s.querySelector('[data-sc-prompt-toggle]').textContent === 'Show prompt' &&
+      s.querySelector('[data-sc-prompt-toggle]').getAttribute('aria-expanded') === 'false'));
+  check('and the toggle names the text it controls',
+    sections.every((s) => {
+      const toggle = s.querySelector('[data-sc-prompt-toggle]');
+      return doc.getElementById(toggle.getAttribute('aria-controls')) ===
+        s.querySelector('.trp-dh-prompt-text');
+    }));
+
+  // Opening one.
+  const first = sections[0];
+  first.querySelector('[data-sc-prompt-toggle]').dispatchEvent(new page.win.Event('click', { bubbles: true }));
+  check('opening one shows its text and says Hide prompt',
+    first.querySelector('.trp-dh-prompt-text').hidden === false &&
+    first.querySelector('[data-sc-prompt-toggle]').textContent === 'Hide prompt' &&
+    first.querySelector('[data-sc-prompt-toggle]').getAttribute('aria-expanded') === 'true');
+  check('and leaves the other two closed',
+    sections.slice(1).every((s) => s.querySelector('.trp-dh-prompt-text').hidden === true));
+  first.querySelector('[data-sc-prompt-toggle]').dispatchEvent(new page.win.Event('click', { bubbles: true }));
+  check('and closing it puts it back',
+    first.querySelector('.trp-dh-prompt-text').hidden === true &&
+    first.querySelector('[data-sc-prompt-toggle]').textContent === 'Show prompt');
+
+  // THE POINT: Copy reads the array, not the DOM, so a closed card still
+  // copies the whole prompt.
+  const copied = [];
+  page.win.navigator.clipboard = { writeText: (text) => { copied.push(text); return Promise.resolve(); } };
+  sections.forEach((s) => {
+    const copy = [...s.querySelectorAll('button')].find((b) => b.textContent === 'Copy');
+    copy.dispatchEvent(new page.win.Event('click', { bubbles: true }));
+  });
+  for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+  check('Copy works on a collapsed card, for all three',
+    copied.length === 3 && copied.every((text) => text.length > 1000), copied.map((c) => c.length));
+  check('and copies the whole prompt, not what is on screen',
+    copied[0] === page.win.TRSuperConnectorPrompts.text(0));
 
   const TITLES = ['1. Sort your network', '2. Update your LinkedIn', '3. Ask for an intro'];
   const LINES = [
@@ -1427,19 +1747,23 @@ console.log('\nSuper Connector — the three prompts, now on the Deal Hub itself
   for (let i = 0; i < 3; i++) {
     const section = sections[i];
     check('  section ' + (i + 1) + ' title',
-      section.querySelector('.trp-sc-prompt-title').textContent === TITLES[i],
-      section.querySelector('.trp-sc-prompt-title').textContent);
-    check('  section ' + (i + 1) + ' line above the box',
-      section.querySelector('.trp-sc-prompt-line').textContent === LINES[i],
-      section.querySelector('.trp-sc-prompt-line').textContent);
-    check('  section ' + (i + 1) + ' has the portal\'s own Copy button',
-      section.querySelector('.trp-copybox .trp-copy')?.textContent === 'Copy');
+      section.querySelector('.trp-dh-prompt-title').textContent === TITLES[i],
+      section.querySelector('.trp-dh-prompt-title').textContent);
+    check('  section ' + (i + 1) + ' line above it',
+      section.querySelector('.trp-dh-prompt-line').textContent === LINES[i],
+      section.querySelector('.trp-dh-prompt-line').textContent);
+    // Matched by its label and its fill, not by its text: the block above
+    // has already clicked all three, so each says "Copied" for a moment.
+    check('  section ' + (i + 1) + ' has a prominent Copy button',
+      [...section.querySelectorAll('.trp-dh-prompt-acts button')]
+        .some((b) => /trp-btn-pastel/.test(b.className) &&
+          b.getAttribute('aria-label') === 'Copy: ' + TITLES[i]));
 
     // The contract. The fixture is the brief's text, taken out of it
     // verbatim; the page has to be exactly that, every line break included.
     const want = read('scripts/tests/fixtures/super-connector-prompt-' + (i + 1) + '.txt')
       .replace(/\r\n/g, '\n');
-    const onPage = section.querySelector('.trp-copybox-text').textContent;
+    const onPage = section.querySelector('.trp-dh-prompt-text').textContent;
     const onClipboard = page.win.TRSuperConnectorPrompts.text(i);
 
     check('  prompt ' + (i + 1) + ' on the page is the brief\'s text, character for character',

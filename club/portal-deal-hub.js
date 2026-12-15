@@ -157,6 +157,24 @@
     return detailsEls;
   }
 
+  /* The connector's own LinkedIn URL is the one thing the member record does
+     not hold -- the Worker writes it onto the upload row and there is no read
+     route for it, and adding one is not this change's business. So it is
+     remembered in this browser, which is enough for "ask only if it is
+     empty" to mean anything on a second visit. Per-device, never sent
+     anywhere but with an upload, and a private window simply asks again. */
+  var LINKEDIN_KEY = 'tr_sc_linkedin';
+
+  function rememberedLinkedIn() {
+    try { return L.str(window.localStorage.getItem(LINKEDIN_KEY)); }
+    catch (e) { return ''; }
+  }
+
+  function rememberLinkedIn(url) {
+    try { window.localStorage.setItem(LINKEDIN_KEY, url); }
+    catch (e) { /* private mode: it just gets asked for again */ }
+  }
+
   // Prefilled from the member record, and only where the member has not
   // already typed something of their own.
   function prefillDetails(data) {
@@ -164,6 +182,76 @@
     var els = details();
     if (els.name && !els.name.value) els.name.value = L.str(member.full_name);
     if (els.email && !els.email.value) els.email.value = L.str(member.email);
+    if (els.linkedin && !els.linkedin.value) els.linkedin.value = rememberedLinkedIn();
+    showIdentity();
+  }
+
+  /* ---- the identity line, and the fields behind Edit --------------------
+     Name, email and LinkedIn as one compact line. Edit opens the fields;
+     they open themselves while the LinkedIn URL is missing, because that is
+     the one we actually need from them. */
+
+  function fieldsBox() { return document.querySelector('[data-sc-fields]'); }
+
+  function openFields(open) {
+    var box = fieldsBox();
+    if (box) box.hidden = !open;
+    var edit = document.querySelector('[data-sc-identity-edit]');
+    if (edit) edit.textContent = open ? 'Done' : 'Edit';
+  }
+
+  function showIdentity() {
+    var line = document.querySelector('[data-sc-identity]');
+    if (!line) return;
+    var els = details();
+
+    var bits = [
+      L.str(els.name && els.name.value),
+      L.str(els.email && els.email.value),
+      // The host is noise in a line this short; the slug is the useful part.
+      L.str(els.linkedin && els.linkedin.value).replace(/^https?:\/\/(www\.)?/, '')
+    ].filter(Boolean);
+
+    L.clear(line);
+    bits.forEach(function (bit, i) {
+      if (i) line.appendChild(L.el('span', 'trp-dh-who-sep', '\u00b7'));
+      line.appendChild(L.el('span', 'trp-dh-who-bit', bit));
+    });
+    if (!bits.length) line.appendChild(L.el('span', 'trp-dh-who-bit', 'Add your details'));
+
+    // No LinkedIn URL yet: the fields are open rather than hidden behind a
+    // word, because the upload cannot go without one.
+    if (!L.str(els.linkedin && els.linkedin.value)) openFields(true);
+  }
+
+  function wireIdentity() {
+    var edit = document.querySelector('[data-sc-identity-edit]');
+    if (edit) {
+      edit.addEventListener('click', function () {
+        var box = fieldsBox();
+        var open = box ? box.hidden : true;
+        openFields(open);
+        if (open) {
+          var els = details();
+          var first = !L.str(els.linkedin && els.linkedin.value) ? els.linkedin : els.name;
+          if (first && first.focus) first.focus();
+        } else {
+          showIdentity();
+        }
+      });
+    }
+
+    var els = details();
+    [els.name, els.email, els.linkedin].forEach(function (input) {
+      if (!input) return;
+      input.addEventListener('change', function () {
+        if (input === els.linkedin) {
+          var url = normalizeLinkedIn(input.value);
+          if (url) rememberLinkedIn(url);
+        }
+        showIdentity();
+      });
+    });
   }
 
   /* The three required fields, checked together so one message covers the
@@ -176,19 +264,24 @@
     var linkedin = els.linkedin ? els.linkedin.value.trim() : '';
 
     if (!name || !email || !linkedin) {
+      // Open the fields first: a message about a box nobody can see is no
+      // message at all.
+      openFields(true);
       say('[data-sc-details-error]',
-        'Add your name, email and LinkedIn URL above first. Those three are the only things we need.',
+        'Add your name, email and LinkedIn URL first. Those three are the only things we need.',
         'bad');
       (els.name && !name ? els.name : els.email && !email ? els.email : els.linkedin).focus();
       return null;
     }
     if (!normalizeLinkedIn(linkedin)) {
+      openFields(true);
       say('[data-sc-details-error]', 'Your own LinkedIn URL. ' + MSG_BAD_URL, 'bad');
       if (els.linkedin) els.linkedin.focus();
       return null;
     }
 
     say('[data-sc-details-error]', '');
+    rememberLinkedIn(normalizeLinkedIn(linkedin));
     return { name: name, email: email, linkedin: linkedin };
   }
 
@@ -446,8 +539,74 @@
   }
 
   /* =====================================================================
-   * 3. One person at a time.
+   * 3. The two tabs, and one person at a time.
    * ===================================================================== */
+
+  /* Upload is the default. Both panels live in the same card because they
+     are the same job at two sizes, and only one is ever on screen. */
+  function showTab(which) {
+    var tabs = document.querySelectorAll('[data-sc-tab]');
+    var i;
+    for (i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute('data-sc-tab') === which;
+      tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    var panels = document.querySelectorAll('[data-sc-panel]');
+    for (i = 0; i < panels.length; i++) {
+      panels[i].hidden = panels[i].getAttribute('data-sc-panel') !== which;
+    }
+  }
+
+  function wireTabs() {
+    var tabs = document.querySelectorAll('[data-sc-tab]');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function (event) {
+        showTab(event.currentTarget.getAttribute('data-sc-tab'));
+      });
+    }
+  }
+
+  /* ---- drag and drop ----------------------------------------------------
+     The zone is a <label> around the file input, so a click and the keyboard
+     already work; this adds the drop. Dropping assigns the file to the input
+     and fires its change event, so there is one path through the parser and
+     not two. */
+  function wireDrop() {
+    var zone = document.querySelector('[data-sc-drop]');
+    var input = document.getElementById('sc-file');
+    if (!zone || !input) return;
+
+    var stop = function (event) { event.preventDefault(); event.stopPropagation(); };
+
+    ['dragenter', 'dragover'].forEach(function (name) {
+      zone.addEventListener(name, function (event) {
+        stop(event);
+        zone.classList.add('is-over');
+      });
+    });
+
+    ['dragleave', 'dragend'].forEach(function (name) {
+      zone.addEventListener(name, function (event) {
+        stop(event);
+        zone.classList.remove('is-over');
+      });
+    });
+
+    zone.addEventListener('drop', function (event) {
+      stop(event);
+      zone.classList.remove('is-over');
+      var files = event.dataTransfer && event.dataTransfer.files;
+      if (!files || !files.length) return;
+      try {
+        // DataTransfer is the only way to write FileList, and it is what
+        // every browser that supports drop also supports.
+        var box = new window.DataTransfer();
+        box.items.add(files[0]);
+        input.files = box.files;
+      } catch (e) { /* older browser: the click path still works */ }
+      input.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+  }
 
   function wireSingleAdd() {
     var button = document.querySelector('[data-sc-one-add]');
@@ -642,8 +801,22 @@
       var leads = rows.filter(function (r) { return r.is_lead === true; });
 
       if (!rows.length) {
-        target.appendChild(L.el('p', 'trp-sc-note',
-          'Nothing yet. Upload your list, or add one person above.'));
+        // A friendly empty state, with the way out of it: one line and a
+        // button that opens the upload tab and puts the cursor there.
+        var empty = L.el('div', 'trp-dh-empty');
+        empty.appendChild(L.el('p', 'trp-dh-empty-line',
+          'No leads yet. Upload the spreadsheet your AI gave you back, and they will show up here.'));
+        var go = L.el('button', 'trp-btn trp-btn-pastel', 'Upload your list');
+        go.type = 'button';
+        go.addEventListener('click', function () {
+          showTab('file');
+          var card = document.getElementById('add-leads');
+          if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          var input = document.getElementById('sc-file');
+          if (input && input.focus) input.focus();
+        });
+        empty.appendChild(go);
+        target.appendChild(empty);
         return;
       }
 
@@ -661,6 +834,23 @@
   /* =====================================================================
    * 5. The Slack link, which is a config value and is hidden while empty.
    * ===================================================================== */
+
+  /* Step 1 of the stepper. Until Ella puts the agreement in
+     portal_settings.super_connector_agreement_url the step is the plain
+     "Link coming soon" text that ships in the markup; once there is a URL
+     the link takes its place. */
+  function showAgreement(data) {
+    var soon = document.querySelector('[data-sc-step-agreement-soon]');
+    var link = document.querySelector('[data-sc-step-agreement]');
+    if (!soon || !link) return;
+
+    var url = L.safeUrl(L.str(data && data.super_connector_agreement_url));
+    if (!url) { soon.hidden = false; link.hidden = true; return; }
+
+    link.href = url.href;
+    soon.hidden = true;
+    link.hidden = false;
+  }
 
   function showSlack(data) {
     var row = document.querySelector('[data-sc-slack]');
@@ -711,6 +901,7 @@
   function start(data) {
     var connector = showForAudience(data);
     prefillDetails(data);
+    showAgreement(data);
     showSlack(data);
     // Nothing to wire and nothing to fetch for a member who has no upload on
     // the page. My leads in particular: asking for rows they cannot have is a
@@ -721,6 +912,10 @@
     // the live payload arrives and says Super Connector.
     if (started || !connector) return;
     started = true;
+    wireTabs();
+    showTab('file');
+    wireDrop();
+    wireIdentity();
     wireFileInput();
     wireSingleAdd();
     loadMyRows();

@@ -824,38 +824,6 @@ html.trp-has-pill main { padding-bottom: 72px; }
  * 760px, because a connector checking their leads is usually on a phone.
  * ===================================================================== */
 
-/* ---- the five steps --------------------------------------------------- */
-.trp-sc-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.trp-sc-steps li {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--trp-deep);
-}
-
-.trp-sc-step-n {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  border-radius: 99px;
-  background: var(--trp-green);
-  color: var(--trp-offwhite);
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 /* ---- a card, and the fields in it ------------------------------------- */
 .trp-sc-card {
   padding: 20px;
@@ -1042,14 +1010,497 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
    duplicate is: saved, but not this connector's credit. */
 .trp-sc-pill.is-dupe { background: var(--trp-plumbg); color: var(--trp-plum); }
 
-/* ---- the upload preview ----------------------------------------------- */
+/* A hidden section must stay hidden: .glass-card and the Tailwind spacing
+   utilities on these sections both set display, which beats the
+   zero-specificity [hidden] rule Tailwind's preflight writes. Same trap as
+   the nav and footer links above. */
+[data-sc-connector-only][hidden],
+[data-sc-locked][hidden] { display: none !important; }
+
+/* =====================================================================
+ * Super Connector Club - the Deal Hub, redesigned.
+ *
+ * ONE RHYTHM, ON AN 8PX SCALE. Every gap, pad and radius below is a
+ * multiple of 8 (or 4 where a half-step is the only thing that reads
+ * right). The page is 960px at most, sections are 56px apart on a laptop
+ * and 40px on a phone, and a card is 24px of padding on a phone and 32px
+ * from 640px up.
+ *
+ * Colours, faces and radii all come from the tokens at the top of this
+ * file, which mirror brand/index.html: Space Grotesk for anything that is
+ * a heading, Inter for everything a member reads, the deep green for ink,
+ * the lime for the one pastel action, sage for a quiet fill. Built and
+ * checked on the light theme; because nothing here hard-codes a colour,
+ * the dark theme follows from the same tokens.
+ *
+ * NARROW FIRST. Every section is written for 375px and widened at 640 and
+ * 900, so a phone gets one column, full-width controls and no sideways
+ * scroll anywhere.
+ * ===================================================================== */
+
+.trp-dh {
+  --dh-gap:        56px;   /* between sections, laptop */
+  --dh-gap-narrow: 40px;   /* between sections, phone  */
+  --dh-pad:        24px;   /* card padding, phone      */
+  --dh-pad-wide:   32px;   /* card padding, 640px up   */
+  --dh-radius:     20px;
+
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dh-gap-narrow);
+}
+
+@media (min-width: 640px) {
+  .trp-dh { gap: var(--dh-gap); }
+}
+
+/* A section is a title and its body, 16px apart. Nothing sets a margin:
+   every gap on this page comes from a flex or grid gap, so there are no
+   collapsing margins to reason about. */
+.trp-dh-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.trp-dh-sec > h2 {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--trp-deep);
+}
+
+/* ---- the head: title, one line, nothing else -------------------------- */
+
+.trp-dh-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trp-dh-title {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 700;
+  font-size: clamp(30px, 7vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-intro {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+/* ---- the stepper ------------------------------------------------------
+   Five steps across on a laptop, two up at tablet width, one on a phone.
+   The joining line is drawn only in the five-across layout, where it is
+   the thing that makes it read as a sequence; stacked, the numbers do
+   that on their own and a line between rows would be noise. */
+
+.trp-dh-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  counter-reset: dh-step;
+}
+
+@media (min-width: 560px) {
+  .trp-dh-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+
+@media (min-width: 900px) {
+  .trp-dh-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+}
+
+.trp-dh-step { position: relative; min-width: 0; }
+
+.trp-dh-step > a,
+.trp-dh-step > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  color: var(--trp-deep);
+  font-size: 14px;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+@media (min-width: 900px) {
+  .trp-dh-step > a,
+  .trp-dh-step > span {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 96px;
+    padding: 16px;
+  }
+}
+
+.trp-dh-step > a:hover {
+  border-color: var(--trp-deep);
+  background: var(--trp-cream);
+}
+
+.trp-dh-step > a:focus-visible {
+  outline: 2px solid var(--trp-deep);
+  outline-offset: 2px;
+}
+
+/* A step with nowhere to go yet reads as text, not as a dead link. */
+.trp-dh-step > span { color: var(--trp-soft); }
+
+.trp-dh-step-n {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+  font-family: var(--trp-display);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trp-dh-step > span .trp-dh-step-n {
+  background: var(--trp-sagelt);
+  color: var(--trp-soft);
+}
+
+.trp-dh-step-t { display: block; min-width: 0; }
+
+.trp-dh-step-soon {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--trp-soft);
+}
+
+/* The joining line, five-across only. It stops one gap short of the next
+   card so it never runs under a border. */
+@media (min-width: 900px) {
+  .trp-dh-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 28px;
+    right: -8px;
+    width: 8px;
+    height: 1px;
+    background: var(--trp-line);
+  }
+}
+
+/* ---- the next-call strip ----------------------------------------------
+   One quiet sage band. Stacks to a column on a phone, where two buttons
+   side by side would each be too narrow to read. */
+
+.trp-dh-call {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-sagelt);
+}
+
+@media (min-width: 720px) {
+  .trp-dh-call {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+}
+
+.trp-dh-call-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.trp-dh-call-label {
+  font-family: var(--trp-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+}
+
+.trp-dh-call-when {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--trp-deep);
+}
+
+.trp-dh-call-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (min-width: 720px) {
+  .trp-dh-call-acts { width: auto; flex-wrap: nowrap; }
+}
+
+/* Full width on a phone, so each is a proper tap target. */
+.trp-dh-call-acts > * { flex: 1 1 auto; }
+
+@media (min-width: 720px) {
+  .trp-dh-call-acts > * { flex: 0 0 auto; }
+}
+
+/* ---- a card ------------------------------------------------------------ */
+
+.trp-dh-card {
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-offwhite);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .trp-dh-card { padding: var(--dh-pad-wide); }
+}
+
+/* ---- the two tabs on Add leads ----------------------------------------- */
+
+.trp-dh-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--trp-line);
+  border-radius: 999px;
+  background: var(--trp-cream);
+}
+
+.trp-dh-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--trp-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--trp-soft);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.trp-dh-tab:hover { color: var(--trp-deep); }
+
+.trp-dh-tab[aria-selected="true"] {
+  background: var(--trp-green);
+  color: var(--trp-offwhite);
+}
+
+.trp-dh-tab:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+.trp-dh-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.trp-dh-panel[hidden] { display: none; }
+
+/* ---- the identity line, and the fields behind Edit --------------------- */
+
+.trp-dh-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+.trp-dh-who-bits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+/* Each part on its own line on a phone rather than a wrapped run of dots. */
+.trp-dh-who-bit { overflow-wrap: anywhere; }
+
+.trp-dh-who-sep { color: var(--trp-line); }
+
+@media (max-width: 479px) {
+  .trp-dh-who-bits { flex-direction: column; gap: 4px; }
+  .trp-dh-who-sep { display: none; }
+}
+
+.trp-dh-edit {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--trp-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.trp-dh-edit:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+.trp-dh-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-cream);
+}
+
+.trp-dh-fields[hidden] { display: none; }
+
+@media (min-width: 640px) {
+  .trp-dh-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trp-dh-fields > .trp-dh-field-wide { grid-column: 1 / -1; }
+}
+
+.trp-dh-field { margin: 0; display: grid; gap: 8px; min-width: 0; }
+
+.trp-dh-label {
+  font-family: var(--trp-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--trp-soft);
+}
+
+/* ---- the drop zone ----------------------------------------------------- */
+
+.trp-dh-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border: 1px dashed var(--trp-rule-2);
+  border-radius: 16px;
+  background: var(--trp-cream);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.trp-dh-drop:hover,
+.trp-dh-drop:focus-within { border-color: var(--trp-deep); }
+
+.trp-dh-drop.is-over {
+  border-color: var(--trp-olive);
+  background: var(--trp-lime);
+}
+
+.trp-dh-drop-icon { width: 24px; height: 24px; color: var(--trp-soft); }
+
+.trp-dh-drop-main {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--trp-deep);
+}
+
+.trp-dh-drop-sub { font-size: 13px; color: var(--trp-soft); }
+
+/* The input is reachable by keyboard and by a screen reader; the label
+   above is what is seen. */
+.trp-dh-drop input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- the "What columns?" disclosure ------------------------------------ */
+
+.trp-dh-more { border: 0; padding: 0; margin: 0; }
+
+.trp-dh-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--trp-deep);
+  cursor: pointer;
+  list-style: none;
+}
+
+.trp-dh-more > summary::-webkit-details-marker { display: none; }
+
+.trp-dh-more > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 160ms ease;
+}
+
+.trp-dh-more[open] > summary::after { transform: rotate(-135deg) translate(-1px, -1px); }
+
+.trp-dh-more > summary:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+.trp-dh-more-body {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--trp-soft);
+}
+
+/* ---- the upload preview ------------------------------------------------
+   Drawn by portal-deal-hub.js once a file has been read: a count, a Confirm
+   button, and the first twenty rows in the same table My leads uses. */
 .trp-sc-preview-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .trp-sc-preview-title {
@@ -1057,59 +1508,19 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   font-family: var(--trp-display);
   font-weight: 600;
   font-size: 16px;
+  letter-spacing: -0.01em;
   color: var(--trp-deep);
 }
 
-/* ---- the Links list ---------------------------------------------------- */
-.trp-sc-links {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.trp-sc-links a {
-  color: var(--trp-deep);
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--trp-line);
-}
-
-.trp-sc-links a:hover { text-decoration-color: var(--trp-deep); }
-
-/* ---- the prompts page -------------------------------------------------- */
-.trp-sc-prompt + .trp-sc-prompt { margin-top: 40px; }
-
-.trp-sc-prompt-title {
-  margin: 0 0 8px;
-  font-family: var(--trp-display);
-  font-weight: 600;
-  font-size: clamp(19px, 3vw, 23px);
-  letter-spacing: -0.02em;
-  color: var(--trp-deep);
-}
-
-.trp-sc-prompt-line {
-  margin: 0 0 14px;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--trp-soft);
-}
-
-/* ---- the join note, where the upload is for everybody else ------------
-   Shown to a member who is not on the Super Connector allowlist. It is one
-   paragraph in Ella's words, so it is set at reading size rather than as a
-   quiet note, and the address inside it is underlined like a link because
-   that is what it is. */
+/* ---- the join note, word for word as Ella wrote it ---------------------
+   One paragraph at reading size, with the address inside it underlined
+   because it is a link. A long URL mid-sentence must not push the card
+   wider than a phone, hence the wrap. */
 .trp-sc-join {
   margin: 0;
   font-size: 15px;
   line-height: 1.6;
   color: var(--trp-deep);
-  /* A long URL in the middle of a sentence must not push the card wider
-     than a phone. */
   overflow-wrap: anywhere;
 }
 
@@ -1122,9 +1533,128 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 
 .trp-sc-join-link:hover { text-decoration-color: var(--trp-deep); }
 
-/* A hidden section must stay hidden: .glass-card and the Tailwind spacing
-   utilities on these sections both set display, which beats the
-   zero-specificity [hidden] rule Tailwind's preflight writes. Same trap as
-   the nav and footer links above. */
+/* ---- the empty state on My leads --------------------------------------- */
+
+.trp-dh-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-offwhite);
+}
+
+.trp-dh-empty-line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--trp-soft);
+}
+
+/* ---- the prompt cards --------------------------------------------------
+   Compact and closed. The title and its one line are what is read; Copy is
+   the action, and the text itself is behind a toggle because three full
+   prompts open at once is four screens of prose before the upload. */
+
+.trp-dh-prompts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.trp-dh-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-offwhite);
+  min-width: 0;
+}
+
+.trp-dh-prompt-head { display: flex; flex-direction: column; gap: 8px; }
+
+.trp-dh-prompt-title {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-prompt-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--trp-soft);
+}
+
+.trp-dh-prompt-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Full width on a phone; side by side from 400px, where both still fit. */
+.trp-dh-prompt-acts > * { flex: 1 1 100%; }
+
+@media (min-width: 400px) {
+  .trp-dh-prompt-acts > * { flex: 0 0 auto; }
+}
+
+.trp-dh-prompt-text {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 12px;
+  background: var(--trp-cream);
+  font-family: var(--trp-sans);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--trp-deep);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.trp-dh-prompt-text[hidden] { display: none; }
+
+/* ---- the join note ----------------------------------------------------- */
+
+.trp-dh-join {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-sagelt);
+}
+
+@media (min-width: 640px) {
+  .trp-dh-join { padding: var(--dh-pad-wide); }
+}
+
+.trp-dh-join-title {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+/* A hidden section must stay hidden: the card classes above set display,
+   which beats the zero-specificity [hidden] rule Tailwind's preflight
+   writes. Same trap as the nav and footer links at the top of this file. */
 [data-sc-connector-only][hidden],
-[data-sc-locked][hidden] { display: none !important; }
+[data-sc-locked][hidden],
+[data-sc-step-agreement][hidden] { display: none !important; }

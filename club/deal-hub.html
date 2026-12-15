@@ -227,143 +227,201 @@
   <!-- MAIN APP AREA -->
   <div class="flex-1 flex">
     <main class="flex-1 relative bg-transparent">
-      <div class="relative z-10 px-3 sm:px-6 lg:px-12 py-8 lg:py-12 flex justify-center w-full">
-        <div class="w-full space-y-12 max-w-[1000px]" data-portal-deal-hub>
+      <div class="relative z-10 px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex justify-center w-full">
+        <div class="trp-dh" data-portal-deal-hub>
 
-          <header class="trp-page-head">
-            <div class="space-y-4">
-              <span class="trp-kicker">Super Connector Club</span>
-              <h1 class="trp-title">Deal Hub<span class="trp-stop">.</span></h1>
-              <p class="trp-lede">Share the people worth an intro. Every lead is reviewed by Ella and Ash.</p>
-            </div>
-            <!-- The prompts sit further down the page, after the upload, so a
-                 connector who comes back to upload is not scrolling past three
-                 long prompt boxes to reach it. This is the way to them. -->
-            <a class="trp-own-link" href="#prompts">Prompts</a>
+          <!-- ================================================== THE HEAD -->
+          <header class="trp-dh-head">
+            <h1 class="trp-dh-title">Deal Hub<span class="trp-stop">.</span></h1>
+            <p class="trp-dh-intro">Share the people worth a warm intro, and Ella and Ash take it from there.</p>
           </header>
 
-          <!-- The five steps. Plain markup rather than something the script
-               draws, so they are on screen before any payload arrives. -->
-          <section class="space-y-6" aria-labelledby="sc-steps-heading">
-            <h2 id="sc-steps-heading" class="trp-section-title">Your five steps</h2>
-            <ol class="trp-sc-steps">
-              <li><span class="trp-sc-step-n" aria-hidden="true">1</span><span>Sign the agreement.</span></li>
-              <li><span class="trp-sc-step-n" aria-hidden="true">2</span><span>Update your LinkedIn.</span></li>
-              <li><span class="trp-sc-step-n" aria-hidden="true">3</span><span>Export your connections and run the prompt.</span></li>
-              <li><span class="trp-sc-step-n" aria-hidden="true">4</span><span>Upload to the portal.</span></li>
-              <li><span class="trp-sc-step-n" aria-hidden="true">5</span><span>Make your first intro by Friday 18 December.</span></li>
+          <!-- =============================================== THE STEPPER -->
+          <!-- Five steps, each a link to where it is actually done. Step 1
+               has no address until Ella puts the agreement in
+               portal_settings.super_connector_agreement_url, so it ships as
+               the "Link coming soon" span and portal-deal-hub.js swaps in
+               the link when the payload carries one. -->
+          <section class="trp-dh-sec" aria-labelledby="dh-steps-h">
+            <h2 id="dh-steps-h">Your five steps</h2>
+            <ol class="trp-dh-steps">
+              <li class="trp-dh-step">
+                <span data-sc-step-agreement-soon>
+                  <span class="trp-dh-step-n" aria-hidden="true">1</span>
+                  <span class="trp-dh-step-t">Sign the agreement<span class="trp-dh-step-soon">Link coming soon</span></span>
+                </span>
+                <a data-sc-step-agreement hidden target="_blank" rel="noopener">
+                  <span class="trp-dh-step-n" aria-hidden="true">1</span>
+                  <span class="trp-dh-step-t">Sign the agreement</span>
+                </a>
+              </li>
+              <li class="trp-dh-step">
+                <a href="#prompt-2">
+                  <span class="trp-dh-step-n" aria-hidden="true">2</span>
+                  <span class="trp-dh-step-t">Update your LinkedIn</span>
+                </a>
+              </li>
+              <li class="trp-dh-step">
+                <a href="#prompt-1">
+                  <span class="trp-dh-step-n" aria-hidden="true">3</span>
+                  <span class="trp-dh-step-t">Export your connections</span>
+                </a>
+              </li>
+              <li class="trp-dh-step">
+                <a href="#add-leads">
+                  <span class="trp-dh-step-n" aria-hidden="true">4</span>
+                  <span class="trp-dh-step-t">Upload your list</span>
+                </a>
+              </li>
+              <li class="trp-dh-step">
+                <a href="#prompt-3">
+                  <span class="trp-dh-step-n" aria-hidden="true">5</span>
+                  <span class="trp-dh-step-t">Make your first intro</span>
+                </a>
+              </li>
             </ol>
           </section>
 
+          <!-- ============================================= THE NEXT CALL -->
+          <div class="trp-dh-call">
+            <span class="trp-dh-call-text">
+              <span class="trp-dh-call-label">Next call</span>
+              <span class="trp-dh-call-when">Super Connectors call, Wednesdays at 3 PM ET (New York)</span>
+            </span>
+            <span class="trp-dh-call-acts">
+              <a class="trp-btn trp-btn-primary"
+                 href="https://www.addevent.com/calendar/cn6yrc4jllmy"
+                 target="_blank" rel="noopener">Add to calendar</a>
+              <!-- Only when portal_settings.super_connector_slack_url is set. -->
+              <a class="trp-btn trp-btn-outline" data-sc-slack-link data-sc-slack hidden
+                 target="_blank" rel="noopener">Join #super-connector-club</a>
+            </span>
+          </div>
 
-          <!-- For a member who is not on the Super Connector allowlist. It
-               stands where the upload, the single add and My leads would be,
-               and those three are hidden instead. Shown from the payload by
-               portal-deal-hub.js, and the upload routes refuse them in
-               Postgres regardless, so this is the signpost and not the lock. -->
-          <section class="glass-card is-static trp-sc-card" data-sc-locked hidden
-                   aria-labelledby="sc-join-heading">
-            <h2 id="sc-join-heading" class="trp-section-title">Become a Super Connector</h2>
-            <!-- One paragraph, word for word as Ella wrote it. The address is
-                 its own link and its own text, so the sentence still reads as
-                 one line and the link is clickable. -->
+          <!-- ============================================== BECOME ONE -->
+          <!-- Stands where Add leads and My leads are for a member who is
+               not on the Super Connector allowlist. Shown from the payload;
+               the upload routes refuse them in Postgres regardless. -->
+          <section class="trp-dh-join" data-sc-locked hidden aria-labelledby="dh-join-h">
+            <h2 class="trp-dh-join-title" id="dh-join-h">Become a Super Connector</h2>
             <p class="trp-sc-join">Want to earn commission on your intros? Join our Super Connectors call every Wednesday at 3 PM ET (New York): <a class="trp-sc-join-link" href="https://www.addevent.com/calendar/cn6yrc4jllmy" target="_blank" rel="noopener">https://www.addevent.com/calendar/cn6yrc4jllmy</a>. Once your agreement is signed, uploads open here.</p>
           </section>
 
-          <!-- a. Your details. Name and email are prefilled from the member
-               record; all three are the only required fields on the page. -->
-          <section class="glass-card is-static trp-sc-card" data-sc-connector-only hidden aria-labelledby="sc-details-heading">
-            <h2 id="sc-details-heading" class="trp-section-title">Your details</h2>
-            <div class="trp-sc-fields">
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-name">Name</label>
-                <input class="trp-sc-input" id="sc-name" type="text" autocomplete="name" required/>
-              </p>
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-email">Email</label>
-                <input class="trp-sc-input" id="sc-email" type="email" inputmode="email" autocomplete="email"
-                       autocapitalize="off" autocorrect="off" spellcheck="false" required/>
-              </p>
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-linkedin">Your LinkedIn URL</label>
-                <input class="trp-sc-input" id="sc-linkedin" type="url" inputmode="url"
-                       placeholder="https://www.linkedin.com/in/your-name"
-                       autocapitalize="off" autocorrect="off" spellcheck="false" required/>
-              </p>
+          <!-- ================================================ ADD LEADS -->
+          <!-- One card, two tabs. Upload is the default; Add one person is
+               the same card with a different panel, because they are the
+               same job done at two sizes. -->
+          <section class="trp-dh-sec" id="add-leads" data-sc-connector-only hidden
+                   aria-labelledby="dh-add-h">
+            <h2 id="dh-add-h">Add leads</h2>
+            <div class="trp-dh-card">
+
+              <!-- Who this is filed under. Name and email are already known,
+                   so they are a line rather than a form; Edit opens the
+                   fields, and they open themselves when the LinkedIn URL is
+                   still missing because that one we do have to ask for. -->
+              <div class="trp-dh-who">
+                <span class="trp-dh-who-bits" data-sc-identity></span>
+                <button type="button" class="trp-dh-edit" data-sc-identity-edit>Edit</button>
+              </div>
+
+              <div class="trp-dh-fields" data-sc-fields hidden>
+                <p class="trp-dh-field trp-dh-field-wide">
+                  <label class="trp-dh-label" for="sc-linkedin">Your LinkedIn URL</label>
+                  <input class="trp-sc-input" id="sc-linkedin" type="url" inputmode="url"
+                         placeholder="https://www.linkedin.com/in/your-name"
+                         autocapitalize="off" autocorrect="off" spellcheck="false" required/>
+                </p>
+                <p class="trp-dh-field">
+                  <label class="trp-dh-label" for="sc-name">Name</label>
+                  <input class="trp-sc-input" id="sc-name" type="text" autocomplete="name" required/>
+                </p>
+                <p class="trp-dh-field">
+                  <label class="trp-dh-label" for="sc-email">Email</label>
+                  <input class="trp-sc-input" id="sc-email" type="email" inputmode="email"
+                         autocomplete="email" autocapitalize="off" autocorrect="off"
+                         spellcheck="false" required/>
+                </p>
+                <p class="trp-sc-note trp-dh-field-wide" data-sc-details-error role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="trp-dh-tabs" role="tablist" aria-label="How to add leads">
+                <button type="button" class="trp-dh-tab" role="tab" id="dh-tab-file"
+                        aria-controls="dh-panel-file" aria-selected="true"
+                        data-sc-tab="file">Upload your list</button>
+                <button type="button" class="trp-dh-tab" role="tab" id="dh-tab-one"
+                        aria-controls="dh-panel-one" aria-selected="false"
+                        data-sc-tab="one">Add one person</button>
+              </div>
+
+              <!-- ---- tab 1: the spreadsheet ---- -->
+              <div class="trp-dh-panel" role="tabpanel" id="dh-panel-file"
+                   aria-labelledby="dh-tab-file" data-sc-panel="file">
+                <label class="trp-dh-drop" data-sc-drop>
+                  <svg class="trp-dh-drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round"
+                       stroke-linejoin="round" d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                  <span class="trp-dh-drop-main">Drop your spreadsheet here, or choose a file</span>
+                  <span class="trp-dh-drop-sub">.xlsx or .csv, up to 8MB. Only the LinkedIn URL column is required.</span>
+                  <input id="sc-file" type="file"
+                         accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+                </label>
+
+                <details class="trp-dh-more">
+                  <summary>What columns?</summary>
+                  <p class="trp-dh-more-body">First Name, Last Name, LinkedIn URL, Company, Position, Connected On, Area, Tier, Warm or Cold, Who reaches out, Reason, Submit as lead. Headers are matched loosely, and any email or phone column is dropped before anything is saved.</p>
+                </details>
+
+                <p class="trp-sc-note" data-sc-file-error role="alert" aria-live="polite"></p>
+                <!-- The preview and its Confirm button. Nothing is sent until
+                     the rows have been looked at. -->
+                <div data-sc-preview hidden></div>
+              </div>
+
+              <!-- ---- tab 2: one person ---- -->
+              <div class="trp-dh-panel" role="tabpanel" id="dh-panel-one"
+                   aria-labelledby="dh-tab-one" data-sc-panel="one" hidden>
+                <div class="trp-dh-fields">
+                  <p class="trp-dh-field trp-dh-field-wide">
+                    <label class="trp-dh-label" for="sc-one-url">Their LinkedIn URL</label>
+                    <input class="trp-sc-input" id="sc-one-url" type="url" inputmode="url"
+                           placeholder="https://www.linkedin.com/in/their-name"
+                           autocapitalize="off" autocorrect="off" spellcheck="false"/>
+                  </p>
+                  <p class="trp-dh-field trp-dh-field-wide">
+                    <label class="trp-dh-label" for="sc-one-warmth">Warm or cold</label>
+                    <select class="trp-sc-input" id="sc-one-warmth">
+                      <option value="warm">Warm &mdash; I have a real relationship with them</option>
+                      <option value="cold">Cold &mdash; our team handles the outreach</option>
+                    </select>
+                  </p>
+                </div>
+                <p class="trp-dh-prompt-acts">
+                  <button type="button" class="trp-btn trp-btn-pastel" data-sc-one-add>Add this person</button>
+                </p>
+                <p class="trp-sc-note" data-sc-one-error role="alert" aria-live="polite"></p>
+              </div>
+
             </div>
-            <p class="trp-sc-note" data-sc-details-error role="alert" aria-live="polite"></p>
           </section>
 
-          <!-- b. The spreadsheet. -->
-          <section class="glass-card is-static trp-sc-card" data-sc-connector-only hidden aria-labelledby="sc-upload-heading">
-            <h2 id="sc-upload-heading" class="trp-section-title">Upload your list</h2>
-            <p class="trp-lede">The spreadsheet your AI gave you back, as .xlsx or .csv. Only the LinkedIn URL column has to be there, so a short or messy file still goes in.</p>
-            <p class="trp-sc-note">Columns we read: First Name, Last Name, LinkedIn URL, Company, Position, Connected On, Area, Tier, Warm or Cold, Who reaches out, Reason, Submit as lead. Any email or phone column is dropped before anything is saved.</p>
-            <p class="trp-sc-field">
-              <label class="trp-tag" for="sc-file">Choose a file</label>
-              <input class="trp-sc-input" id="sc-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
-            </p>
-            <p class="trp-sc-note" data-sc-file-error role="alert" aria-live="polite"></p>
-            <!-- The preview, and the Confirm button with it. Nothing is sent
-                 until the rows have been looked at. -->
-            <div data-sc-preview hidden></div>
-          </section>
-
-          <!-- c. One person at a time. -->
-          <section class="glass-card is-static trp-sc-card" data-sc-connector-only hidden aria-labelledby="sc-single-heading">
-            <h2 id="sc-single-heading" class="trp-section-title">Add one person</h2>
-            <p class="trp-lede">A LinkedIn URL and whether they are warm or cold. Nothing else.</p>
-            <div class="trp-sc-fields">
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-one-url">Their LinkedIn URL</label>
-                <input class="trp-sc-input" id="sc-one-url" type="url" inputmode="url"
-                       placeholder="https://www.linkedin.com/in/their-name"
-                       autocapitalize="off" autocorrect="off" spellcheck="false"/>
-              </p>
-              <p class="trp-sc-field">
-                <label class="trp-tag" for="sc-one-warmth">Warm or cold</label>
-                <select class="trp-sc-input" id="sc-one-warmth">
-                  <option value="warm">Warm &mdash; I have a real relationship with them</option>
-                  <option value="cold">Cold &mdash; our team handles the outreach</option>
-                </select>
-              </p>
-            </div>
-            <p class="trp-sc-actions">
-              <button type="button" class="trp-btn trp-btn-pastel" data-sc-one-add>Add this person</button>
-            </p>
-            <p class="trp-sc-note" data-sc-one-error role="alert" aria-live="polite"></p>
-          </section>
-
-          <!-- d. My leads. Their own rows and nobody else's. -->
-          <section class="space-y-5" data-sc-connector-only hidden aria-labelledby="sc-leads-heading">
-            <h2 id="sc-leads-heading" class="trp-section-title">My leads</h2>
+          <!-- ================================================= MY LEADS -->
+          <section class="trp-dh-sec" data-sc-connector-only hidden aria-labelledby="dh-leads-h">
+            <h2 id="dh-leads-h">My leads</h2>
             <div data-sc-leads data-portal-message>
               <p class="trp-sc-note" role="status">Loading your leads&hellip;</p>
             </div>
           </section>
 
-
-          <!-- The three prompts. portal-sc-prompts.js fills this; the prompt
-               texts live there, in one array, so the page has exactly one copy
-               of each. Everybody who can open the Deal Hub sees them, whether
-               or not they are on the allowlist yet. -->
-          <section class="space-y-6" id="prompts" aria-labelledby="sc-prompts-heading">
-            <div class="space-y-3">
-              <h2 id="sc-prompts-heading" class="trp-section-title">Super Connector Prompts</h2>
-              <p class="trp-lede">Three prompts: sort your network, update your LinkedIn, ask for an intro.</p>
-            </div>
+          <!-- ================================================== PROMPTS -->
+          <!-- portal-sc-prompts.js fills this: three compact cards, each
+               closed, each with its own id so the stepper can point at it.
+               The prompt texts live in that one file. -->
+          <section class="trp-dh-sec" id="prompts" aria-labelledby="dh-prompts-h">
+            <h2 id="dh-prompts-h">Prompts</h2>
             <div data-sc-prompts>
               <p class="trp-sc-note" role="status">Loading the prompts&hellip;</p>
             </div>
-          </section>
-
-          <!-- e. Where to go next. -->
-          <section class="space-y-5" aria-labelledby="sc-links-heading">
-            <h2 id="sc-links-heading" class="trp-section-title">Links</h2>
-            <ul class="trp-sc-links">
-              <li><a href="#prompts">The three Super Connector prompts</a></li>
-              <li data-sc-slack hidden><a data-sc-slack-link target="_blank" rel="noopener">Join #super-connector-club on Slack</a></li>
-            </ul>
           </section>
 
         </div>

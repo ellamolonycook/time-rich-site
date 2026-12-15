@@ -176,30 +176,69 @@
     return btn;
   }
 
+  /* ---- one card per prompt ----------------------------------------------
+     Compact and CLOSED. The title and its one line are what a member reads
+     to pick one; Copy is the action; the prompt itself is behind "Show
+     prompt" because three open prompts is four screens of prose above the
+     upload.
+
+     COPY DOES NOT NEED THE TEXT ON SCREEN. getText() reads the array at the
+     top of this file, not the DOM, so the button works whether the toggle
+     has ever been opened or not. */
   function render() {
     var target = document.querySelector('[data-sc-prompts]');
     if (!target) return;
     L.clear(target);
 
-    SECTIONS.forEach(function (section) {
+    var list = L.el('div', 'trp-dh-prompts');
+
+    SECTIONS.forEach(function (section, index) {
       var text = section.lines.join('\n');
+      var n = index + 1;
 
-      var wrap = L.el('section', 'trp-sc-prompt');
-      wrap.appendChild(L.el('h2', 'trp-sc-prompt-title', section.title));
-      wrap.appendChild(L.el('p', 'trp-sc-prompt-line', section.line));
+      var card = L.el('section', 'trp-dh-prompt');
+      // The stepper points at these: #prompt-1 is Sort your network,
+      // #prompt-2 Update your LinkedIn, #prompt-3 Ask for an intro.
+      card.id = 'prompt-' + n;
 
-      var box = L.el('div', 'trp-copybox');
-      var head = L.el('div', 'trp-copybox-head');
-      head.appendChild(L.el('span', 'trp-tag', 'The prompt'));
-      head.appendChild(copyButton(function () { return text; }, 'Copy: ' + section.title));
-      box.appendChild(head);
+      var head = L.el('div', 'trp-dh-prompt-head');
+      var title = L.el('h3', 'trp-dh-prompt-title', section.title);
+      title.id = 'prompt-' + n + '-title';
+      head.appendChild(title);
+      head.appendChild(L.el('p', 'trp-dh-prompt-line', section.line));
+      card.appendChild(head);
+
       // <pre> keeps every line break exactly as it is written above, which
       // is what the member needs on the clipboard too.
-      box.appendChild(L.el('pre', 'trp-copybox-text', text));
-      wrap.appendChild(box);
+      var body = L.el('pre', 'trp-dh-prompt-text', text);
+      body.id = 'prompt-' + n + '-text';
+      body.hidden = true;
 
-      target.appendChild(wrap);
+      var acts = L.el('div', 'trp-dh-prompt-acts');
+      var copy = copyButton(function () { return text; }, 'Copy: ' + section.title);
+      copy.className = 'trp-btn trp-btn-pastel';
+      acts.appendChild(copy);
+
+      var toggle = L.el('button', 'trp-btn trp-btn-outline', 'Show prompt');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-controls', body.id);
+      toggle.setAttribute('data-sc-prompt-toggle', '');
+      toggle.addEventListener('click', function () {
+        var open = body.hidden;
+        body.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.textContent = open ? 'Hide prompt' : 'Show prompt';
+      });
+      acts.appendChild(toggle);
+
+      card.appendChild(acts);
+      card.appendChild(body);
+
+      list.appendChild(card);
     });
+
+    target.appendChild(list);
   }
 
   var drawn = false;
