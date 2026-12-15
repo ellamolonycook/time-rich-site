@@ -234,9 +234,9 @@
           <header class="trp-dh-head">
             <h1 class="trp-dh-title">Deal Hub<span class="trp-stop">.</span></h1>
             <p class="trp-dh-intro">Share the people worth a warm intro, and Ella and Ash take it from there.</p>
-            <!-- The prompts sit right below the stepper now, so this is a short
-                 hop rather than a long one -- but on a phone the stepper is five
-                 rows tall, which is exactly when it earns its place. -->
+            <!-- Last in the source, which is the order a phone and a screen
+                 reader both want; from 640px the stylesheet lifts it onto the
+                 title's row, right-aligned. -->
             <a class="trp-dh-jump" href="#prompts">Prompts</a>
           </header>
 
@@ -260,24 +260,28 @@
                 <span class="trp-dh-step-t" id="dh-step-1-t">Sign the agreement</span>
                 <span class="trp-dh-step-sub" data-sc-step-agreement-soon>Link coming soon</span>
                 <span class="trp-dh-step-sub" data-sc-step-agreement-ready hidden>Opens in a new tab.</span>
+                <span class="trp-dh-step-line" aria-hidden="true"></span>
               </li>
               <li class="trp-dh-step">
                 <a class="trp-dh-step-hit" href="#prompt-2" aria-labelledby="dh-step-2-t"></a>
                 <span class="trp-dh-step-n" aria-hidden="true">2</span>
                 <span class="trp-dh-step-t" id="dh-step-2-t">Update your LinkedIn</span>
                 <span class="trp-dh-step-sub">Run the prompt and paste the entry in.</span>
+                <span class="trp-dh-step-line" aria-hidden="true"></span>
               </li>
               <li class="trp-dh-step">
                 <a class="trp-dh-step-hit" href="#prompt-1" aria-labelledby="dh-step-3-t"></a>
                 <span class="trp-dh-step-n" aria-hidden="true">3</span>
                 <span class="trp-dh-step-t" id="dh-step-3-t">Export your connections</span>
                 <span class="trp-dh-step-sub">Run the sorting prompt on the export.</span>
+                <span class="trp-dh-step-line" aria-hidden="true"></span>
               </li>
               <li class="trp-dh-step">
                 <a class="trp-dh-step-hit" href="#add-leads" aria-labelledby="dh-step-4-t"></a>
                 <span class="trp-dh-step-n" aria-hidden="true">4</span>
                 <span class="trp-dh-step-t" id="dh-step-4-t">Upload your list</span>
                 <span class="trp-dh-step-sub">Drop the spreadsheet it gives you back.</span>
+                <span class="trp-dh-step-line" aria-hidden="true"></span>
               </li>
               <li class="trp-dh-step">
                 <a class="trp-dh-step-hit" href="#prompt-3" aria-labelledby="dh-step-5-t"></a>

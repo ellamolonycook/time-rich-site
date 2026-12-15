@@ -1105,6 +1105,14 @@ async function openPage(file, payload, extra) {
     },
   });
 
+  // jsdom does not fetch a linked stylesheet, so a test that needs the
+  // cascade injects the file it cares about.
+  for (const sheet of (extra && extra.css) || []) {
+    const style = dom.window.document.createElement('style');
+    style.textContent = read(sheet);
+    dom.window.document.head.appendChild(style);
+  }
+
   dom.window.eval(read('club/portal-live.js'));
   dom.window.eval(read('club/portal-access.js'));
   for (const script of (extra && extra.scripts) || []) dom.window.eval(read(script));
@@ -1164,6 +1172,15 @@ console.log('\nSuper Connector — the Deal Hub page');
     }));
   check('and the circles are joined by a line, never after the last one',
     /\.trp-dh-step:not\(:last-child\) \.trp-dh-step-n::after/.test(read('club/portal-content.css')));
+  // Across, the line is its own element so it can be sized against the
+  // column rather than against the 32px circle, and so it is there even on
+  // step 1, which has no link until the agreement URL is set.
+  check('four joining lines, one per step except the last',
+    doc.querySelectorAll('.trp-dh-step-line').length === 4 &&
+    doc.querySelector('.trp-dh-step:last-child .trp-dh-step-line') === null,
+    doc.querySelectorAll('.trp-dh-step-line').length);
+  check('step 1 has one even with no agreement link yet',
+    doc.querySelector('[data-sc-step-one] .trp-dh-step-line') !== null);
 
   const stepTargets = steps.map((s) => {
     const live = s.querySelector('a:not([hidden])');
@@ -1305,6 +1322,11 @@ console.log('\nSuper Connector — the Deal Hub page');
   check('and the head still carries a Prompts jump link to it',
     doc.querySelector('.trp-dh-head a[href="#prompts"]') !== null &&
     doc.querySelector('.trp-dh-head a[href="#prompts"]').textContent === 'Prompts');
+  // Last in the source, so a phone reads title, intro, link in that order;
+  // the stylesheet lifts it onto the title's row from 640px.
+  check('it is last in the head, after the intro',
+    [...doc.querySelector('.trp-dh-head').children].map((el) => el.className).join(',') ===
+      'trp-dh-title,trp-dh-intro,trp-dh-jump');
   check('all three prompts rendered for a Super Connector',
     doc.querySelectorAll('#prompts .trp-dh-prompt').length === 3,
     doc.querySelectorAll('#prompts .trp-dh-prompt').length);
@@ -1709,11 +1731,28 @@ console.log('\nSuper Connector — the layout holds up, including at 375px');
     /\.trp-dh-steps \{[\s\S]*?grid-template-columns: 1fr/.test(css) &&
     /@media \(min-width: 900px\)[\s\S]{0,200}repeat\(5/.test(css) &&
     !/@media \(min-width: 560px\)[\s\S]{0,200}\.trp-dh-steps/.test(css));
-  check('and the joining line turns from vertical to horizontal with it',
-    /\.trp-dh-step-n::after \{[\s\S]{0,260}width: 1px/.test(css) &&
-    /@media \(min-width: 900px\)[\s\S]{0,400}\.trp-dh-step-n::after \{[\s\S]{0,200}height: 1px/.test(css));
-  check('every step is the same height, because the grid rows are equal',
-    /@media \(min-width: 900px\)[\s\S]{0,260}grid-template-rows: auto auto 1fr/.test(css));
+  // The vertical line stays a pseudo on the circle; the horizontal one is
+  // the element, stretched across the circle's own grid cell. The cell is
+  // the full column and the columns touch, so it runs the whole way from
+  // one circle's edge to the next circle's edge.
+  check('the vertical line is still drawn down from the circle',
+    /\.trp-dh-step-n::after \{[\s\S]{0,260}width: 1px/.test(css));
+  check('and is switched off once the stepper goes across',
+    /@media \(min-width: 900px\)[\s\S]{0,400}\.trp-dh-step-n::after \{ content: none/.test(css));
+  // It starts 32px in -- the circle's width -- and is given no width of its
+  // own, so the grid stretches it to the end of the cell. The cell is the
+  // whole column and the columns touch, so that end is the next circle's
+  // edge: the full distance, not halfway.
+  const lineRule = (css.match(/\.trp-dh-step-line \{[^}]*\}\s*\}/) || [])[0] || '';
+  check('the horizontal line starts at the circle edge and stretches to the column edge',
+    /margin-left: 32px/.test(lineRule) && /height: 1px/.test(lineRule) &&
+    !/width:/.test(lineRule) && !/right:/.test(lineRule), lineRule);
+  check('and the columns touch, so there is no gap for it to fall short of',
+    /\.trp-dh-steps \{[\s\S]{0,200}gap: 0;/.test(css));
+  check('every step names its own column, so nothing is auto-placed',
+    (css.match(/\.trp-dh-step:nth-child\([1-5]\) > \* \{ grid-column: [1-5]; \}/g) || []).length === 5);
+  check('every step is the same height, because the grid rows are shared',
+    /@media \(min-width: 900px\)[\s\S]{0,400}grid-template-rows: 32px auto 1fr/.test(css));
   check('the next-call strip is a column until 720px',
     /\.trp-dh-call \{[\s\S]*?flex-direction: column/.test(css) &&
     /@media \(min-width: 720px\)[\s\S]{0,200}\.trp-dh-call \{[\s\S]{0,80}flex-direction: row/.test(css));
@@ -1754,6 +1793,12 @@ console.log('\nSuper Connector — the layout holds up, including at 375px');
     /\.trp-dh-tab\[aria-selected="true"\] \{[^}]*background: var\(--trp-green\)/.test(css));
   check('and the inputs, tabs and upload area are the off-white',
     (css.match(/background: var\(--trp-offwhite\)/g) || []).length >= 4);
+  check('every field on the page is repainted, focus and autofill included',
+    /\.trp-dh input,\s*\.trp-dh select,\s*\.trp-dh textarea \{[^}]*background: var\(--trp-offwhite\)/.test(css) &&
+    /\.trp-dh input:focus,[\s\S]{0,120}background: var\(--trp-offwhite\)/.test(css) &&
+    /\.trp-dh input:-webkit-autofill[\s\S]{0,400}var\(--trp-offwhite\) inset/.test(css));
+  check('and the admin table keeps the shared field style it had',
+    /\.trp-sc-input \{[^}]*background: var\(--trp-cream\)/.test(css));
 
   // The type hierarchy: a page title, one line under it, then section
   // titles, and nothing competing with them.
@@ -1772,6 +1817,50 @@ console.log('\nSuper Connector — the layout holds up, including at 375px');
   check('every section is introduced by an h2',
     [...html.matchAll(/<section class="trp-dh-sec"[^>]*aria-labelledby="([^"]+)"/g)]
       .every((m) => new RegExp('<h2 id="' + m[1] + '"').test(html)));
+}
+
+console.log('\nSuper Connector — no Deal Hub field is painted cream');
+{
+  /* The real page LINKS portal-content.css, which jsdom does not fetch, so
+     the stylesheet is injected as a <style> and the cascade is read back off
+     each field. jsdom works out which rule wins but not what a custom
+     property holds, so what comes back is the literal `var(--trp-...)` --
+     which is exactly the question being asked: WHICH token paints the field.
+
+     This exists because .trp-sc-input is shared with the admin table and
+     paints it the portal's cream, so every field on the Deal Hub inherited a
+     cream box until it was repainted. */
+  const ext = () => null;
+  ext.scripts = ['club/portal-deal-hub.js', 'club/portal-sc-prompts.js'];
+  ext.css = ['club/portal-content.css'];
+  const page = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, ext);
+
+  const fields = [...page.doc.querySelectorAll('.trp-dh input, .trp-dh select, .trp-dh textarea')];
+  check('there are fields to look at', fields.length >= 6, fields.length);
+
+  const painted = fields.map((f) => [f.id || f.type, page.win.getComputedStyle(f).background]);
+  check('not one of them computes to cream',
+    painted.every(([, bg]) => !/--trp-cream|#FFFCEB/i.test(bg)), painted);
+  check('and every one computes to the off-white',
+    painted.every(([, bg]) => /var\(--trp-offwhite\)/.test(bg)), painted);
+
+  // The LinkedIn URL input is the one that was reported, so it is named.
+  check('the LinkedIn URL input included',
+    /var\(--trp-offwhite\)/.test(page.win.getComputedStyle(page.doc.getElementById('sc-linkedin')).background));
+
+  // And the admin table, which shares the class, is left exactly as it was.
+  const adminExt = () => null;
+  adminExt.scripts = ['club/portal-deal-hub-admin.js'];
+  adminExt.css = ['club/portal-content.css'];
+  const admin = await openPage('deal-hub-admin.html', {
+    ok: true,
+    member: { first_name: 'Ella', full_name: 'Ella', email: 'emc@timerich.ai',
+              role: 'team', super_connector: false, admin: true, accelerator: true },
+    weeks: [], sessions: [], super_connector_slack_url: null,
+  }, adminExt);
+  const adminField = admin.win.getComputedStyle(admin.doc.getElementById('sc-f-kind')).background;
+  check('while the admin table keeps the shared field it had',
+    /var\(--trp-cream\)/.test(adminField), adminField);
 }
 
 console.log('\nSuper Connector — the three prompts, now on the Deal Hub itself');

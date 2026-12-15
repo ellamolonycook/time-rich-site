@@ -1079,13 +1079,34 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 
 /* ---- the head: title, one line, nothing else -------------------------- */
 
+/* Title, one line, and the way to the prompts. Laid out by area rather than
+   by source order, so the markup reads title -> intro -> link (which is the
+   order a screen reader and a phone both want) while a laptop puts the link
+   up on the title's row, right-aligned. Three areas, no empty cell, so
+   there is no gap left under the intro. */
 .trp-dh-head {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    'title'
+    'intro'
+    'jump';
   gap: 8px;
 }
 
+@media (min-width: 640px) {
+  .trp-dh-head {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'title jump'
+      'intro intro';
+    align-items: baseline;
+    column-gap: 24px;
+  }
+}
+
 .trp-dh-title {
+  grid-area: title;
   margin: 0;
   font-family: var(--trp-display);
   font-weight: 700;
@@ -1096,6 +1117,7 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 }
 
 .trp-dh-intro {
+  grid-area: intro;
   margin: 0;
   max-width: 56ch;
   font-size: 16px;
@@ -1106,7 +1128,10 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 /* The one way out of the head: a quiet link to the prompts, which is the
    first thing most members want and five rows down on a phone. */
 .trp-dh-jump {
-  align-self: flex-start;
+  grid-area: jump;
+  justify-self: start;
+  /* A proper tap target on a phone, where it is a line of its own; quieter
+     on a laptop, where it rides on the title's row. */
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -1122,16 +1147,23 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 
 .trp-dh-jump:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
 
+@media (min-width: 640px) {
+  .trp-dh-jump { justify-self: end; min-height: 32px; }
+}
+
 /* ---- the stepper ------------------------------------------------------
    A sequence, read as one: numbered circles joined by a line, each with its
    title under the number and one short line under that. No boxes -- the
-   numbers and the line between them do the work, which is what lets it sit
-   quietly above the rest of the page.
+   numbers and the line between them do the work.
 
-   Left to right from 900px, top to bottom below it, and the joining line
-   turns with it. Every step is the same height at every width, because the
-   grid rows are equal and the title and sub-line are each given their own
-   row inside the step.
+   Top to bottom on a phone, left to right from 900px. Across, the step is
+   `display: contents` so the circle, the title and the sub-line become
+   items of the LIST's own grid: that is what makes row 2 one height for all
+   five titles, so the sub-lines sit on one line whatever the titles do.
+
+   Placement is explicit -- a row per class, a column per step -- because
+   auto-placement cannot be trusted once the steps contribute four or five
+   items each and one of them is sometimes hidden.
    --------------------------------------------------------------------- */
 
 .trp-dh-steps {
@@ -1146,9 +1178,9 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 @media (min-width: 900px) {
   .trp-dh-steps {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    /* One row each for the circle, the title and the sub-line, so step 4's
-       two-line title cannot push its sub-line below step 5's. */
-    grid-template-rows: auto auto 1fr;
+    /* Circle, title, sub-line. The last takes the slack, so every column is
+       the same height and every sub-line starts on the same line. */
+    grid-template-rows: 32px auto 1fr;
   }
 }
 
@@ -1166,9 +1198,7 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 .trp-dh-step:last-child { padding-bottom: 0; }
 
 @media (min-width: 900px) {
-  .trp-dh-step {
-    display: contents;
-  }
+  .trp-dh-step { display: contents; }
 }
 
 /* The circle. */
@@ -1187,18 +1217,14 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* The line is drawn behind the circles, so each one needs its own ground
-     to sit on. */
+  /* The vertical line is drawn from here, so the circle needs its own
+     ground to sit on. */
   position: relative;
   z-index: 1;
 }
 
 @media (min-width: 900px) {
-  .trp-dh-step-n {
-    grid-column: auto;
-    grid-row: 1;
-    margin-bottom: 16px;
-  }
+  .trp-dh-step-n { grid-row: 1; justify-self: start; }
 }
 
 /* A step with nowhere to go yet is quieter than the rest, and is not a
@@ -1229,13 +1255,74 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 }
 
 @media (min-width: 900px) {
-  .trp-dh-step-t { grid-column: auto; grid-row: 2; padding-right: 24px; }
-  .trp-dh-step-sub { grid-column: auto; grid-row: 3; margin-top: 8px; padding-right: 24px; }
+  .trp-dh-step-t { grid-row: 2; padding: 16px 24px 0 0; }
+  .trp-dh-step-sub { grid-row: 3; margin-top: 8px; padding-right: 24px; }
 }
 
-/* The whole step is the target, and only where it has somewhere to go. The
-   link covers the step rather than wrapping it, so `display: contents` can
-   hand the three parts straight to the grid. */
+/* ---- the joining line -------------------------------------------------
+   NARROW: drawn down from the circle to the next one, so it turns with the
+   layout and needs nothing in the markup.
+
+   ACROSS: its own element, one per step except the last. It sits in the
+   circle's own grid cell, which is the full width of the column, so
+   stretching it and pushing it past the circle makes it run the WHOLE way
+   from this circle's edge to the next circle's edge -- the columns touch,
+   there is no gap between them, so the cell's right edge IS where the next
+   circle begins.
+
+   It is its own element rather than a pseudo on the circle because a
+   pseudo-element can only be sized against the circle, which is 32px, and
+   rather than a pseudo on the step's link because step 1 has no link until
+   the agreement URL is set and the line still has to be there.
+   --------------------------------------------------------------------- */
+
+.trp-dh-step-line { display: none; }
+
+@media (min-width: 900px) {
+  .trp-dh-step-line {
+    display: block;
+    grid-row: 1;
+    align-self: center;
+    /* Starts at the circle's edge, ends at the column's, which is the next
+       circle's edge. */
+    margin-left: 32px;
+    height: 1px;
+    background: var(--trp-line);
+  }
+}
+
+.trp-dh-step:not(:last-child) .trp-dh-step-n::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: calc(100% + 24px);
+  transform: translateX(-50%);
+  background: var(--trp-line);
+}
+
+@media (min-width: 900px) {
+  /* The element above takes over; the vertical one would otherwise hang off
+     the bottom of every circle. */
+  .trp-dh-step:not(:last-child) .trp-dh-step-n::after { content: none; }
+}
+
+/* ---- which column each step is in -------------------------------------
+   `display: contents` hands four or five items per step straight to the
+   list's grid, and one of them is hidden some of the time, so the column
+   is named rather than left to auto-placement. Five steps, five rules.
+   --------------------------------------------------------------------- */
+
+@media (min-width: 900px) {
+  .trp-dh-step:nth-child(1) > * { grid-column: 1; }
+  .trp-dh-step:nth-child(2) > * { grid-column: 2; }
+  .trp-dh-step:nth-child(3) > * { grid-column: 3; }
+  .trp-dh-step:nth-child(4) > * { grid-column: 4; }
+  .trp-dh-step:nth-child(5) > * { grid-column: 5; }
+}
+
+/* The whole step is the target, and only where it has somewhere to go. */
 .trp-dh-step-hit {
   position: absolute;
   inset: 0 0 8px;
@@ -1251,40 +1338,13 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 }
 
 @media (min-width: 900px) {
-  /* display: contents takes the step out of the box tree, so the hit area
-     is positioned against the list and sized by the grid instead. */
-  .trp-dh-step-hit { position: static; display: block; }
-  .trp-dh-step-hit::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 16px;
-  }
-  .trp-dh-step-hit:hover::before { background: rgb(var(--c-rule) / .05); }
-  .trp-dh-step-hit:hover { background: none; }
-}
-
-/* The joining line. Vertical down the circles when stacked, horizontal
-   between them when across. Drawn from the circle so it always starts and
-   ends in the right place, and never on the last step. */
-.trp-dh-step:not(:last-child) .trp-dh-step-n::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 1px;
-  height: calc(100% + 24px);
-  transform: translateX(-50%);
-  background: var(--trp-line);
-}
-
-@media (min-width: 900px) {
-  .trp-dh-step:not(:last-child) .trp-dh-step-n::after {
-    left: 100%;
-    top: 50%;
-    width: calc(100% + 24px);
-    height: 1px;
-    transform: translateY(-50%);
+  /* A grid item of its own now, spanning the column's three rows and
+     sitting behind the words. */
+  .trp-dh-step-hit {
+    position: relative;
+    inset: auto;
+    grid-row: 1 / -1;
+    margin-right: 24px;
   }
 }
 
@@ -1363,6 +1423,57 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
 
 @media (min-width: 640px) {
   .trp-dh-card { padding: var(--dh-pad-wide); }
+}
+
+/* ---- every field on this page -----------------------------------------
+   .trp-sc-input is shared with the admin table and is painted the portal's
+   cream. The Deal Hub carries no cream anywhere, so every field on it --
+   the inputs, the selects and anything added later -- is repainted here.
+
+   Scoped to .trp-dh, so the admin table is untouched. The focus and the
+   autofill states are both covered: Chrome paints an autofilled field its
+   own hard yellow, and the only way to stop it is an inset shadow the size
+   of the box.
+   --------------------------------------------------------------------- */
+
+.trp-dh input,
+.trp-dh select,
+.trp-dh textarea {
+  background: var(--trp-offwhite);
+  border: 1px solid var(--trp-line);
+  color: var(--trp-deep);
+}
+
+.trp-dh input:hover,
+.trp-dh select:hover,
+.trp-dh textarea:hover { border-color: var(--trp-rule-2); }
+
+.trp-dh input:focus,
+.trp-dh select:focus,
+.trp-dh textarea:focus {
+  background: var(--trp-offwhite);
+  border-color: var(--trp-deep);
+  outline: none;
+}
+
+.trp-dh input:focus-visible,
+.trp-dh select:focus-visible,
+.trp-dh textarea:focus-visible {
+  outline: 2px solid var(--trp-deep);
+  outline-offset: 1px;
+}
+
+.trp-dh input:-webkit-autofill,
+.trp-dh input:-webkit-autofill:hover,
+.trp-dh input:-webkit-autofill:focus,
+.trp-dh textarea:-webkit-autofill,
+.trp-dh select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px var(--trp-offwhite) inset !important;
+  box-shadow: 0 0 0 40px var(--trp-offwhite) inset !important;
+  -webkit-text-fill-color: var(--trp-deep) !important;
+  caret-color: var(--trp-deep);
+  /* Chrome re-applies its own background after a moment otherwise. */
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 /* ---- the page's one button shape ---------------------------------------
