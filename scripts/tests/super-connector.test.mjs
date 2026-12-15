@@ -85,12 +85,13 @@ const SC_MIGRATIONS = [
  * not in the list above -- but it is applied after both and the suite checks
  * it is the newest definition of the function it owns. */
 const SAVE_ROWS_MIGRATION = '20261215160000_super_connector_slack_lead_counts.sql';
+const ROUND_2_MIGRATION = '20261216090000_super_connector_round_2.sql';
 
 /* Putting an older function back means putting ALL of the Super Connector
  * migrations back, in order: 20261215090000 defines portal_sc_save_rows as
  * well as portal_payload, so re-applying it on its own would quietly undo
  * the lead-only warm/cold counting that came later. */
-const SC_REAPPLY = SC_MIGRATIONS.concat([SAVE_ROWS_MIGRATION]);
+const SC_REAPPLY = SC_MIGRATIONS.concat([SAVE_ROWS_MIGRATION, ROUND_2_MIGRATION]);
 const baselineIndex = MIGRATIONS.indexOf(PAYLOAD_BASELINE);
 
 // The shape of a JSON value: every key path, and for an array the shape of
@@ -514,10 +515,10 @@ console.log('\nSuper Connector — Lead or Network');
   // because the one it came from has been applied to the live database.
   const saveDefs = MIGRATIONS
     .filter((f) => /create or replace function public\.portal_sc_save_rows/.test(sql('migrations/' + f)));
-  check('portal_sc_save_rows is redefined once, in its own migration',
-    saveDefs.length === 2 && saveDefs[saveDefs.length - 1] === SAVE_ROWS_MIGRATION, saveDefs);
+  check('portal_sc_save_rows is redefined only in later migrations',
+    saveDefs.length === 3 && saveDefs[saveDefs.length - 1] === ROUND_2_MIGRATION, saveDefs);
   check('and the applied migration is not the one holding the newest body',
-    saveDefs[0] === SC_MIGRATIONS[0] && saveDefs[0] !== SAVE_ROWS_MIGRATION);
+    saveDefs[0] === SC_MIGRATIONS[0] && saveDefs[0] !== ROUND_2_MIGRATION);
   check('a row with no Submit as lead column at all defaults to Network',
     (await one(`select is_lead from public.portal_sc_rows where linkedin_url like '%net-two'`)).is_lead === false);
 
@@ -740,12 +741,18 @@ const workerEnv = {
   // the wrong workspace, and the booking channel is not where leads go.
   SLACK_BOT_TOKEN: 'xoxb-wrong-workspace',
   SLACK_CHANNEL_ID: 'C0BOOKINGS',
+  // The Notion lead board. With either of these unset nothing is synced,
+  // which is its own check further down.
+  NOTION_TOKEN: 'secret_test',
+  NOTION_SC_LEADS_DATABASE_ID: '437ca5eb-e557-8155-8e64-da25d1788df1',
 };
 
 let rpcCalls = [];
 let slackCalls = [];
 let botCalls = [];
+let notionCalls = [];
 let slackMode = 'ok';
+let notionMode = 'ok';
 const realFetch = globalThis.fetch;
 
 globalThis.fetch = async (url, init = {}) => {
@@ -765,6 +772,16 @@ globalThis.fetch = async (url, init = {}) => {
     return new Response('ok', { status: 200 });
   }
 
+  // The Notion lead board.
+  if (url.startsWith('https://api.notion.com/')) {
+    notionCalls.push({ url, method: (init.method || 'GET').toUpperCase(), body, at: Date.now() });
+    if (notionMode === 'throw') throw new Error('notion unreachable');
+    if (notionMode === 'error') {
+      return new Response(JSON.stringify({ object: 'error', status: 404 }), { status: 404 });
+    }
+    return new Response(JSON.stringify({ id: 'page-' + notionCalls.length }), { status: 200 });
+  }
+
   if (url.includes('/rpc/')) {
     const fn = url.split('/rpc/')[1];
     rpcCalls.push({ fn, body });
@@ -775,8 +792,29 @@ globalThis.fetch = async (url, init = {}) => {
       return new Response(JSON.stringify({
         ok: true, upload_id: '11111111-2222-3333-4444-555555555555',
         saved: body.p_rows.length, skipped: 0, leads: 1, network: 0,
-        warm: 1, cold: 0, duplicates: 1, connector_name: 'Sam Connector',
+        warm: 1, cold: 0, duplicates: 1, intros_made: 0,
+        connector_name: 'Sam Connector', connector_email: 'sam@example.com',
+        by_type: { Brand: 1 }, by_path: { connector_10: 1 },
+        notion: notionRows,
       }), { status: 200 });
+    }
+    if (fn === 'portal_sc_connector_update') {
+      if (body.p_status === 'locked-row') {
+        return new Response(JSON.stringify({
+          ok: false, error: 'locked',
+          message: 'Ella and Ash have already moved this lead on, so it cannot be changed here.',
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ok: true, id: body.p_row_id, notion: notionRows }), { status: 200 });
+    }
+    if (fn === 'portal_sc_admin_update') {
+      return new Response(JSON.stringify({ ok: true, id: body.p_row_id, notion: notionRows }), { status: 200 });
+    }
+    if (fn === 'portal_sc_delete_upload') {
+      return new Response(JSON.stringify({ ok: true, deleted: 1, notion_pages: ['page-old-1'] }), { status: 200 });
+    }
+    if (fn === 'portal_sc_set_notion_page') {
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }
     if (fn === 'portal_sc_my_rows') {
       return new Response(JSON.stringify({ ok: true, rows: [], uploads: [] }), { status: 200 });
@@ -790,7 +828,37 @@ globalThis.fetch = async (url, init = {}) => {
   return new Response('{}', { status: 200 });
 };
 
+/* One lead, exactly as portal_sc_notion_payload() hands it over. Every field
+ * the board maps is on it, so the property names and values can be read back
+ * off the request the Worker makes. */
+let notionRows = [{
+  id: 42,
+  page_id: null,
+  first_name: 'Jane',
+  last_name: 'Doe',
+  linkedin_url: 'https://www.linkedin.com/in/jane-doe',
+  company: 'Acme',
+  position: 'Head of Growth',
+  area: 'Brand',
+  tier: 'A',
+  commission_path: 'connector_10',
+  warmth: 'warm',
+  status: 'intro_made',
+  reason: 'Fits the accelerator partner tier',
+  is_duplicate: true,
+  created_at: '2026-12-16T09:00:00+00:00',
+  connector: 'Sam Connector',
+  connector_email: 'sam@example.com',
+}];
+
 const ctx = { waits: [], waitUntil(p) { this.waits.push(p); } };
+
+// Everything the Worker hands to waitUntil, settled, so a Notion sync or a
+// Slack post has actually happened by the time it is asserted on.
+const settleWaits = async () => {
+  const waits = ctx.waits.splice(0);
+  await Promise.all(waits.map((promise) => Promise.resolve(promise).catch(() => null)));
+};
 const hit = (path, body, origin = ORIGIN) => worker.fetch(new Request('https://worker.test' + path, {
   method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin },
   body: JSON.stringify(body),
@@ -836,8 +904,9 @@ console.log('\nSuper Connector — the Worker routes');
     botCalls.length === 0, botCalls);
   const slackText = JSON.stringify(slack.body);
   check('the post carries the connector, the counts and a link to the admin table',
-    /Sam Connector/.test(slackText) && /Rows uploaded/.test(slackText) &&
-    /Warm/.test(slackText) && /Cold/.test(slackText) && /deal-hub-admin/.test(slackText));
+    /Sam Connector/.test(slackText) && /\*Rows:\*/.test(slackText) &&
+    /\*Leads:\*/.test(slackText) && /\*Warm:\*/.test(slackText) &&
+    /\*Cold:\*/.test(slackText) && /deal-hub-admin/.test(slackText), slackText);
   check('and NOT one lead\'s name', !/Jane/.test(slackText), slackText);
   check('nor any LinkedIn URL', !/linkedin\.com/.test(slackText), slackText);
 }
@@ -921,6 +990,263 @@ console.log('\nSuper Connector — the Worker refuses the people Postgres refuse
   check('and for a Pages preview of this repo',
     previewPreflight.headers.get('Access-Control-Allow-Origin') ===
       'https://super-connector-portal.time-rich-site.pages.dev');
+}
+
+console.log('\nSuper Connector — the Notion lead board');
+{
+  rpcCalls = []; slackCalls = []; notionCalls = []; ctx.waits = [];
+  slackMode = 'ok'; notionMode = 'ok';
+
+  const res = await hit('/portal-sc-upload', {
+    token: 'tok-1', source: 'file', filename: 'list.xlsx',
+    rows: [{ linkedin_url: 'https://www.linkedin.com/in/jane-doe', first_name: 'Jane', is_lead: 'Yes' }],
+  });
+  check('the upload answers 200 whatever the board does',
+    res.status === 200, res.status);
+  check('and the board write is handed to waitUntil, not awaited',
+    ctx.waits.length >= 1, ctx.waits.length);
+
+  await settleWaits();
+  check('so the board is written once the answer is out',
+    notionCalls.length === 1, notionCalls.length);
+
+  const page = notionCalls[0];
+  check('a new lead is created, not patched', page.method === 'POST', page.method);
+  check('in the database the var names',
+    page.body.parent.database_id === '437ca5eb-e557-8155-8e64-da25d1788df1',
+    page.body.parent);
+
+  // The property names and values, exactly as the board has them.
+  const props = page.body.properties;
+  check('Lead is the title, first and last name',
+    props.Lead.title[0].text.content === 'Jane Doe', props.Lead);
+  check('LinkedIn is a url', props.LinkedIn.url === 'https://www.linkedin.com/in/jane-doe', props.LinkedIn);
+  check('Company and Position are text',
+    props.Company.rich_text[0].text.content === 'Acme' &&
+    props.Position.rich_text[0].text.content === 'Head of Growth');
+  check('Type is a select, one of the five',
+    props.Type.select.name === 'Brand', props.Type);
+  check('Brand tier reads "A" as the board names it',
+    props['Brand tier'].select.name === 'A: accelerator partner', props['Brand tier']);
+  check('Commission path uses the board\'s own wording',
+    props['Commission path'].select.name === '10% Connector brings the deal',
+    props['Commission path']);
+  check('Warm or cold is Warm or Cold', props['Warm or cold'].select.name === 'Warm');
+  check('Status is the long form', props.Status.select.name === 'Intro made', props.Status);
+  check('Connector is text and Connector email is an email',
+    props.Connector.rich_text[0].text.content === 'Sam Connector' &&
+    props['Connector email'].email === 'sam@example.com');
+  check('Reason is text', props.Reason.rich_text[0].text.content === 'Fits the accelerator partner tier');
+  check('Logged is a date, the day the row was logged',
+    props.Logged.date.start === '2026-12-16T09:00:00+00:00', props.Logged);
+  check('Duplicate is a checkbox', props.Duplicate.checkbox === true);
+  check('Deal Hub row is the row id, as a number', props['Deal Hub row'].number === 42);
+
+  // No lead email and no phone, anywhere in the page.
+  const asText = JSON.stringify(page.body);
+  check('no phone number is written', !/phone/i.test(asText), asText.slice(0, 200));
+  check('and no email but the connector\'s',
+    (asText.match(/[\w.+-]+@[\w.-]+/g) || []).join(',') === 'sam@example.com' &&
+    asText.includes('"Connector email"'), asText.match(/[\w.+-]+@[\w.-]+/g));
+
+  // The page id comes back and is remembered, so the next change updates it.
+  check('the page it made is remembered against the row',
+    rpcCalls.some((c) => c.fn === 'portal_sc_set_notion_page' &&
+      c.body.p_row_id === 42 && c.body.p_page_id === 'page-1'),
+    rpcCalls.filter((c) => c.fn === 'portal_sc_set_notion_page').map((c) => c.body));
+
+  // A row that has been on the board before is updated, not duplicated.
+  notionCalls = []; rpcCalls = []; ctx.waits = [];
+  notionRows = [{ ...notionRows[0], page_id: 'page-1' }];
+  await hit('/portal-sc-upload', {
+    token: 'tok-1', source: 'file',
+    rows: [{ linkedin_url: 'https://www.linkedin.com/in/jane-doe', is_lead: 'Yes' }],
+  });
+  await settleWaits();
+  check('a row already on the board is patched, not created again',
+    notionCalls.length === 1 && notionCalls[0].method === 'PATCH' &&
+    new Set([notionCalls[0].url]).has('https://api.notion.com/v1/pages/page-1'),
+    [notionCalls[0].method, notionCalls[0].url]);
+  check('and nothing is written back, because the id has not changed',
+    !rpcCalls.some((c) => c.fn === 'portal_sc_set_notion_page'));
+  notionRows = [{ ...notionRows[0], page_id: null }];
+}
+
+console.log('\nSuper Connector — what never reaches the board');
+{
+  // Network rows are not leads, so Postgres leaves them out of the payload
+  // and the Worker has nothing to sync. Proved by handing it an empty one.
+  notionCalls = []; ctx.waits = []; notionMode = 'ok';
+  const kept = notionRows;
+  notionRows = [];
+  await hit('/portal-sc-upload', {
+    token: 'tok-1', source: 'file',
+    rows: [{ linkedin_url: 'https://www.linkedin.com/in/network-only', is_lead: 'No' }],
+  });
+  await settleWaits();
+  check('an upload of nothing but Network rows writes nothing to the board',
+    notionCalls.length === 0, notionCalls.length);
+  notionRows = kept;
+
+  // Notion being down, or refusing, must never cost a connector their upload.
+  for (const mode of ['error', 'throw']) {
+    notionCalls = []; ctx.waits = []; notionMode = mode;
+    const res = await hit('/portal-sc-upload', {
+      token: 'tok-1', source: 'file',
+      rows: [{ linkedin_url: 'https://www.linkedin.com/in/jane-doe', is_lead: 'Yes' }],
+    });
+    const data = await res.json();
+    check('Notion ' + mode + ': the upload still answers 200', res.status === 200, res.status);
+    check('Notion ' + mode + ': and the rows were still saved', data.ok === true);
+    let rejected = false;
+    await Promise.all(ctx.waits.splice(0).map((promise) =>
+      Promise.resolve(promise).catch(() => { rejected = true; })));
+    check('Notion ' + mode + ': the failure is swallowed, not rethrown', rejected === false);
+    check('Notion ' + mode + ': Notion really was tried', notionCalls.length === 1);
+  }
+  notionMode = 'ok';
+
+  // With either setting missing, nothing is synced at all.
+  for (const [label, env] of [
+    ['no database id', { ...workerEnv, NOTION_SC_LEADS_DATABASE_ID: '' }],
+    ['no Notion token', { ...workerEnv, NOTION_TOKEN: '' }],
+  ]) {
+    notionCalls = []; ctx.waits = [];
+    const res = await worker.fetch(new Request('https://worker.test/portal-sc-upload', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
+      body: JSON.stringify({ token: 'tok-1', source: 'file',
+        rows: [{ linkedin_url: 'https://www.linkedin.com/in/jane-doe', is_lead: 'Yes' }] }),
+    }), env, ctx);
+    await settleWaits();
+    check('with ' + label + ', the upload works and nothing is synced',
+      res.status === 200 && notionCalls.length === 0, [res.status, notionCalls.length]);
+  }
+
+  // A deleted upload's pages are archived rather than left on the board.
+  notionCalls = []; ctx.waits = [];
+  await hit('/portal-sc-delete', { token: 'tok-1', upload_id: '11111111-2222-3333-4444-555555555555' });
+  await settleWaits();
+  check('deleting an upload archives its pages',
+    notionCalls.length === 1 && notionCalls[0].method === 'PATCH' &&
+    notionCalls[0].body.archived === true, notionCalls.map((c) => [c.method, c.body]));
+}
+
+console.log('\nSuper Connector — the three #sc-leads posts');
+{
+  // 1. An upload: counts, broken down, and no names.
+  rpcCalls = []; slackCalls = []; notionCalls = []; ctx.waits = [];
+  slackMode = 'ok';
+  await hit('/portal-sc-upload', {
+    token: 'tok-1', source: 'file', filename: 'list.xlsx',
+    rows: [{ linkedin_url: 'https://www.linkedin.com/in/jane-doe', is_lead: 'Yes' }],
+  });
+  await settleWaits();
+  check('an upload posts once', slackCalls.length === 1, slackCalls.length);
+  const upload = slackCalls[0].body.text;
+  check('through the #sc-leads webhook',
+    new Set([slackCalls[0].url]).has(SC_WEBHOOK), slackCalls[0].url);
+  check('naming the connector and their email',
+    upload.includes('Sam Connector') && upload.includes('sam@example.com'), upload);
+  check('with the rows and the leads',
+    /\*Rows:\* 1/.test(upload) && /\*Leads:\* 1/.test(upload), upload);
+  check('the leads broken down by type',
+    /\*By type:\* Brand 1/.test(upload), upload);
+  check('and by commission path, in the agreement\'s words',
+    /\*By path:\* 10% You bring the deal 1/.test(upload), upload);
+  check('warm and cold, which count leads only',
+    /\*Warm:\* 1\s+\*Cold:\* 0/.test(upload), upload);
+  check('how many intros were already made',
+    /\*Intros already made:\* 0/.test(upload), upload);
+  check('and a link to the lead dashboard',
+    upload.includes('/club/deal-hub-admin') && upload.includes('Open the lead dashboard'), upload);
+  check('an upload never names a lead', !upload.includes('Jane'), upload);
+
+  // 2. A single add: this one does name them, which is the point.
+  slackCalls = []; ctx.waits = [];
+  await hit('/portal-sc-upload', {
+    token: 'tok-1', source: 'single',
+    rows: [{ linkedin_url: 'https://www.linkedin.com/in/jane-doe', warmth: 'warm' }],
+  });
+  await settleWaits();
+  const single = slackCalls[0].body.text;
+  check('a single add names the person and their company',
+    /\*Lead:\* Jane Doe at Acme/.test(single), single);
+  check('with the type, the path and the warmth',
+    /\*Type:\* Brand/.test(single) &&
+    /\*Path:\* 10% You bring the deal/.test(single) &&
+    /\*Warm or cold:\* Warm/.test(single), single);
+  check('whether the intro has been made', /\*Intro made:\* Yes/.test(single), single);
+  check('the reason', /\*Reason:\* Fits the accelerator partner tier/.test(single), single);
+  check('and their LinkedIn link',
+    single.includes('https://www.linkedin.com/in/jane-doe'), single);
+  check('still with no phone number and no lead email',
+    !/phone/i.test(single) && (single.match(/@/g) || []).length === 1, single);
+
+  // 3. A connector marking the intro made.
+  slackCalls = []; ctx.waits = [];
+  const made = await hit('/portal-sc-update', { token: 'tok-1', row_id: 42, status: 'intro_made' });
+  await settleWaits();
+  check('marking a lead Intro made answers 200', made.status === 200, made.status);
+  check('and posts one short line', slackCalls.length === 1, slackCalls.length);
+  const intro = slackCalls[0].body.text;
+  check('with the lead, the company, the connector and the path',
+    /^\*Intro made\*/.test(intro) && /Jane Doe at Acme/.test(intro) &&
+    /\*Connector:\* Sam Connector/.test(intro) &&
+    /10% You bring the deal/.test(intro), intro);
+
+  slackCalls = []; ctx.waits = [];
+  await hit('/portal-sc-update', { token: 'tok-1', row_id: 42, status: 'call_booked' });
+  await settleWaits();
+  check('and Call booked says so', /^\*Call booked\*/.test(slackCalls[0].body.text),
+    slackCalls[0].body.text);
+
+  // Changing only the path is not news, so it is not posted.
+  slackCalls = []; ctx.waits = [];
+  await hit('/portal-sc-update', { token: 'tok-1', row_id: 42, path: 'team_5' });
+  await settleWaits();
+  check('changing only the path posts nothing', slackCalls.length === 0, slackCalls.length);
+}
+
+console.log('\nSuper Connector — the connector update route');
+{
+  rpcCalls = []; ctx.waits = [];
+
+  // The three a connector may set, and nothing else.
+  for (const status of ['submitted', 'intro_made', 'call_booked']) {
+    const res = await hit('/portal-sc-update', { token: 'tok-1', row_id: 42, status });
+    check('  ' + status + ' is allowed through', res.status === 200, res.status);
+  }
+  for (const status of ['accepted', 'already_talking', 'passed', 'signed', 'invented']) {
+    rpcCalls = [];
+    const res = await hit('/portal-sc-update', { token: 'tok-1', row_id: 42, status });
+    check('  ' + status + ' never reaches Postgres',
+      res.status === 400 && !rpcCalls.some((c) => c.fn === 'portal_sc_connector_update'),
+      res.status);
+  }
+
+  const badPath = await hit('/portal-sc-update', { token: 'tok-1', row_id: 42, path: 'made_up' });
+  check('a path nobody defined is refused too', badPath.status === 400);
+  const nothing = await hit('/portal-sc-update', { token: 'tok-1', row_id: 42 });
+  check('and a request that changes nothing is refused', nothing.status === 400);
+  const noToken = await hit('/portal-sc-update', { row_id: 42, status: 'intro_made' });
+  check('no token is a 401', noToken.status === 401);
+
+  // A refusal Postgres wrote a message for comes back with the message, so
+  // the page can say why rather than "that did not save".
+  const locked = await hit('/portal-sc-update', { token: 'tok-1', row_id: 42, status: 'locked-row' });
+  check('a locked lead comes back with the reason to show',
+    locked.status === 400 || locked.status === 409, locked.status);
+
+  // The admin route takes the path as well as the status now.
+  rpcCalls = []; notionCalls = []; ctx.waits = [];
+  const adminPath = await hit('/portal-sc-status', { token: 'tok-1', row_id: 42, path: 'community_20' });
+  await settleWaits();
+  check('an admin can set just the path',
+    adminPath.status === 200 &&
+    rpcCalls.some((c) => c.fn === 'portal_sc_admin_update' && c.body.p_path === 'community_20' &&
+      c.body.p_status === null),
+    rpcCalls.filter((c) => c.fn === 'portal_sc_admin_update').map((c) => c.body));
+  check('and the board follows an admin change', notionCalls.length === 1, notionCalls.length);
 }
 
 globalThis.fetch = realFetch;

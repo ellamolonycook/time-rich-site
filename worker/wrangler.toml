@@ -234,6 +234,22 @@ NOTION_DRAW_DATABASE_ID = "46244286-6aca-436a-a8aa-51320500e1a0"
 # The Slack invite the page shows is portal_settings.super_connector_slack_url,
 # and the page hides the link while that is empty.
 
+# Super Connector Club lead board (the Deal Hub's Notion side). Every LEAD a
+# Super Connector shares is created or updated as a page here: the type, the
+# commission path from the signed agreement, warm or cold, the status, who
+# brought it and the day it was logged. Network rows are never synced, and
+# neither a lead's email nor a phone number is ever written, because neither
+# is stored.
+#
+# IMPORTANT: connect the SAME Notion integration (NOTION_TOKEN) to this
+# database (••• -> Connections) or every write will 404.
+#
+# With this id or NOTION_TOKEN unset the Deal Hub works exactly as before and
+# nothing is synced. The Worker paces itself under Notion's three requests a
+# second and runs the sync in waitUntil, so a slow or broken board can never
+# slow an upload down or fail it.
+NOTION_SC_LEADS_DATABASE_ID = "437ca5eb-e557-8155-8e64-da25d1788df1"
+
 # Club feedback and testimonials (POST /feedback) -> "Superhuman Feedback &
 # Testimonials" in Time Rich Club OS. The short form on /club/feedback: the
 # 1-10 rating, the two written answers, and the LinkedIn recommendation and

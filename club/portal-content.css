@@ -31,6 +31,7 @@
    --------------------------------------------------------------------- */
 
 [data-portal-deal-hub-link][hidden],
+[data-portal-lead-dash-link][hidden],
 [data-portal-accelerator-link][hidden] { display: none !important; }
 
 /* ---- the palette ------------------------------------------------------
@@ -2344,4 +2345,203 @@ input[type="file"].trp-sc-input { padding: 9px 11px; }
      own with an empty label beside it. */
   .trp-ad-table td[data-label=''] { justify-content: flex-end; }
   .trp-ad-table td[data-label='']::before { display: none; }
+}
+
+/* =====================================================================
+ * Deal Hub, round 2: the dashboard card, the connector's own numbers,
+ * the small controls in a lead row, and the FAQ.
+ *
+ * Same tokens, same 8px rhythm, same no-cream rule as the rest of .trp-dh.
+ * ===================================================================== */
+
+/* ---- the dashboard card, at the top, for admins only ------------------ */
+
+.trp-dh-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: var(--dh-pad);
+  border: 1px solid var(--trp-line);
+  border-radius: var(--dh-radius);
+  background: var(--trp-sagelt);
+}
+
+@media (min-width: 640px) {
+  .trp-dh-admin { padding: var(--dh-pad-wide); }
+}
+
+@media (min-width: 1000px) {
+  .trp-dh-admin {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+  }
+}
+
+.trp-dh-admin-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.trp-dh-admin-h {
+  margin: 0;
+  font-family: var(--trp-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-admin-l { margin: 0; font-size: 14px; line-height: 1.5; color: var(--trp-soft); }
+
+/* Two up on a phone, four across from 560px. */
+.trp-dh-admin-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 560px) {
+  .trp-dh-admin-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+}
+
+.trp-dh-admin-one { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.trp-dh-admin-n {
+  font-family: var(--trp-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-admin-lbl { font-size: 12px; line-height: 1.3; color: var(--trp-soft); }
+
+.trp-dh-admin-act { margin: 0; }
+
+@media (max-width: 999px) {
+  .trp-dh-admin-act .trp-btn { width: 100%; }
+}
+
+/* ---- the connector's own four numbers --------------------------------- */
+
+.trp-dh-mine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.trp-dh-mine:empty { display: none; }
+
+@media (min-width: 560px) {
+  .trp-dh-mine { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+}
+
+.trp-dh-mine-one {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--trp-line);
+  border-radius: 16px;
+  background: var(--trp-offwhite);
+  min-width: 0;
+}
+
+.trp-dh-mine-n {
+  font-family: var(--trp-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--trp-deep);
+}
+
+.trp-dh-mine-l { font-size: 12px; line-height: 1.3; color: var(--trp-soft); }
+
+/* ---- a select inside a lead row ----------------------------------------
+   Shorter than a form field, because it sits in a table cell, but still a
+   44px target on a phone where the row is a card. */
+
+.trp-dh-mini {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+  width: auto;
+  max-width: 100%;
+}
+
+@media (max-width: 759px) {
+  .trp-dh-mini { min-height: 44px; width: 100%; }
+}
+
+/* ---- the one checkbox on the form -------------------------------------- */
+
+.trp-dh-check {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.trp-dh-check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--trp-green);
+}
+
+.trp-dh-check label { font-size: 15px; color: var(--trp-deep); cursor: pointer; }
+
+/* ---- the FAQ ------------------------------------------------------------
+   One row per question, closed. The wording is the signed agreement's, so
+   the styling stays out of its way. */
+
+.trp-dh-faq-item {
+  border-bottom: 1px solid var(--trp-line);
+}
+
+.trp-dh-faq-item:first-of-type { border-top: 1px solid var(--trp-line); }
+
+.trp-dh-faq-item > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 0;
+  font-family: var(--trp-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--trp-deep);
+  cursor: pointer;
+  list-style: none;
+}
+
+.trp-dh-faq-item > summary::-webkit-details-marker { display: none; }
+
+.trp-dh-faq-item > summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid var(--trp-soft);
+  border-bottom: 1.5px solid var(--trp-soft);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 160ms ease;
+}
+
+.trp-dh-faq-item[open] > summary::after { transform: rotate(-135deg); }
+
+.trp-dh-faq-item > summary:focus-visible { outline: 2px solid var(--trp-deep); outline-offset: 2px; }
+
+.trp-dh-faq-a {
+  margin: 0;
+  padding: 0 0 16px;
+  max-width: 70ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--trp-soft);
 }
