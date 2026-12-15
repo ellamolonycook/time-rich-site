@@ -457,8 +457,13 @@ begin
                          then m.role
                        else excluded.role
                      end,
+         -- STRICTLY stronger, not "at least as strong". A buyer who buys
+         -- again comes in with the same rank and must get the NEW order id,
+         -- which is what the function did before this migration. Only a
+         -- genuinely stronger existing row keeps the one it has: a team row
+         -- when a purchase lands, or a buyer when add_super_connector runs.
          order_id  = case
-                       when (v_rank ->> m.role)::int <= (v_rank ->> excluded.role)::int
+                       when (v_rank ->> m.role)::int < (v_rank ->> excluded.role)::int
                          then m.order_id
                        else coalesce(excluded.order_id, m.order_id)
                      end
@@ -478,6 +483,18 @@ comment on function public.portal_upsert_member(text, text, text, text) is
 -- 8. portal_payload gains the Super Connector keys, and stops handing
 --    accelerator content to a connector who has not bought a seat.
 --
+--    REBUILT FROM 20261026150000_portal_progress_crossed.sql, which is the
+--    newest definition of this function before this migration. Everything
+--    in that body is carried over unchanged -- member.setup, the progress
+--    object with items, crossed and sessions, and the id on every session.
+--    An earlier version of this migration was rebuilt from the 10 Oct one
+--    by mistake and silently dropped all four, which would have taken the
+--    dashboard, every tick and every Join link away from every member.
+--
+--    IF YOU EXTEND THIS FUNCTION AGAIN: grep the migrations for
+--    'function public.portal_payload' and copy the newest body, not this
+--    comment's word for it.
+--
 --    THIS IS THE ENFORCEMENT. A connector-only member's payload carries
 --    no weeks and no sessions at all, so there is nothing to show even
 --    if every accelerator address were typed in by hand. The pages read
@@ -496,6 +513,7 @@ as $fn$
 declare
   v_weeks       jsonb;
   v_sessions    jsonb;
+  v_progress    jsonb;
   v_connector   boolean;
   v_admin       boolean;
   v_accelerator boolean;
@@ -548,6 +566,7 @@ begin
     select coalesce(
              jsonb_agg(
                jsonb_build_object(
+                 'id',            s.id,
                  'title',         s.title,
                  'starts_at',     s.starts_at,
                  'join_url',      s.join_url,
@@ -565,6 +584,19 @@ begin
     v_sessions := '[]'::jsonb;
   end if;
 
+  -- Progress is read for everybody, exactly as it was. A connector-only
+  -- member has nothing to tick, so this is an empty shape for them rather
+  -- than a missing key -- and a member who is both keeps every tick they
+  -- have made.
+  select jsonb_build_object(
+           'items', coalesce(jsonb_agg(p.item_id) filter (where p.item_id is not null), '[]'::jsonb),
+           'crossed', coalesce(jsonb_agg(p.item_id) filter (where p.item_id is not null and p.crossed), '[]'::jsonb),
+           'sessions', coalesce(jsonb_agg(p.session_id) filter (where p.session_id is not null), '[]'::jsonb)
+         )
+    into v_progress
+    from public.portal_member_progress p
+   where p.member_id = p_member.id;
+
   -- The Slack invite for #super-connector-club, kept in portal_settings so
   -- Ella can change it without a deploy. Sent only to the people who may
   -- see the Deal Hub, and the page hides the link while it is empty.
@@ -580,6 +612,7 @@ begin
     'member', jsonb_build_object(
       'first_name', nullif(split_part(btrim(coalesce(p_member.full_name, '')), ' ', 1), ''),
       'role',       p_member.role,
+      'setup',      p_member.setup,
       -- Prefill for the Deal Hub's "Your details". The address is what the
       -- member signed in with, so this tells them nothing they did not type.
       'full_name',  nullif(btrim(coalesce(p_member.full_name, '')), ''),
@@ -590,6 +623,7 @@ begin
     ),
     'weeks',    v_weeks,
     'sessions', v_sessions,
+    'progress', v_progress,
     'super_connector_slack_url', v_slack
   );
 end;
@@ -598,7 +632,9 @@ $fn$;
 comment on function public.portal_payload(public.portal_members) is
   'The portal payload for one member. Shared by portal_get, portal_login and '
   'portal_get_by_token. A member whose only role is super_connector gets no weeks '
-  'and no sessions: that is where the accelerator content is withheld.';
+  'and no sessions: that is where the accelerator content is withheld. Everything '
+  'else -- member.setup, progress.items/crossed/sessions, the session id -- is '
+  'exactly what 20261026150000_portal_progress_crossed.sql returned.';
 
 -- The Slack channel link, empty until Ella pastes one in. "do nothing" so a
 -- re-run never wipes a link that has been set.

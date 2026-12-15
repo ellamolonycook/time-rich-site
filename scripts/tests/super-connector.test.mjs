@@ -51,6 +51,43 @@ const one = async (text, params) => (await db.query(text, params)).rows[0];
 const all = async (text, params) => (await db.query(text, params)).rows;
 const payloadOf = async (email) => (await one(`select public.portal_login($1) as p`, [email])).p;
 
+/* A second database, with the migrations applied only up to and including the
+ * newest definition of portal_payload BEFORE this one. It is the reference
+ * for what the payload used to contain, so "this migration takes nothing
+ * away" is checked against the real previous function rather than against a
+ * list somebody typed out.
+ *
+ * This exists because an earlier draft of the migration rebuilt
+ * portal_payload from the 10 Oct version by mistake and silently dropped
+ * member.setup, the whole progress object and the id on every session. */
+const PAYLOAD_BASELINE = '20261026150000_portal_progress_crossed.sql';
+const baselineIndex = MIGRATIONS.indexOf(PAYLOAD_BASELINE);
+
+async function openBaselineDb() {
+  const older = new PGlite({ extensions: { pgcrypto } });
+  await older.exec(`do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
+end $$;`);
+  await older.exec(sql('portal_schema.sql'));
+  for (const file of MIGRATIONS.slice(0, baselineIndex + 1)) await older.exec(sql('migrations/' + file));
+  return older;
+}
+
+// The shape of a JSON value: every key path, and for an array the shape of
+// its first element. Values are ignored; this is about what is THERE.
+function shapeOf(value, prefix = '') {
+  if (Array.isArray(value)) {
+    return value.length ? shapeOf(value[0], prefix + '[]') : [prefix + '[]'];
+  }
+  if (value && typeof value === 'object') {
+    return Object.keys(value).sort().flatMap((k) => shapeOf(value[k], prefix ? prefix + '.' + k : k));
+  }
+  return [prefix];
+}
+
 /* =====================================================================
  * 1. One canonical LinkedIn URL, in all three places.
  * ===================================================================== */
@@ -160,6 +197,93 @@ console.log('\nSuper Connector — who gets in, and what they are given');
     (await all(`select 1 from public.portal_members where email = 'sam@example.com'`)).length === 1);
 }
 
+console.log('\nSuper Connector — portal_payload still returns everything it used to');
+{
+  // Both databases get the same member, with a tick, a cross and a session
+  // ticked off, so neither payload is empty where the other is full.
+  const older = await openBaselineDb();
+  const seed = async (target) => {
+    await target.query(`select public.portal_upsert_member('shape@example.com', 'Shape Tester', 'buyer', 'TC-SHAPE')`);
+    await target.exec(`update public.portal_members
+                          set setup = '{"calendar": true, "notion": false}'::jsonb
+                        where email = 'shape@example.com'`);
+    const item = (await target.query(`select i.id from public.portal_items i
+                                        join public.portal_weeks w on w.id = i.week_id
+                                       where i.published and w.release_at <= now()
+                                       order by i.id limit 2`)).rows;
+    const session = (await target.query(`select id from public.portal_sessions order by id limit 1`)).rows[0];
+    const member = (await target.query(`select id from public.portal_members where email = 'shape@example.com'`)).rows[0];
+    await target.query(`insert into public.portal_member_progress (member_id, item_id, crossed)
+                        values ($1, $2, false), ($1, $3, true)`, [member.id, item[0].id, item[1].id]);
+    await target.query(`insert into public.portal_member_progress (member_id, session_id)
+                        values ($1, $2)`, [member.id, session.id]);
+    return (await target.query(`select public.portal_login('shape@example.com') as p`)).rows[0].p;
+  };
+
+  const before = await seed(older);
+  const after = await seed(db);
+  await older.close();
+
+  check('the baseline really is the newest definition before this one',
+    baselineIndex >= 0 &&
+    !MIGRATIONS.slice(baselineIndex + 1, MIGRATIONS.indexOf('20261215090000_super_connector_club.sql'))
+      .some((f) => /function public\.portal_payload/.test(sql('migrations/' + f))),
+    PAYLOAD_BASELINE);
+  check('and the baseline payload is not empty, or this proves nothing',
+    before && before.ok === true && before.weeks.length > 0 && before.sessions.length > 0);
+
+  // The real assertion: every key path the 26 Oct version returned is still
+  // returned. Anything new is fine; anything missing is not.
+  const had = shapeOf(before);
+  const has = new Set(shapeOf(after));
+  const lost = had.filter((k) => !has.has(k));
+  check('no key the 26 Oct payload returned has been lost', lost.length === 0, lost);
+
+  // And the four that were actually dropped once, named one by one, so a
+  // failure says which.
+  check('member.setup is still there',
+    after.member && Object.prototype.hasOwnProperty.call(after.member, 'setup'),
+    after.member);
+  check('and carries the saved value', after.member.setup && after.member.setup.calendar === true,
+    after.member.setup);
+  check('progress.items is still there',
+    Array.isArray(after.progress && after.progress.items) && after.progress.items.length === 2,
+    after.progress);
+  check('progress.crossed is still there, with the crossed item in it',
+    Array.isArray(after.progress.crossed) && after.progress.crossed.length === 1,
+    after.progress.crossed);
+  check('progress.sessions is still there',
+    Array.isArray(after.progress.sessions) && after.progress.sessions.length === 1,
+    after.progress.sessions);
+  check('every session still carries its id',
+    after.sessions.length > 0 && after.sessions.every((s) => Number.isFinite(s.id)),
+    after.sessions[0]);
+  check('and every week still carries its items',
+    after.weeks.some((w) => w.unlocked && w.items.length > 0));
+
+  // The keys this migration adds, so the superset is the right way round.
+  check('and the new keys are there alongside',
+    ['super_connector', 'admin', 'accelerator', 'full_name', 'email']
+      .every((k) => Object.prototype.hasOwnProperty.call(after.member, k)) &&
+    Object.prototype.hasOwnProperty.call(after, 'super_connector_slack_url'),
+    Object.keys(after.member));
+
+  // A connector-only member loses the weeks and the sessions, and NOTHING
+  // else: progress is still the same shape, just empty.
+  await db.query(`select public.add_super_connector('shapesc@example.com', 'Shape Connector')`);
+  const connector = await payloadOf('shapesc@example.com');
+  check('a connector-only member still gets the progress object',
+    connector.progress && Array.isArray(connector.progress.items) &&
+    Array.isArray(connector.progress.crossed) && Array.isArray(connector.progress.sessions),
+    connector.progress);
+  check('and still gets member.setup', Object.prototype.hasOwnProperty.call(connector.member, 'setup'));
+  const stillMissing = shapeOf(before)
+    .filter((k) => !k.startsWith('weeks') && !k.startsWith('sessions'))
+    .filter((k) => !new Set(shapeOf(connector)).has(k));
+  check('so weeks and sessions are the only things withheld from them',
+    stillMissing.length === 0, stillMissing);
+}
+
 console.log('\nSuper Connector — a connector-only member gets no accelerator content');
 {
   const sam = await payloadOf('sam@example.com');
@@ -197,6 +321,51 @@ console.log('\nSuper Connector — a connector-only member gets no accelerator c
   check('a connector who later buys is upgraded to buyer',
     (await one(`select role from public.portal_members where email = 'sam@example.com'`)).role === 'buyer');
   await db.exec(`update public.portal_members set role = 'super_connector', order_id = null where email = 'sam@example.com'`);
+
+  /* ---- order_id ------------------------------------------------------
+   * The rank test for the ROLE is "at least as strong", so a same-rank
+   * upsert never changes it. The test for order_id has to be STRICTLY
+   * stronger, or a buyer who buys again keeps their first order id --
+   * which is what the function did before this migration, and what an
+   * earlier draft of it broke.
+   */
+  await db.query(`select public.portal_upsert_member('reorder@example.com', 'Re Order', 'buyer', 'TC-FIRST')`);
+  check('a new buyer gets their order id',
+    (await one(`select order_id from public.portal_members where email = 'reorder@example.com'`)).order_id === 'TC-FIRST');
+
+  await db.query(`select public.portal_upsert_member('reorder@example.com', 'Re Order', 'buyer', 'TC-SECOND')`);
+  const reordered = await one(`select role, order_id from public.portal_members where email = 'reorder@example.com'`);
+  check('a buyer who buys again gets the NEW order id',
+    reordered.order_id === 'TC-SECOND', reordered);
+  check('and is still a buyer', reordered.role === 'buyer', reordered.role);
+
+  // A second seat buying a second seat again, same rank, same rule.
+  await db.query(`select public.portal_upsert_member('seat2@example.com', 'Seat Two', 'second_seat', 'TC-S1')`);
+  await db.query(`select public.portal_upsert_member('seat2@example.com', 'Seat Two', 'second_seat', 'TC-S2')`);
+  check('a second seat that comes again gets the new order id too',
+    (await one(`select order_id from public.portal_members where email = 'seat2@example.com'`)).order_id === 'TC-S2');
+
+  // A buyer upsert on a second-seat row is an upgrade, so the new id wins.
+  await db.query(`select public.portal_upsert_member('seat2@example.com', 'Seat Two', 'buyer', 'TC-S3')`);
+  check('and an upgrade from second seat to buyer takes the new id',
+    (await one(`select role, order_id from public.portal_members where email = 'seat2@example.com'`)).order_id === 'TC-S3');
+
+  // The other side of it: a strictly stronger existing row keeps its id.
+  await db.exec(`insert into public.portal_members (full_name, email, role, order_id)
+                 values ('Staff Order', 'teamorder@example.com', 'team', 'TC-TEAM')`);
+  await db.query(`select public.portal_upsert_member('teamorder@example.com', 'Staff Order', 'buyer', 'TC-NOPE')`);
+  check('a team row keeps its order id when a purchase lands',
+    (await one(`select role, order_id from public.portal_members where email = 'teamorder@example.com'`)).order_id === 'TC-TEAM');
+
+  await db.query(`select public.portal_upsert_member('keep@example.com', 'Keep Order', 'buyer', 'TC-KEEP')`);
+  await db.query(`select public.add_super_connector('keep@example.com', 'Keep Order')`);
+  const kept = await one(`select role, order_id from public.portal_members where email = 'keep@example.com'`);
+  check('and a buyer keeps theirs when add_super_connector runs',
+    kept.role === 'buyer' && kept.order_id === 'TC-KEEP', kept);
+
+  await db.query(`select public.portal_upsert_member('keep@example.com', 'Keep Order', 'ambassador', null)`);
+  check('an ambassador upsert with no order id never blanks one',
+    (await one(`select order_id from public.portal_members where email = 'keep@example.com'`)).order_id === 'TC-KEEP');
 
   // An ambassador is still an ambassador.
   await db.query(`select public.add_ambassador('amb@example.com', 'Amba Sador')`);
