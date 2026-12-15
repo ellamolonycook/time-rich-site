@@ -21,6 +21,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import worker, { scNormalizeLinkedIn } from '../../worker/src/index.js';
+import { JSDOM, VirtualConsole } from 'jsdom';
 
 const repoRoot = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, repoRoot), 'utf8');
