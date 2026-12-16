@@ -35,6 +35,10 @@ window.TR_PORTAL_CONFIG = {
   scDeleteUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-delete",
   // The admin table. Postgres refuses anyone not on the admin list.
   scAdminUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-admin",
-  // Set one lead's status. Admins only, checked in Postgres.
-  scStatusUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-status"
+  // Set one lead's status and commission path. Admins only, checked in
+  // Postgres.
+  scStatusUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-status",
+  // A connector changing the path or the intro status on their OWN lead.
+  // Postgres refuses a row that is not theirs, and one an admin has moved on.
+  scUpdateUrl: "https://time-rich-forms.timerich.workers.dev/portal-sc-update"
 };

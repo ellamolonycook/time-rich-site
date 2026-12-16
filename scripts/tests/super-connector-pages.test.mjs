@@ -244,6 +244,7 @@ async function openPage(file, payload, extra) {
         scDeleteUrl: 'https://worker.test/portal-sc-delete',
         scAdminUrl: 'https://worker.test/portal-sc-admin',
         scStatusUrl: 'https://worker.test/portal-sc-status',
+        scUpdateUrl: 'https://worker.test/portal-sc-update',
       };
       window.localStorage.setItem('tr_portal_session', JSON.stringify({
         token: 'tok-TEST', expires_at: new Date(Date.now() + 30 * 864e5).toISOString(),
@@ -409,8 +410,9 @@ console.log('\nSuper Connector — the Deal Hub page');
     if (el.classList.contains('trp-dh-join')) return 'join';
     return el.id || el.getAttribute('aria-labelledby') || el.className;
   });
-  check('head, stepper, call, Prompts, Add leads, My leads',
-    sectionOrder.join(' > ') === 'head > dh-steps-h > call > prompts > join > add-leads > dh-leads-h',
+  check('head, dashboard card, stepper, call, Prompts, Add leads, My leads, FAQ',
+    sectionOrder.join(' > ') === 'head > dh-admin-h > dh-steps-h > call > prompts > join > ' +
+      'add-leads > dh-leads-h > faq',
     sectionOrder);
   check('and the join note stands where Add leads begins, not above the prompts',
     sectionOrder.indexOf('join') > sectionOrder.indexOf('prompts') &&
@@ -505,13 +507,14 @@ console.log('\nSuper Connector — the Deal Hub page');
     doc.querySelector('[data-sc-fields]').getAttribute('data-sc-mode') === 'linkedin' &&
     [...doc.querySelectorAll('[data-sc-field-identity]')].every((el) => el.hidden === true) &&
     editBtn.textContent === 'Edit');
-  check('and those three are the only required fields',
+  check('those three and the one-person URL are the only required fields',
     [...doc.querySelectorAll('[required]')].map((el) => el.id).sort().join(',') ===
-      'sc-email,sc-linkedin,sc-name');
+      'sc-email,sc-linkedin,sc-name,sc-one-url',
+    [...doc.querySelectorAll('[required]')].map((el) => el.id).sort());
 
-  check('there is an Add one person box with nothing but a URL and warm or cold',
+  check('there is an Add one person box, asking for the LinkedIn URL',
     !!doc.getElementById('sc-one-url') && !!doc.getElementById('sc-one-warmth') &&
-    !doc.getElementById('sc-one-url').required);
+    doc.getElementById('sc-one-url').required === true);
   check('My leads asked the Worker for this connector\'s own rows',
     page.fetches.some((f) => f.url.includes('/portal-sc-rows') && f.body.token === 'tok-TEST'));
 
@@ -678,7 +681,10 @@ console.log('\nSuper Connector — a member who is not on the allowlist gets the
   check('and the same section order a connector sees',
     [...doc.querySelectorAll('.trp-dh > *')]
       .map((el) => el.id || (el.classList.contains('trp-dh-call') ? 'call' : ''))
-      .filter(Boolean).join(' > ') === 'call > prompts > add-leads');
+      .filter(Boolean).join(' > ') === 'call > prompts > add-leads > faq',
+    [...doc.querySelectorAll('.trp-dh > *')]
+      .map((el) => el.id || (el.classList.contains('trp-dh-call') ? 'call' : ''))
+      .filter(Boolean));
 
   // What stands where Add leads and My leads would be.
   check('Add leads and My leads are both hidden',
@@ -724,6 +730,9 @@ console.log('\nSuper Connector — a member who is not on the allowlist gets the
   check('and is offered the Deal Hub beside them',
     [...onResources.doc.querySelectorAll('[data-portal-deal-hub-link]')]
       .every((a) => a.hidden === false));
+  check('but not the lead dashboard, which is for admins',
+    [...onResources.doc.querySelectorAll('[data-portal-lead-dash-link]')]
+      .every((a) => a.hidden === true));
 }
 
 console.log('\nSuper Connector — the floating pills follow the same rule as their pages');
@@ -926,19 +935,22 @@ console.log('\nSuper Connector — the admin dashboard');
 
   // ---- 3. the charts.
   const charts = [...doc.querySelectorAll('.trp-ad-chart')];
-  check('four charts, titled',
+  const chartNamed = (title) =>
+    charts.find((c) => c.querySelector('.trp-ad-chart-h').textContent === title);
+  check('five charts, titled',
     charts.map((c) => c.querySelector('.trp-ad-chart-h').textContent).join(' | ') ===
-      'Lead pipeline | Leads by area | Leads per week | Top Super Connectors',
+      'Lead pipeline | Leads by area | By commission path | Leads per week | ' +
+      'Top Super Connectors',
     charts.map((c) => c.querySelector('.trp-ad-chart-h').textContent));
-  check('three of them are inline SVG and nothing is fetched for them',
-    doc.querySelectorAll('.trp-ad-chart svg').length === 3 &&
+  check('all but the leaderboard are inline SVG, and nothing is fetched for them',
+    doc.querySelectorAll('.trp-ad-chart svg').length === 4 &&
     !page.fetches.some((f) => /chart|cdn|jsdelivr|unpkg/i.test(f.url)),
     doc.querySelectorAll('.trp-ad-chart svg').length);
   check('and no chart library is loaded on the page',
     !/chart\.js|d3|recharts|plotly/i.test(read('club/deal-hub-admin.html')));
 
   // a. the pipeline, with Passed kept out of the bars.
-  const pipeline = charts[0];
+  const pipeline = chartNamed('Lead pipeline');
   const pipeTexts = [...pipeline.querySelectorAll('text')].map((n) => n.textContent);
   check('the pipeline names the six stages a lead moves through',
     ['Submitted', 'Accepted', 'Already talking', 'Intro made', 'Call booked', 'Signed']
@@ -951,7 +963,8 @@ console.log('\nSuper Connector — the admin dashboard');
     pipeline.querySelector('.trp-ad-chart-empty').textContent);
 
   // b. the areas, with anything unrecognised counted as Other.
-  const areaTexts = [...charts[1].querySelectorAll('text')].map((n) => n.textContent);
+  const areaTexts = [...chartNamed('Leads by area').querySelectorAll('text')]
+    .map((n) => n.textContent);
   check('leads by area names the five areas',
     ['Brand', 'Founder community', 'Expert speaker', 'Founder', 'Other']
       .every((a) => areaTexts.includes(a)), areaTexts);
@@ -960,14 +973,15 @@ console.log('\nSuper Connector — the admin dashboard');
     win.TRDealHubAdmin.areaOf({ area: 'brand' }) === 'Brand');
 
   // c. eight weeks, every column labelled.
-  const weekTexts = [...charts[2].querySelectorAll('text')].map((n) => n.textContent);
+  const weekTexts = [...chartNamed('Leads per week').querySelectorAll('text')]
+    .map((n) => n.textContent);
   check('leads per week shows eight weeks',
     weekTexts.filter((x) => /^\d+ [A-Z][a-z]{2}$/.test(x)).length === 8, weekTexts);
   check('with a value written above each one',
     weekTexts.filter((x) => /^\d+$/.test(x)).length === 8, weekTexts);
 
   // d. the leaderboard.
-  const board = charts[3].querySelector('.trp-ad-board');
+  const board = chartNamed('Top Super Connectors').querySelector('.trp-ad-board');
   check('the leaderboard is a small table, top five',
     board !== null && board.querySelectorAll('tbody tr').length === 3 &&
     [...board.querySelectorAll('th')].map((h) => h.textContent).join(',') ===
@@ -986,16 +1000,16 @@ console.log('\nSuper Connector — the admin dashboard');
   // ---- 4. the filter bar and the table.
   const filterKeys = [...doc.querySelectorAll('[data-sc-filter]')]
     .map((el) => el.getAttribute('data-sc-filter'));
-  check('one compact bar: search, then the five filters',
+  check('one compact bar: search, then the six filters',
     doc.querySelector('[data-sc-search]') !== null &&
-    filterKeys.join(',') === 'kind,connector,warmth,status,duplicates', filterKeys);
+    filterKeys.join(',') === 'kind,connector,warmth,status,path,duplicates', filterKeys);
   check('with Export to CSV and Clear filters on the right',
     doc.querySelector('.trp-ad-filter-acts [data-sc-export]') !== null &&
     doc.querySelector('.trp-ad-filter-acts [data-sc-clear]') !== null);
 
   check('the columns, in order',
     [...doc.querySelectorAll('.trp-ad-table th')].map((h) => h.textContent).join(',') ===
-      'Date,Connector,Person,Company,Area,Warm/Cold,Lead,Status,',
+      'Logged,Connector,Person,Company,Area,Commission path,Warm/Cold,Lead,Status,',
     [...doc.querySelectorAll('.trp-ad-table th')].map((h) => h.textContent));
   check('the header is sticky',
     /\.trp-ad-table th \{[^}]*position: sticky/.test(read('club/portal-content.css')));
@@ -1182,9 +1196,12 @@ console.log('\nSuper Connector — the admin dashboard with nothing in it');
     [...doc.querySelectorAll('.trp-ad-stat')].length === 6 &&
     doc.querySelector('.trp-ad-stat .trp-ad-stat-n').textContent === '0');
   check('and every chart says there is nothing yet rather than drawing an empty one',
-    [...doc.querySelectorAll('.trp-ad-chart')].length === 4 &&
+    [...doc.querySelectorAll('.trp-ad-chart')].length === 5 &&
     doc.querySelectorAll('.trp-ad-chart svg').length === 0 &&
-    [...doc.querySelectorAll('.trp-ad-chart .trp-ad-chart-empty')].length === 4);
+    [...doc.querySelectorAll('.trp-ad-chart .trp-ad-chart-empty')].length === 5,
+    [doc.querySelectorAll('.trp-ad-chart').length,
+     doc.querySelectorAll('.trp-ad-chart svg').length,
+     doc.querySelectorAll('.trp-ad-chart .trp-ad-chart-empty').length]);
 }
 
 console.log('\nSuper Connector — no Deal Hub field is painted cream');
@@ -1234,6 +1251,419 @@ console.log('\nSuper Connector — no Deal Hub field is painted cream');
 
   page.close();
   admin.close();
+}
+
+/* =====================================================================
+ * Round 2: the dashboard card, the fuller form, the lead controls and
+ * the FAQ.
+ * ===================================================================== */
+
+const PATH_LABELS = {
+  team_5: '5% We do the outreach',
+  connector_10: '10% You bring the deal',
+  accelerator_20: '20% Founder into the accelerator',
+  community_20: '20% Founder community',
+  none: 'No path yet',
+};
+
+// What portal_sc_my_rows hands back, with the round-2 columns on it. The
+// last one is a network row: it is in the file, but it is not a lead.
+const MY_ROWS = {
+  ok: true,
+  uploads: [],
+  rows: [
+    { id: 1, upload_id: 'u1', linkedin_url: 'https://www.linkedin.com/in/own-lead',
+      first_name: 'Own', last_name: 'Lead', company: 'Acme', position: 'CEO', area: 'Brand',
+      warmth: 'warm', commission_path: 'connector_10', is_lead: true, is_duplicate: false,
+      status: 'submitted', created_at: '2026-12-16T09:00:00+00:00' },
+    { id: 2, upload_id: 'u1', linkedin_url: 'https://www.linkedin.com/in/locked-lead',
+      first_name: 'Locked', last_name: 'Lead', company: 'Globex', position: 'CTO', area: 'Founder',
+      warmth: 'cold', commission_path: 'accelerator_20', is_lead: true, is_duplicate: false,
+      status: 'accepted', created_at: '2026-12-15T09:00:00+00:00' },
+    { id: 3, upload_id: 'u1', linkedin_url: 'https://www.linkedin.com/in/made-lead',
+      first_name: 'Made', last_name: 'Lead', company: '', position: '', area: 'Other',
+      warmth: 'warm', commission_path: 'none', is_lead: true, is_duplicate: false,
+      status: 'intro_made', created_at: '2026-12-14T09:00:00+00:00' },
+    { id: 4, upload_id: 'u1', linkedin_url: 'https://www.linkedin.com/in/net-row',
+      first_name: 'Net', last_name: 'Row', company: '', position: '', area: 'Brand',
+      warmth: 'cold', commission_path: 'team_5', is_lead: false, is_duplicate: false,
+      status: 'submitted', created_at: '2026-12-13T09:00:00+00:00' },
+  ],
+};
+
+function dealHubExt() {
+  const ext = (url) => {
+    if (url.includes('/portal-sc-rows')) {
+      return new globalThis.Response(JSON.stringify(MY_ROWS), { status: 200 });
+    }
+    if (url.includes('/portal-sc-admin')) {
+      return new globalThis.Response(JSON.stringify({
+        ok: true,
+        connectors: [],
+        rows: MY_ROWS.rows.map((r) => ({ ...r, member_id: 'm-1', connector: 'Sam Connector' })),
+      }), { status: 200 });
+    }
+    if (url.includes('/portal-sc-update')) {
+      return new globalThis.Response(JSON.stringify({ ok: true, id: 1 }), { status: 200 });
+    }
+    return null;
+  };
+  ext.scripts = ['club/portal-deal-hub.js', 'club/portal-sc-prompts.js'];
+  return ext;
+}
+
+const ADMIN_PAYLOAD = {
+  ok: true,
+  member: {
+    first_name: 'Ella', full_name: 'Ella Molony Cook', email: 'emc@timerich.ai',
+    role: 'team', super_connector: true, admin: true, accelerator: true,
+  },
+  weeks: [], sessions: [], progress: { items: [], crossed: [], sessions: [] },
+  super_connector_slack_url: null, super_connector_agreement_url: null,
+};
+
+const settle = async () => {
+  for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+console.log('\nSuper Connector - the Add one person form');
+{
+  const page = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, dealHubExt());
+  const doc = page.doc;
+  const win = page.win;
+  const id = (name) => doc.getElementById(name);
+  const fire = (el, type) => el.dispatchEvent(new win.Event(type, { bubbles: true }));
+
+  // Every field the agreement needs, each with a real label.
+  const FIELDS = ['sc-one-url', 'sc-one-first', 'sc-one-last', 'sc-one-company',
+                  'sc-one-position', 'sc-one-area', 'sc-one-warmth', 'sc-one-path',
+                  'sc-one-reason', 'sc-one-made'];
+  const missing = FIELDS.filter((name) => id(name) === null);
+  check('every field is on the form', missing.length === 0, missing);
+  const unlabelled = FIELDS.filter((name) => doc.querySelector('label[for="' + name + '"]') === null);
+  check('and every one has a real label', unlabelled.length === 0, unlabelled);
+  check('only the LinkedIn URL is required',
+    id('sc-one-url').required === true &&
+    FIELDS.slice(1).every((name) => id(name).required === false));
+  check('the checkbox says what it means',
+    id('sc-one-made').type === 'checkbox' &&
+    doc.querySelector('label[for="sc-one-made"]').textContent === 'I’ve already made the intro',
+    doc.querySelector('label[for="sc-one-made"]').textContent);
+
+  check('Type offers the five the board knows',
+    [...id('sc-one-area').options].map((o) => o.value).join(',') ===
+      'Brand,Founder,Founder community,Expert speaker,Other',
+    [...id('sc-one-area').options].map((o) => o.value));
+
+  check('the path offers the five from the agreement, in its words',
+    [...id('sc-one-path').options].map((o) => o.textContent).join(' | ') ===
+      ['team_5', 'connector_10', 'accelerator_20', 'community_20', 'none']
+        .map((k) => PATH_LABELS[k]).join(' | '),
+    [...id('sc-one-path').options].map((o) => o.textContent));
+
+  const expect = (area, warmth, want, why) => {
+    id('sc-one-area').value = area;
+    fire(id('sc-one-area'), 'change');
+    id('sc-one-warmth').value = warmth;
+    fire(id('sc-one-warmth'), 'change');
+    check('  ' + why, id('sc-one-path').value === want, id('sc-one-path').value);
+  };
+  check('it is pre-filled before anything is touched',
+    id('sc-one-path').value === 'connector_10', id('sc-one-path').value);
+  expect('Brand', 'warm', 'connector_10', 'a warm brand is the connector\'s own deal');
+  expect('Brand', 'cold', 'team_5', 'a cold brand is ours to chase');
+  expect('Founder', 'cold', 'accelerator_20', 'a founder goes into the accelerator');
+  expect('Founder community', 'cold', 'community_20', 'a founder community is its own path');
+  expect('Expert speaker', 'warm', 'none', 'an expert speaker has no path yet');
+  expect('Other', 'cold', 'none', 'and nor does Other');
+
+  id('sc-one-path').value = 'team_5';
+  check('the connector can still pick another', id('sc-one-path').value === 'team_5');
+
+  // The browser fills the field in from the same rule the migration uses, so
+  // what a connector is shown is what Postgres will store.
+  check('the browser rule is the database\'s rule',
+    win.TRDealHub.defaultPath('Brand', 'warm', '') === 'connector_10' &&
+    win.TRDealHub.defaultPath('Brand', 'cold', 'I’ll make the intro') === 'connector_10' &&
+    win.TRDealHub.defaultPath('Brand', 'cold', '') === 'team_5' &&
+    win.TRDealHub.defaultPath('Founder', 'cold', '') === 'accelerator_20' &&
+    win.TRDealHub.defaultPath('Founder community', 'cold', '') === 'community_20' &&
+    win.TRDealHub.defaultPath('Expert speaker', 'warm', '') === 'none');
+}
+
+console.log('\nSuper Connector - My leads, with the path and the intro status');
+{
+  const page = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, dealHubExt());
+  const doc = page.doc;
+  const win = page.win;
+
+  const nums = [...doc.querySelectorAll('.trp-dh-mine-one')]
+    .map((el) => [el.querySelector('.trp-dh-mine-l').textContent,
+                  el.querySelector('.trp-dh-mine-n').textContent]);
+  check('four numbers at the top of My leads',
+    nums.map((pair) => pair[0]).join(', ') === 'Leads, Warm, Intros made, Calls booked',
+    nums.map((pair) => pair[0]));
+  check('counting the leads, not the whole connections file',
+    nums[0][1] === '3' && nums[1][1] === '2' && nums[2][1] === '1' && nums[3][1] === '0', nums);
+
+  const headers = [...doc.querySelectorAll('.trp-sc-table th')].map((h) => h.textContent);
+  check('the lead table shows the type, the path, the intro and the day it was logged',
+    headers.includes('Type') && headers.includes('Commission path') &&
+    headers.includes('Intro') && headers.includes('Logged'), headers);
+
+  const rows = [...doc.querySelectorAll('.trp-sc-table tbody tr')];
+  check('one row per lead, network rows left out', rows.length === 3, rows.length);
+
+  // A lead that is still the connector's to move: both controls.
+  const own = rows[0];
+  const ownSelects = [...own.querySelectorAll('select')];
+  check('their own lead has a path picker and an intro picker',
+    ownSelects.length === 2, ownSelects.length);
+  check('the intro picker offers only Not yet, Intro made and Call booked',
+    [...ownSelects[1].options].map((o) => o.textContent).join(',') ===
+      'Not yet,Intro made,Call booked',
+    [...ownSelects[1].options].map((o) => o.textContent));
+  check('and starts where the row is', ownSelects[1].value === 'submitted', ownSelects[1].value);
+  check('the path picker starts on the row\'s path',
+    ownSelects[0].value === 'connector_10', ownSelects[0].value);
+
+  // A lead an admin has moved on: read only, with the status spelled out.
+  const locked = rows[1];
+  check('a lead an admin has accepted is read only',
+    locked.querySelectorAll('select').length === 0,
+    locked.querySelectorAll('select').length);
+  check('and shows that status as a badge',
+    [...locked.querySelectorAll('.trp-sc-pill')].some((pill) => pill.textContent === 'Accepted'),
+    [...locked.querySelectorAll('.trp-sc-pill')].map((pill) => pill.textContent));
+  check('with the path as plain text rather than a picker',
+    locked.textContent.includes(PATH_LABELS.accelerator_20), locked.textContent);
+
+  ownSelects[1].value = 'intro_made';
+  ownSelects[1].dispatchEvent(new win.Event('change', { bubbles: true }));
+  await settle();
+  const call = page.fetches.find((f) => f.url.includes('/portal-sc-update'));
+  check('marking the intro made calls the connector route with the row id',
+    !!call && call.body.row_id === 1 && call.body.status === 'intro_made',
+    call && call.body);
+  check('and never the admin route',
+    !page.fetches.some((f) => f.url.includes('/portal-sc-status')),
+    page.fetches.map((f) => f.url));
+
+  ownSelects[0].value = 'team_5';
+  ownSelects[0].dispatchEvent(new win.Event('change', { bubbles: true }));
+  await settle();
+  const pathCall = page.fetches.filter((f) => f.url.includes('/portal-sc-update')).pop();
+  check('and so does changing the path',
+    pathCall.body.path === 'team_5' && pathCall.body.status === undefined, pathCall.body);
+
+  check('the four admin statuses are the ones a connector cannot set',
+    Object.keys(win.TRDealHub.adminStatuses).sort().join(',') ===
+      'accepted,already_talking,passed,signed',
+    Object.keys(win.TRDealHub.adminStatuses));
+}
+
+console.log('\nSuper Connector - the dashboard card, for admins only');
+{
+  const connector = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, dealHubExt());
+  check('a connector never sees the dashboard card',
+    connector.doc.querySelector('[data-sc-admin-card]').hidden === true);
+  check('nor the lead dashboard in the menu',
+    [...connector.doc.querySelectorAll('[data-portal-lead-dash-link]')]
+      .every((a) => a.hidden === true));
+  check('and the small admin link it replaced is gone',
+    connector.doc.querySelector('[data-sc-admin-link]') === null);
+  check('nothing is asked of the admin route on their behalf',
+    !connector.fetches.some((f) => f.url.includes('/portal-sc-admin')),
+    connector.fetches.map((f) => f.url));
+
+  const admin = await openPage('deal-hub.html', ADMIN_PAYLOAD, dealHubExt());
+  const card = admin.doc.querySelector('[data-sc-admin-card]');
+  check('an admin gets the card', card.hidden === false);
+  const kids = [...admin.doc.querySelectorAll('[data-portal-deal-hub] > *')];
+  check('above the steps, where they will see it',
+    kids.indexOf(card) < kids.findIndex((el) => el.querySelector('#dh-steps-h') !== null),
+    [kids.indexOf(card), kids.findIndex((el) => el.querySelector('#dh-steps-h') !== null)]);
+  check('with a clear way through to it',
+    card.querySelector('a[href="deal-hub-admin"]').textContent === 'Open the lead dashboard');
+
+  const counts = [...card.querySelectorAll('.trp-dh-admin-one')]
+    .map((el) => [el.querySelector('.trp-dh-admin-lbl').textContent,
+                  el.querySelector('.trp-dh-admin-n').textContent]);
+  check('and four live counts',
+    counts.map((pair) => pair[0]).join(', ') === 'Leads, Warm, Intros made, New this week',
+    counts.map((pair) => pair[0]));
+  check('counted from the rows the dashboard route returns',
+    counts[0][1] === '3' && counts[1][1] === '2' && counts[2][1] === '1', counts);
+  check('the lead dashboard is in their menu too',
+    [...admin.doc.querySelectorAll('[data-portal-lead-dash-link]')]
+      .every((a) => a.hidden === false && a.getAttribute('href') === 'deal-hub-admin'));
+}
+
+console.log('\nSuper Connector - the FAQ');
+{
+  const page = await openPage('deal-hub.html', CONNECTOR_PAYLOAD, dealHubExt());
+  const doc = page.doc;
+
+  const items = [...doc.querySelectorAll('#faq .trp-dh-faq-item')];
+  check('fourteen questions', items.length === 14, items.length);
+  check('all closed to begin with', items.every((el) => el.open === false));
+  check('under a section called FAQ', doc.querySelector('#faq h2').textContent === 'FAQ');
+
+  const QUESTIONS = [
+    'How much do I earn?',
+    'Which path is my lead on?',
+    'When do I get paid?',
+    'Can you show me an example?',
+    'What if two of us know the same person?',
+    'How long does an intro count?',
+    'Do renewals pay commission?',
+    'Can I talk about prices or terms?',
+    'Who can I introduce?',
+    'Can I message people now?',
+    'What do I keep private?',
+    'Do I need to say I earn commission?',
+    'What about tax?',
+    'Who do I ask?',
+  ];
+  check('every question, in the agreement\'s order',
+    items.map((el) => el.querySelector('summary').textContent).join('|') === QUESTIONS.join('|'),
+    items.map((el) => el.querySelector('summary').textContent));
+
+  // The answers carrying a number are the ones worth pinning word for word:
+  // they are what somebody gets paid on.
+  const answerFor = (question) => {
+    const item = items.find((el) => el.querySelector('summary').textContent === question);
+    return item ? item.querySelector('.trp-dh-faq-a').textContent : '';
+  };
+  check('the rates are the agreement\'s',
+    answerFor('How much do I earn?') ===
+      '5%, 10% or 20% of what the brand, founder or partner pays Time Rich on its first contract. ' +
+      'Your rate depends on the path you take for each lead.',
+    answerFor('How much do I earn?'));
+  check('the worked example adds up, as written',
+    answerFor('Can you show me an example?') ===
+      'A $40,000 partnership at 10%, paid in three milestones: $10,000 on signing pays you $1,000, ' +
+      '$20,000 on event delivery pays you $2,000, and $10,000 on the final report pays you $1,000. ' +
+      'Total: $4,000.',
+    answerFor('Can you show me an example?'));
+  check('the credit rule says the first logged wins',
+    answerFor('What if two of us know the same person?') ===
+      'The first one logged gets the credit, so add every intro here the same day. ' +
+      'There’s no credit for someone who was already talking to us.',
+    answerFor('What if two of us know the same person?'));
+  check('six months, and nothing else',
+    answerFor('How long does an intro count?') ===
+      'If the deal signs within 6 months of the day you logged it.',
+    answerFor('How long does an intro count?'));
+  check('and questions go to Ash', answerFor('Who do I ask?') === 'Questions go to Ash.',
+    answerFor('Who do I ask?'));
+  check('every answer has words in it',
+    items.every((el) => el.querySelector('.trp-dh-faq-a').textContent.trim().length > 10));
+
+  // A member who has not signed yet gets it too: they are the one deciding
+  // whether to.
+  const buyer = await openPage('deal-hub.html', BUYER_PAYLOAD, dealHubExt());
+  check('a member who has not signed yet sees it as well',
+    buyer.doc.querySelectorAll('#faq .trp-dh-faq-item').length === 14);
+  check('and it is not inside the connector-only sections',
+    buyer.doc.querySelector('#faq').closest('[data-sc-connector-only]') === null);
+}
+
+console.log('\nSuper Connector - the dashboard, with the commission path');
+{
+  const PATHS = ['team_5', 'connector_10', 'accelerator_20', 'community_20', 'none'];
+  const ROWS = [];
+  for (let i = 1; i <= 20; i++) {
+    ROWS.push({
+      id: i, upload_id: '1111111' + (i % 9) + '-2222-3333-4444-555555555555',
+      member_id: 'm-' + (i % 2), connector: ['Sam', 'Rae'][i % 2],
+      linkedin_url: 'https://www.linkedin.com/in/p' + i,
+      first_name: 'P' + i, last_name: 'X', company: 'Co' + i, position: 'CEO',
+      connected_on: '', area: 'Brand', tier: '', warmth: i % 3 ? 'cold' : 'warm',
+      who_reaches: '', reason: '', is_lead: true, is_duplicate: false,
+      status: 'submitted', commission_path: PATHS[i % 5],
+      created_at: '2026-12-16T09:00:00+00:00',
+    });
+  }
+  const onPath = (key) => ROWS.filter((r) => r.commission_path === key).length;
+
+  const ext = (url) => {
+    if (url.includes('/portal-sc-admin')) {
+      return new globalThis.Response(
+        JSON.stringify({ ok: true, rows: ROWS, connectors: [] }), { status: 200 });
+    }
+    if (url.includes('/portal-sc-status')) {
+      return new globalThis.Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    return null;
+  };
+  ext.scripts = ['club/portal-deal-hub-admin.js'];
+
+  const page = await openPage('deal-hub-admin.html', ADMIN_PAYLOAD, ext);
+  const doc = page.doc;
+  const win = page.win;
+  const fire = (el, type) => el.dispatchEvent(new win.Event(type, { bubbles: true }));
+
+  const filters = [...doc.querySelectorAll('[data-sc-filter]')]
+    .map((el) => el.getAttribute('data-sc-filter'));
+  check('there is a commission path filter', filters.includes('path'), filters);
+  const pathFilter = doc.querySelector('[data-sc-filter="path"]');
+  check('offering the five, in the agreement\'s words',
+    [...pathFilter.options].slice(1).map((o) => o.textContent).join(' | ') ===
+      PATHS.map((k) => PATH_LABELS[k]).join(' | '),
+    [...pathFilter.options].map((o) => o.textContent));
+
+  pathFilter.value = 'community_20';
+  fire(pathFilter, 'change');
+  await settle();
+  check('and it narrows the table to that path',
+    doc.querySelector('.trp-ad-pager-at').textContent ===
+      '1–' + onPath('community_20') + ' of ' + onPath('community_20'),
+    doc.querySelector('.trp-ad-pager-at').textContent);
+  pathFilter.value = '';
+  fire(pathFilter, 'change');
+  await settle();
+
+  const charts = [...doc.querySelectorAll('.trp-ad-chart-h')].map((h) => h.textContent);
+  check('there is a By commission path chart, beside By area',
+    charts.indexOf('By commission path') === charts.indexOf('Leads by area') + 1, charts);
+  const pathChart = [...doc.querySelectorAll('.trp-ad-chart')]
+    .find((c) => c.querySelector('.trp-ad-chart-h').textContent === 'By commission path');
+  const chartText = [...pathChart.querySelectorAll('text')].map((n) => n.textContent);
+  check('naming all five paths on the chart',
+    PATHS.every((key) => chartText.includes(PATH_LABELS[key])), chartText);
+  check('with a value written against each',
+    PATHS.every((key) => chartText.includes(String(onPath(key)))), chartText);
+
+  const headers = [...doc.querySelectorAll('.trp-ad-table th')].map((h) => h.textContent);
+  check('the table shows the path and the day it was logged',
+    headers.includes('Commission path') && headers.includes('Logged'), headers);
+  check('and no longer calls that column Date', !headers.includes('Date'), headers);
+  const firstCells = [...doc.querySelectorAll('.trp-ad-table tbody tr')[0].children]
+    .map((td) => td.textContent);
+  check('the path is spelled out in the row, not left as a key',
+    firstCells.includes(PATH_LABELS[ROWS[0].commission_path]), firstCells);
+  check('the export carries the path and the logged date',
+    win.TRDealHubAdmin.exportColumns.some((pair) => pair[1] === 'Commission path') &&
+    win.TRDealHubAdmin.exportColumns.some((pair) => pair[1] === 'Logged'),
+    win.TRDealHubAdmin.exportColumns.map((pair) => pair[1]));
+
+  fire(doc.querySelector('.trp-ad-dots'), 'click');
+  await settle();
+  const pick = doc.querySelector('.trp-ad-pop select');
+  check('the row menu holds a commission path picker', pick !== null);
+  check('starting on the row\'s own path', pick.value === ROWS[0].commission_path, pick.value);
+  pick.value = 'community_20';
+  fire(pick, 'change');
+  await settle();
+  const call = page.fetches.find((f) => f.url.includes('/portal-sc-status'));
+  check('changing it goes to the admin route, with the path and no status',
+    !!call && call.body.path === 'community_20' && call.body.status === undefined,
+    call && call.body);
+  check('and Delete is still behind a confirm step',
+    [...doc.querySelectorAll('.trp-ad-pop-act')]
+      .some((b) => b.textContent === 'Delete this upload'),
+    [...doc.querySelectorAll('.trp-ad-pop-act')].map((b) => b.textContent));
 }
 
 console.log('\nSuper Connector — the three prompts, now on the Deal Hub itself');
