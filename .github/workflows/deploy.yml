@@ -29,6 +29,9 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Leave out sites hosted on Cloudflare
+        run: rm -rf superhumanfounders-site
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:

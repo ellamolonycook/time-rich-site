@@ -1,0 +1,60 @@
+# superhumanfounders.com — the Worker that serves it.
+#
+# DO NOT DEPLOY until the superhumanfounders.com zone is active on Cloudflare.
+# Both routes below are custom domains in that zone, and `wrangler deploy`
+# fails on a zone that is not active yet. Add the domain to the account, let
+# the nameservers finish propagating and wait for the zone to read "Active",
+# then deploy.
+#
+# Shaped after superhumans-apply/wrangler.toml, which serves
+# superhumanaccelerator.com, because this is the same kind of site:
+#
+# IT HAS NO WORKER CODE. There is no `main` to point at — every route is a
+# static file under public/, so the asset settings below are the whole
+# behaviour of the site.
+#
+# Deploy (only once the zone is active, and only when you mean to replace the
+# live site):
+#   cd superhumanfounders-site
+#   npx wrangler deploy
+#
+# Variables, secrets and bindings: none. The form on /fellowship/ posts to the
+# forms Worker (time-rich-forms, POST /sf-fellowship), which holds every
+# secret; nothing here needs one.
+
+name = "superhumanfounders-site"
+compatibility_date = "2026-12-03"
+compatibility_flags = []
+
+# A deploy normally replaces the Worker's whole plain-text variable list with
+# whatever [vars] says, which silently deletes anything added by hand in the
+# Cloudflare dashboard. There is nothing to lose today, but keep_vars stays on
+# so a deploy from this folder can never wipe one that is added later.
+keep_vars = true
+
+# The site itself. Paths under public/ are the live URL paths exactly:
+#   public/index.html                       -> /            (redirects to /fellowship/)
+#   public/fellowship/index.html            -> /fellowship/
+#   public/fellowship/thanks/index.html     -> /fellowship/thanks/
+#   public/sf-logo.png                      -> /sf-logo.png
+#   public/fonts.css                        -> /fonts.css
+#   public/js/pixel.js, public/js/affiliate.js
+#
+# wrangler.toml sits outside public/ on purpose, so a deploy cannot upload it
+# as an asset.
+#
+# Both handling settings match superhumans-apply: auto-trailing-slash is what
+# makes /fellowship redirect (307) to /fellowship/, and not_found_handling =
+# "none" is why an unknown path gets a plain 404 rather than a custom page.
+[assets]
+directory = "./public"
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
+
+[[routes]]
+pattern = "superhumanfounders.com"
+custom_domain = true
+
+[[routes]]
+pattern = "www.superhumanfounders.com"
+custom_domain = true
