@@ -1178,7 +1178,7 @@ console.log('\nSuper Connector — the three #sc-leads posts');
   check('whether the intro has been made', /\*Intro made:\* Yes/.test(single), single);
   check('the reason', /\*Reason:\* Fits the accelerator partner tier/.test(single), single);
   check('and their LinkedIn link',
-    single.includes('https://www.linkedin.com/in/jane-doe'), single);
+    new Set(single.split(/[\s<>|]+/)).has('https://www.linkedin.com/in/jane-doe'), single);
   check('still with no phone number and no lead email',
     !/phone/i.test(single) && (single.match(/@/g) || []).length === 1, single);
 
