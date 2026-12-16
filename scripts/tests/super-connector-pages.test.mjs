@@ -1505,23 +1505,16 @@ console.log('\nSuper Connector - the FAQ');
   const doc = page.doc;
 
   const items = [...doc.querySelectorAll('#faq .trp-dh-faq-item')];
-  check('fourteen questions', items.length === 14, items.length);
+  check('seven questions', items.length === 7, items.length);
   check('all closed to begin with', items.every((el) => el.open === false));
   check('under a section called FAQ', doc.querySelector('#faq h2').textContent === 'FAQ');
 
   const QUESTIONS = [
     'How much do I earn?',
-    'Which path is my lead on?',
     'When do I get paid?',
-    'Can you show me an example?',
-    'What if two of us know the same person?',
-    'How long does an intro count?',
-    'Do renewals pay commission?',
-    'Can I talk about prices or terms?',
-    'Who can I introduce?',
-    'Can I message people now?',
+    'When does an intro count?',
+    'Who can I introduce, and when?',
     'What do I keep private?',
-    'Do I need to say I earn commission?',
     'What about tax?',
     'Who do I ask?',
   ];
@@ -1529,42 +1522,63 @@ console.log('\nSuper Connector - the FAQ');
     items.map((el) => el.querySelector('summary').textContent).join('|') === QUESTIONS.join('|'),
     items.map((el) => el.querySelector('summary').textContent));
 
-  // The answers carrying a number are the ones worth pinning word for word:
-  // they are what somebody gets paid on.
+  // An answer can run to more than one paragraph, so each one is read as the
+  // list of paragraphs under its question.
   const answerFor = (question) => {
     const item = items.find((el) => el.querySelector('summary').textContent === question);
-    return item ? item.querySelector('.trp-dh-faq-a').textContent : '';
+    return item ? [...item.querySelectorAll('.trp-dh-faq-a')].map((el) => el.textContent) : [];
   };
-  check('the rates are the agreement\'s',
-    answerFor('How much do I earn?') ===
-      '5%, 10% or 20% of what the brand, founder or partner pays Time Rich on its first contract. ' +
-      'Your rate depends on the path you take for each lead.',
+  check('How much do I earn? is two paragraphs: the rates, then the paths',
+    answerFor('How much do I earn?').length === 2 &&
+    answerFor('How much do I earn?')[0] ===
+      '5%, 10% or 20% of what the brand, founder or partner pays Time Rich on its first ' +
+      'contract. Your rate depends on the path you take for each lead.' &&
+    answerFor('How much do I earn?')[1].startsWith('5% if you give us the LinkedIn profile') &&
+    answerFor('How much do I earn?')[1].endsWith(
+      '20% of any partnership that comes from a founder community you bring in.'),
     answerFor('How much do I earn?'));
-  check('the worked example adds up, as written',
-    answerFor('Can you show me an example?') ===
-      'A $40,000 partnership at 10%, paid in three milestones: $10,000 on signing pays you $1,000, ' +
-      '$20,000 on event delivery pays you $2,000, and $10,000 on the final report pays you $1,000. ' +
-      'Total: $4,000.',
-    answerFor('Can you show me an example?'));
+  check('the worked example moved under When do I get paid?, and still adds up',
+    answerFor('When do I get paid?').length === 2 &&
+    answerFor('When do I get paid?')[1] ===
+      'For example, a $40,000 partnership at 10%, paid in three milestones: $10,000 on ' +
+      'signing pays you $1,000, $20,000 on event delivery pays you $2,000, and $10,000 on ' +
+      'the final report pays you $1,000. Total: $4,000.',
+    answerFor('When do I get paid?'));
   check('the credit rule says the first logged wins',
-    answerFor('What if two of us know the same person?') ===
+    answerFor('When does an intro count?')[0] ===
       'The first one logged gets the credit, so add every intro here the same day. ' +
       'There’s no credit for someone who was already talking to us.',
-    answerFor('What if two of us know the same person?'));
-  check('six months, and nothing else',
-    answerFor('How long does an intro count?') ===
-      'If the deal signs within 6 months of the day you logged it.',
-    answerFor('How long does an intro count?'));
-  check('and questions go to Ash', answerFor('Who do I ask?') === 'Questions go to Ash.',
+    answerFor('When does an intro count?'));
+  check('six months, and renewals pay nothing unless we say so in writing',
+    answerFor('When does an intro count?')[1] ===
+      'It counts if the deal signs within 6 months of the day you logged it. Renewals ' +
+      'don’t pay commission unless we agree otherwise in writing.',
+    answerFor('When does an intro count?'));
+  check('nobody is messaged about this until after Christmas',
+    answerFor('Who can I introduce, and when?').join(' ') ===
+      'Only people who’ve said yes to an intro. Connect on LinkedIn as much as you ' +
+      'like, but hold off messaging anyone about this until after Christmas.',
+    answerFor('Who can I introduce, and when?'));
+  check('what is private runs to three paragraphs, ending on the disclosure',
+    answerFor('What do I keep private?').length === 3 &&
+    answerFor('What do I keep private?')[1].startsWith(
+      'Don’t discuss prices or terms with anyone.') &&
+    answerFor('What do I keep private?')[2] ===
+      'If you earn commission, say so in any public post about it.',
+    answerFor('What do I keep private?'));
+  check('and questions go to Ash, in the channel',
+    answerFor('Who do I ask?').join(' ') === 'Message Ash in #super-connector-club on Slack.',
     answerFor('Who do I ask?'));
   check('every answer has words in it',
-    items.every((el) => el.querySelector('.trp-dh-faq-a').textContent.trim().length > 10));
+    items.every((el) => [...el.querySelectorAll('.trp-dh-faq-a')]
+      .every((para) => para.textContent.trim().length > 10)));
 
   // A member who has not signed yet gets it too: they are the one deciding
   // whether to.
   const buyer = await openPage('deal-hub.html', BUYER_PAYLOAD, dealHubExt());
   check('a member who has not signed yet sees it as well',
-    buyer.doc.querySelectorAll('#faq .trp-dh-faq-item').length === 14);
+    buyer.doc.querySelectorAll('#faq .trp-dh-faq-item').length === 7,
+    buyer.doc.querySelectorAll('#faq .trp-dh-faq-item').length);
   check('and it is not inside the connector-only sections',
     buyer.doc.querySelector('#faq').closest('[data-sc-connector-only]') === null);
 }
