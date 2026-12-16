@@ -299,6 +299,9 @@ export default {
     if (path.endsWith("/stanley")) {
       return handleGrantApplication(GRANT_FORMS.stanley, data, env, cors, ctx);
     }
+    if (path.endsWith("/sf-fellowship")) {
+      return handleGrantApplication(GRANT_FORMS.sfFellowship, data, env, cors, ctx);
+    }
 
     // Route: strategy intake (/strategy) -> the "Client Intake Form" database.
     // Twenty-one written answers, mapped property-by-property below: every
@@ -1252,7 +1255,112 @@ const GRANT_FORMS = {
       "Share Stanley": "share_stanley",
     },
   },
+  // superhumanfounders.com/fellowship, sponsored by Wispr Flow. Same database
+  // and same columns as the Stanley form: the page asks one question fewer
+  // (there is no "built for you") and names the sponsor differently, so
+  // "Share Stanley" is the column its share_sponsor answer is written to.
+  // Nothing here needs a Notion schema change.
+  sfFellowship: {
+    grant: "Superhuman Founder Fellowship",
+    extra: {
+      "Platforms": "platforms",
+      "Posts": "posts",
+      "Followers": "followers",
+      "Share Stanley": "share_sponsor",
+    },
+    // An application is twenty minutes of someone's writing. This form emails
+    // the whole thing to the archive address BEFORE Notion is touched, and
+    // emails a short note if the write then fails, exactly as
+    // /partner-application has since PR #293. The older two forms are left
+    // as they are.
+    copyEmail: true,
+  },
 };
+
+/* The copy email for a grant application: every answer, before Notion is
+   touched. Shares /partner-application's sender, address and HTML shell.
+
+   Never throws and never decides what the applicant sees. A missing copy is
+   bad; refusing an application because we could not file it is worse. */
+async function sendGrantCopyEmail(env, form, d) {
+  try {
+    if (!env.RESEND_API_KEY) {
+      console.log("[grant] copy SKIPPED - RESEND_API_KEY is not set on the worker");
+      return;
+    }
+    const from = onboardingFrom(env);
+    if (!from) {
+      console.log("[grant] copy SKIPPED - neither ONBOARDING_FROM nor PORTAL_PASSCODE_FROM is set");
+      return;
+    }
+
+    // The payload's own order, which is the order the questions were asked.
+    // The underscore keys are the page's bookkeeping and are left out, the
+    // same way the Notion write leaves them out.
+    const rows = [];
+    for (const [key, raw] of Object.entries(d || {})) {
+      if (key.startsWith("_")) continue;
+      const value = clip(grantText(raw), 2000);
+      if (value) rows.push([key, value]);
+    }
+
+    const name = grantText(d && d.full_name) || "Applicant";
+    const when = new Date().toISOString();
+    const htmlLines = [
+      `<p><strong>Grant:</strong> ${htmlEscape(form.grant)}</p>`,
+      `<p><strong>Submitted:</strong> ${htmlEscape(when)}</p>`,
+    ];
+    const textLines = [`Grant: ${form.grant}`, `Submitted: ${when}`, ""];
+    for (const [label, value] of rows) {
+      htmlLines.push(`<p><strong>${htmlEscape(label)}:</strong><br/>${htmlEscape(value)}</p>`);
+      textLines.push(`${label}: ${value}`);
+    }
+
+    const subject = `${form.grant} application copy: ${name}`;
+    const res = await partnerSendEmail(env, {
+      from,
+      to: [PARTNER_COPY_TO],
+      subject,
+      html: onboardingHtmlDocument(subject, htmlLines.join("\n")),
+      text: textLines.join("\n"),
+    });
+    if (!res.ok) {
+      console.log("[grant] copy email failed", res.status);
+      return;
+    }
+    console.log("[grant] copy email sent,", rows.length, "answers");
+  } catch (err) {
+    console.log("[grant] copy email failed", String((err && err.message) || err));
+  }
+}
+
+/* Sent only when the Notion write failed after the copy went out. Short on
+   purpose: the copy email already holds the answers, so this only has to say
+   whose application needs adding by hand, and what Notion said. */
+async function sendGrantSaveFailedEmail(env, form, d, detail) {
+  try {
+    if (!env.RESEND_API_KEY) return;
+    const from = onboardingFrom(env);
+    if (!from) return;
+
+    const name = grantText(d && d.full_name) || "Applicant";
+    const why = clip(String(detail == null ? "" : detail).trim() || "unknown error", 500);
+    const line = `Notion save failed for ${name} (${form.grant}): ${why}`;
+    const subject = `Notion save failed for ${name}`;
+
+    const res = await partnerSendEmail(env, {
+      from,
+      to: [PARTNER_COPY_TO],
+      subject,
+      html: onboardingHtmlDocument(subject,
+        `<p>${htmlEscape(line)}</p><p>The full application is in the copy email next to this one, so the row can be added by hand.</p>`),
+      text: `${line}\n\nThe full application is in the copy email next to this one, so the row can be added by hand.`,
+    });
+    if (!res.ok) console.log("[grant] save-failed email failed", res.status);
+  } catch (err) {
+    console.log("[grant] save-failed email failed", String((err && err.message) || err));
+  }
+}
 
 // A checkbox group arrives as an array and is stored as one readable line.
 function grantText(value) {
@@ -1307,6 +1415,11 @@ async function handleGrantApplication(form, d, env, cors, ctx) {
     properties["LinkedIn"] = { url: clip(href, 2000) };
   }
 
+  // Awaited on purpose, and only for the forms that ask for it: the whole
+  // point is that the answers are in an inbox before anything that can fail
+  // is attempted. It never throws, so it can never be why a submit fails.
+  if (form.copyEmail) await sendGrantCopyEmail(env, form, d);
+
   let page = null;
   try {
     const res = await fetch("https://api.notion.com/v1/pages", {
@@ -1315,12 +1428,18 @@ async function handleGrantApplication(form, d, env, cors, ctx) {
       body: JSON.stringify({ parent: { database_id: dbId }, properties }),
     });
     if (!res.ok) {
-      console.error("[grant] notion write failed:", res.status, await res.text());
+      const detail = await res.text();
+      console.error("[grant] notion write failed:", res.status, detail);
+      if (form.copyEmail) {
+        await sendGrantSaveFailedEmail(env, form, d, `Notion returned ${res.status}: ${detail}`);
+      }
       return json({ ok: false, error: "Could not save the application" }, 500, cors);
     }
     try { page = await res.json(); } catch { /* saved; only the Slack link is lost */ }
   } catch (err) {
-    console.error("[grant] notion write threw:", err && err.message ? err.message : String(err));
+    const detail = err && err.message ? err.message : String(err);
+    console.error("[grant] notion write threw:", detail);
+    if (form.copyEmail) await sendGrantSaveFailedEmail(env, form, d, detail);
     return json({ ok: false, error: "Could not save the application" }, 500, cors);
   }
 
