@@ -326,7 +326,7 @@ console.log('\nThe page — what it says and where it posts');
   check('the "built for you" question is gone',
     !/built for you/i.test(pageHtml) && !pageHtml.includes('built_for_you'));
   check('Wispr Flow is the sponsor, and linked',
-    pageHtml.includes('https://wisprflow.ai/timerich') &&
+    /href="https:\/\/wisprflow\.ai\/timerich"/.test(pageHtml) &&
     pageHtml.includes('>Sponsored by Wispr Flow<'));
   check('the live sessions are the new dates',
     pageHtml.includes('Mondays and Fridays 12pm ET, Mon 1 Feb to Fri 5 Mar'));
