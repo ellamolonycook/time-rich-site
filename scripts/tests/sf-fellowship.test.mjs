@@ -329,7 +329,7 @@ console.log('\nThe page — what it says and where it posts');
     /href="https:\/\/wisprflow\.ai\/timerich"/.test(pageHtml) &&
     pageHtml.includes('>Sponsored by Wispr Flow<'));
   check('the live sessions are the new dates',
-    pageHtml.includes('Mondays and Fridays 12pm ET, Mon 1 Feb to Fri 5 Mar'));
+    pageHtml.includes('Mondays and Fridays 12pm ET, Mon 8 Feb to Fri 12 Mar'));
   check('the thank-you page is named for this fellowship',
     thanksHtml.includes('Application received — Superhuman Founder Fellowship') &&
     thanksHtml.includes('Your Superhuman Founder Fellowship application is in. ' + DATES));
@@ -525,7 +525,7 @@ console.log('\nThe live Stanley page — the dates are no longer last October');
   check('and the old sentence is gone',
     !live.includes('Applications close Monday 26 October, 9am ET, when winners are announced.'));
   check('its live sessions read the same as the fellowship\'s',
-    live.includes('Mondays and Fridays 12pm ET, Mon 1 Feb to Fri 5 Mar'));
+    live.includes('Mondays and Fridays 12pm ET, Mon 8 Feb to Fri 12 Mar'));
   check('and it still posts to /stanley, which did not change',
     live.includes('workers.dev/stanley'));
 }
