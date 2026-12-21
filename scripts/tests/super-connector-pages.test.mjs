@@ -70,7 +70,7 @@ console.log('\nSuper Connector — the menu');
     /\[data-portal-deal-hub-link\]\[hidden\][\s\S]{0,120}display:\s*none\s*!important/.test(css));
 
   check('the Members page itself is untouched and still answers',
-    /<title>Members \| Time Rich Club<\/title>/.test(read('club/members.html')) ||
+    /<title>Members \| Superhuman Founders<\/title>/.test(read('club/members.html')) ||
     read('club/members.html').includes('Time Rich Members'));
 }
 

@@ -101,7 +101,7 @@ console.log('\n/club is the Club home, gated like every other portal page');
     !CLUB.includes('FORM_ENDPOINT') && !CLUB.includes('trp-club-frame'));
 
   check('it is the Club home, not the apply page',
-    CLUB.includes('<title>Time Rich Club</title>') && !CLUB.includes('Apply to the Time Rich Club'));
+    CLUB.includes('<title>Superhuman Founders</title>') && !CLUB.includes('Apply to the Time Rich Club'));
   // The Club link also carries data-portal-accelerator-link now: it comes out
   // of the menu for a Super Connector who has not bought a seat, because
   // their payload has no accelerator content in it to show.

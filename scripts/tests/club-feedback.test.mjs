@@ -938,7 +938,7 @@ console.log('\nthe testimonial page is the same shell as the feedback page');
   check('it is its own canonical address',
     TEST_HTML.includes('<link rel="canonical" href="https://timerich.ai/club/testimonial" />') &&
     !TEST_HTML.includes('timerich.ai/club/feedback'));
-  check('with its own title', /<title>Your testimonial \| Time Rich Club<\/title>/.test(TEST_HTML));
+  check('with its own title', /<title>Your testimonial \| Superhuman Founders<\/title>/.test(TEST_HTML));
   check('and the theme control has an id of its own, not the feedback page\'s',
     TEST_HTML.includes('id="theme-testimonial"') && !TEST_HTML.includes('theme-feedback'));
   check('the footer is the Club footer',

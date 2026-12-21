@@ -1,0 +1,146 @@
+/* ===========================================================================
+   Superhuman Founders: the brand layer over the portal.
+   ---------------------------------------------------------------------------
+   Loaded after portal.css on every portal page. It changes the light theme's
+   colour values and the heading face, and draws the Superhuman Founders
+   wordmark. It is a separate file, not part of portal-tailwind-src.css, so it
+   can ship without a Tailwind rebuild and comes out in one deletion if the
+   brand changes.
+
+   The palette (Ella, 21 Dec 2026):
+     Deep green  #2C3422   type, the FOUNDERS line
+     Sage        #DCDEBF   fills, the pastel button
+     Muted       #5B6449   buttons, body copy, the Superhuman word
+     Dim         #7E8768   the accent: the stop, small labels on fills
+
+   Only the light theme is rebranded here. The dark theme's rules are
+   :root[data-theme=...] selectors, which outrank a bare :root, so they still
+   win when a member picks Dark.
+
+   Dim (#7E8768) is 3.6:1 on the page, under the 4.5:1 that small text
+   needs, so it is used as an accent only. Soft text uses Muted.
+   =========================================================================== */
+
+:root {
+  /* paper: a warm white with a breath of sage, like the cap's stone */
+  --c-bg: 252 252 247;          /* #FCFCF7 */
+  --c-page: 252 252 247;        /* #FCFCF7 */
+  --c-offwhite: 252 252 247;    /* #FCFCF7 */
+  --c-cream: 247 247 236;       /* #F7F7EC */
+  --c-surface: 255 255 255;
+  /* surfaces */
+  --c-sage: 220 222 191;        /* #DCDEBF  Sage */
+  --c-sagelt: 236 237 220;      /* #ECEDDC  a step lighter */
+  --c-panel: 236 237 220;       /* #ECEDDC  hover and ::selection */
+  /* ink */
+  --c-ink: 44 52 34;            /* #2C3422  Deep green */
+  --c-deep: 44 52 34;           /* #2C3422 */
+  --c-green: 91 100 73;         /* #5B6449  Muted: buttons, body copy */
+  --c-mid: 91 100 73;           /* #5B6449 */
+  --c-muted: 91 100 73;         /* #5B6449  6.1:1 on the page */
+  --c-dim: 91 100 73;           /* #5B6449  kept on Muted for contrast */
+  /* accent */
+  --c-olive: 126 135 104;       /* #7E8768  Dim */
+  --c-lime: 220 222 191;        /* #DCDEBF  the pastel button goes sage */
+  /* the hairline in deep green rather than near-black */
+  --c-rule: 44 52 34;
+
+  /* Inter for everything, headings included, as the brand sheet sets it. */
+  --trp-face: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+}
+
+/* Inter headings want a touch more weight and a little less pull-in than
+   Space Grotesk did. */
+h1, h2, h3, h4, h5, h6 { letter-spacing: -.025em; }
+
+/* ---- the wordmark -------------------------------------------------------
+   "Superhuman" in bold Muted green, "FOUNDERS" under it in tracked caps in
+   Deep green: the lockup from the brand sheet. The size comes from the
+   page (17px, 20px or 22px on the .trp-wordmark link), and both lines are
+   set in em so they scale together. */
+.trp-wordmark.sf-mark {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: .12em;
+  font-family: var(--trp-body);
+  letter-spacing: 0;
+}
+.sf-mark .sf-word {
+  font-weight: 700;
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: -.035em;
+  color: rgb(var(--c-green));
+}
+.sf-mark .sf-sub {
+  font-weight: 600;
+  font-size: .42em;
+  line-height: 1;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink));
+  /* tracking leaves a gap after the last letter; this pulls it back so the
+     line ends where the word above does not overshoot */
+  margin-right: -.2em;
+}
+
+/* The sign-in heading is the lockup at display size. */
+.sf-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .14em;
+  font-family: var(--trp-body);
+}
+.sf-lockup .sf-word {
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1;
+  color: rgb(var(--c-green));
+}
+.sf-lockup .sf-sub {
+  font-size: .4em;
+  font-weight: 600;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: rgb(var(--c-ink));
+}
+
+/* On the dark theme the two lines follow the theme's own inks, so the
+   lockup never goes dark on dark. */
+:root[data-theme='dark'] .sf-mark .sf-word,
+:root[data-theme='dark'] .sf-lockup .sf-word { color: rgb(var(--c-lime)); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] .sf-mark .sf-word,
+  :root[data-theme='system'] .sf-lockup .sf-word { color: rgb(var(--c-lime)); }
+}
+
+/* ---- portal-content.css -------------------------------------------------
+   The curriculum, resources and prompts bodies read their own set of
+   tokens from portal-content.css, which loads after this file. html:root
+   outranks that file's bare :root, and its dark rules
+   (:root[data-theme=...]) still outrank this, so dark is untouched. */
+html:root {
+  --trp-cream:    #F7F7EC;
+  --trp-offwhite: #FCFCF7;
+  --trp-sage:     #DCDEBF;
+  --trp-sagelt:   #ECEDDC;
+  --trp-green:    #5B6449;
+  --trp-mid:      #5B6449;
+  --trp-deep:     #2C3422;
+  --trp-soft:     #5B6449;
+  --trp-lime:     #DCDEBF;
+  --trp-olive:    #7E8768;
+  --trp-line:     rgba(44, 52, 34, 0.12);
+  --trp-display:  var(--trp-sans);
+}
+
+/* Tailwind's font-display utility names Space Grotesk outright, so it is
+   pointed at Inter here, with the tighter tracking Inter wants at size. */
+.font-display { font-family: var(--trp-body); letter-spacing: -.035em; }
+
+/* The sign-in email field is set in Space Grotesk in the page's own CSS. */
+#portal-login-form input { font-family: var(--trp-body); }

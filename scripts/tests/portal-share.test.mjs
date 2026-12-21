@@ -26,27 +26,27 @@ const DESC = 'Your weekly steps, prompts and session recordings for the Superhum
    even when the old address is the one that was pasted. */
 const PAGES = {
   // The portal itself.
-  'club/index.html':      ['Time Rich Club',                 'https://timerich.ai/club'],
-  'club/signin.html':     ['Sign in | Time Rich Club',       'https://timerich.ai/club/signin'],
-  'club/curriculum.html': ['Curriculum | Time Rich Club',    'https://timerich.ai/club/curriculum'],
-  'club/resources.html':  ['Resources | Time Rich Club',     'https://timerich.ai/club/resources'],
+  'club/index.html':      ['Superhuman Founders',                 'https://timerich.ai/club'],
+  'club/signin.html':     ['Sign in | Superhuman Founders',       'https://timerich.ai/club/signin'],
+  'club/curriculum.html': ['Curriculum | Superhuman Founders',    'https://timerich.ai/club/curriculum'],
+  'club/resources.html':  ['Resources | Superhuman Founders',     'https://timerich.ai/club/resources'],
   // Live Sessions is gone: both of these are redirects to the Curriculum
   // now, and they share as the page they land on.
-  'club/sessions.html':   ['Curriculum | Time Rich Club',    'https://timerich.ai/club/curriculum'],
-  'club/prompts.html':    ['Prompts | Time Rich Club',       'https://timerich.ai/club/prompts'],
-  'club/members.html':    ['Members | Time Rich Club',       'https://timerich.ai/club/members'],
-  'club/dashboard.html':  ['Dashboard | Time Rich Club',     'https://timerich.ai/club/dashboard'],
+  'club/sessions.html':   ['Curriculum | Superhuman Founders',    'https://timerich.ai/club/curriculum'],
+  'club/prompts.html':    ['Prompts | Superhuman Founders',       'https://timerich.ai/club/prompts'],
+  'club/members.html':    ['Members | Superhuman Founders',       'https://timerich.ai/club/members'],
+  'club/dashboard.html':  ['Dashboard | Superhuman Founders',     'https://timerich.ai/club/dashboard'],
   // The old /club/home address.
-  'club/home.html':       ['Time Rich Club',                 'https://timerich.ai/club'],
+  'club/home.html':       ['Superhuman Founders',                 'https://timerich.ai/club'],
   // The /portal redirects.
-  'portal/index.html':      ['Sign in | Time Rich Club',       'https://timerich.ai/club/signin'],
-  'portal/club.html':       ['Time Rich Club',                 'https://timerich.ai/club'],
-  'portal/curriculum.html': ['Curriculum | Time Rich Club',    'https://timerich.ai/club/curriculum'],
-  'portal/resources.html':  ['Resources | Time Rich Club',     'https://timerich.ai/club/resources'],
-  'portal/sessions.html':   ['Curriculum | Time Rich Club',    'https://timerich.ai/club/curriculum'],
-  'portal/prompts.html':    ['Prompts | Time Rich Club',       'https://timerich.ai/club/prompts'],
-  'portal/members.html':    ['Members | Time Rich Club',       'https://timerich.ai/club/members'],
-  'portal/dashboard.html':  ['Dashboard | Time Rich Club',     'https://timerich.ai/club/dashboard'],
+  'portal/index.html':      ['Sign in | Superhuman Founders',       'https://timerich.ai/club/signin'],
+  'portal/club.html':       ['Superhuman Founders',                 'https://timerich.ai/club'],
+  'portal/curriculum.html': ['Curriculum | Superhuman Founders',    'https://timerich.ai/club/curriculum'],
+  'portal/resources.html':  ['Resources | Superhuman Founders',     'https://timerich.ai/club/resources'],
+  'portal/sessions.html':   ['Curriculum | Superhuman Founders',    'https://timerich.ai/club/curriculum'],
+  'portal/prompts.html':    ['Prompts | Superhuman Founders',       'https://timerich.ai/club/prompts'],
+  'portal/members.html':    ['Members | Superhuman Founders',       'https://timerich.ai/club/members'],
+  'portal/dashboard.html':  ['Dashboard | Superhuman Founders',     'https://timerich.ai/club/dashboard'],
 };
 
 let pass = 0, fail = 0;
