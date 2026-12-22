@@ -29,8 +29,43 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Leave out sites hosted on Cloudflare
-        run: rm -rf superhumanfounders-site
+      # The artifact below is the whole repo root, so anything still here is
+      # downloadable from timerich.ai. Everything removed in this step was
+      # checked first: no HTML, JS, CSS or JSON the site serves refers to any
+      # of it. The only mentions of worker/, supabase/ and scripts/ anywhere in
+      # the site are code comments pointing at the repo, not URLs a browser
+      # loads.
+      #
+      # NOT removed, on purpose:
+      #   resources-manifest.json   fetched at runtime by /home and /revenue
+      #   public/ js/ media/ downloads/ packages/   referenced site assets
+      #   .nojekyll CNAME robots.txt sitemap.xml llms.txt favicons/og images
+      #
+      # A new brief or config file at the repo root is public until it is added
+      # to this list.
+      - name: Leave out Cloudflare sites and everything that is not the public site
+        run: |
+          rm -rf superhumanfounders-site \
+                 worker \
+                 supabase \
+                 scripts \
+                 .github \
+                 package.json \
+                 package-lock.json \
+                 tailwind.config.js \
+                 landing_page.py \
+                 .gitignore \
+                 README.md \
+                 FELLOWSHIP-COPY-BRIEF.md \
+                 GRANT-FORMS-BRIEF.md \
+                 LANDING-HEADING-UPDATES.md \
+                 OS-FEEDBACK-BRIEF.md \
+                 OS-GIVEAWAY-BRIEF.md \
+                 OS-PROMPTS-BRIEF.md \
+                 OS-REDESIGN-BRIEF.md \
+                 PORTAL-FIXES-BRIEF.md \
+                 PROMPT-LIBRARY-DRAFT.md \
+                 accelerator-final-copy.md
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
