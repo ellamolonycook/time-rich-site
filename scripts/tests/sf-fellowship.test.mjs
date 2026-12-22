@@ -31,7 +31,8 @@ const SITE = 'superhumanfounders-site/public';
 const PAGE = SITE + '/fellowship/index.html';
 const THANKS = SITE + '/fellowship/thanks/index.html';
 const ENDPOINT = 'https://time-rich-forms.timerich.workers.dev/sf-fellowship';
-const DATES = 'Submissions close Friday 5 February 2027.';
+const DATES = 'Applications close Friday 5 February 2027.';
+const RUNS = 'The accelerator runs Monday 8 February to Friday 12 March 2027, live on Mondays and Fridays at 12pm ET.';
 
 /* =====================================================================
  * 1. The Worker route.
@@ -317,7 +318,7 @@ console.log('\nThe page — what it says and where it posts');
 {
   check('it posts to /sf-fellowship', pageHtml.includes("'" + ENDPOINT + "'"), ENDPOINT);
   check('and never to /stanley', !pageHtml.includes('workers.dev/stanley'));
-  check('it shows when submissions close', pageHtml.includes(DATES));
+  check('it shows when applications close', pageHtml.includes(DATES));
   check('the old October date is gone', !pageHtml.includes('26 October'));
   check('there is no Stanley anywhere on it, in any case',
     !/stanley/i.test(pageHtml), (pageHtml.match(/.{0,30}[Ss]tanley.{0,30}/) || [])[0]);
@@ -332,7 +333,8 @@ console.log('\nThe page — what it says and where it posts');
     pageHtml.includes('Mondays and Fridays 12pm ET, Mon 8 Feb to Fri 12 Mar'));
   check('the thank-you page is named for this fellowship',
     thanksHtml.includes('Application received — Superhuman Founder Fellowship') &&
-    thanksHtml.includes('Your Superhuman Founder Fellowship application is in. ' + DATES));
+    thanksHtml.includes('Your Superhuman Founder Fellowship application is in. ' + RUNS) &&
+    thanksHtml.includes(DATES));
   check('the site root sends people to the one page there is',
     read(SITE + '/index.html').includes('url=/fellowship/'));
   check('the 5th of February is a Friday, and no Thursday is left anywhere',
@@ -412,7 +414,7 @@ console.log('\nThe site — every path it asks for is a file under public/');
     /DO NOT DEPLOY until the superhumanfounders\.com zone is active/.test(toml));
 }
 
-console.log('\nThe page — the steps engine still runs, with one question fewer');
+console.log('\nThe page — five screens, with related questions grouped');
 {
   const virtualConsole = new VirtualConsole();
   const dom = new JSDOM(pageHtml, {
@@ -425,28 +427,385 @@ console.log('\nThe page — the steps engine still runs, with one question fewer
 
   const steps = [...doc.querySelectorAll('.screen[data-step]')]
     .filter((el) => el.id !== 's-submit');
-  check('thirteen questions, numbered 1 to 13',
-    steps.map((el) => el.getAttribute('data-step')).join(',') ===
-      '1,2,3,4,5,6,7,8,9,10,11,12,13',
+  check('five screens, numbered 1 to 5',
+    steps.map((el) => el.getAttribute('data-step')).join(',') === '1,2,3,4,5',
     steps.map((el) => el.getAttribute('data-step')));
   check('and the eyebrows agree with them',
     [...doc.querySelectorAll('.q-eyebrow')]
       .map((el) => el.textContent)
-      .filter((x) => x.startsWith('Question'))
-      .join(',') === steps.map((_, i) => 'Question ' + (i + 1)).join(','),
+      .filter((x) => x.startsWith('Step'))
+      .join(',') === steps.map((_, i) => 'Step ' + (i + 1) + ' of 5').join(','),
     [...doc.querySelectorAll('.q-eyebrow')].map((el) => el.textContent));
-  check('every question still points at its own error and heading',
-    steps.every((el) => {
-      const n = el.getAttribute('data-step');
-      return doc.getElementById('e-' + n) !== null &&
-        (el.hasAttribute('data-select') ? doc.getElementById('h-' + n) !== null : true);
+
+  const grouping = steps.map((el) =>
+    [...el.querySelectorAll('.q-block')].map((b) => b.getAttribute('data-key')));
+  check('related questions sit on one screen, in the order asked for',
+    JSON.stringify(grouping) === JSON.stringify([
+      ['first_name', 'last_name', 'email', 'linkedin'],
+      ['company', 'stage', 'revenue'],
+      ['platforms', 'posts', 'followers'],
+      ['why', 'show_up'],
+      ['entry_steps', 'share_sponsor'],
+    ]), grouping);
+  check('no screen asks only one question',
+    grouping.every((g) => g.length >= 2), grouping.map((g) => g.length));
+  check('every question points at its own error slot',
+    grouping.flat().every((k) => doc.getElementById('e-' + k) !== null),
+    grouping.flat().filter((k) => doc.getElementById('e-' + k) === null));
+  check('and every multiple-choice group at its own label',
+    [...doc.querySelectorAll('.q-block[data-select]')].every((b) => {
+      const id = b.querySelector('.q-opts').getAttribute('aria-labelledby');
+      return id && doc.getElementById(id) !== null;
     }));
-  check('the progress bar counts to thirteen',
-    doc.getElementById('bar').getAttribute('aria-valuemax') === '13' &&
-    doc.getElementById('progressLabel').textContent === '1 of 13');
+  check('the progress bar counts to five',
+    doc.getElementById('bar').getAttribute('aria-valuemax') === '5' &&
+    doc.getElementById('progressLabel').textContent === '1 of 5');
+  check('screen one is autofillable — given-name, family-name, email, url',
+    [['first_name', 'given-name'], ['last_name', 'family-name'],
+     ['email', 'email'], ['linkedin', 'url']].every(([k, want]) => {
+      const input = doc.getElementById('f-' + k);
+      return input && input.getAttribute('autocomplete') === want;
+    }),
+    [['first_name', 'last_name', 'email', 'linkedin'].map((k) =>
+      (doc.getElementById('f-' + k) || {}).getAttribute
+        ? doc.getElementById('f-' + k).getAttribute('autocomplete') : null)]);
+  check('the one-question-per-screen markup is gone',
+    doc.querySelector('.screen[data-key]') === null &&
+    doc.getElementById('f-full_name') === null);
   check('the honeypot is still there, and still off screen',
     doc.getElementById('f-gotcha') !== null &&
     doc.getElementById('f-gotcha').style.position === 'absolute');
+
+  dom.window.close();
+}
+
+console.log('\nThe page — Back keeps what was typed, and the name goes out whole');
+{
+  const virtualConsole = new VirtualConsole();
+  const dom = new JSDOM(pageHtml, {
+    url: 'https://superhumanfounders.com/fellowship/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole,
+  });
+  const doc = dom.window.document;
+  const win = dom.window;
+  // Back goes through history.back(), which jsdom delivers asynchronously,
+  // so give the swap a moment to begin before waiting for it to end. Without
+  // the first wait the poll below sees "nothing leaving" and returns early.
+  const settle = async () => {
+    await sleep(80);
+    for (let i = 0; i < 150; i++) {
+      if (!doc.querySelector('.screen.is-leaving')) break;
+      await sleep(10);
+    }
+    await sleep(20);
+  };
+
+  doc.getElementById('startBtn').click();
+  await settle();
+  check('Start opens screen one', doc.getElementById('s-1').hidden === false);
+
+  const typed = {
+    'f-first_name': 'Grace', 'f-last_name': 'Hopper',
+    'f-email': 'grace@example.com', 'f-linkedin': 'linkedin.com/in/grace',
+  };
+  Object.keys(typed).forEach((id) => { doc.getElementById(id).value = typed[id]; });
+  doc.querySelector('#s-1 [data-next]').click();
+  await settle();
+  check('Continue moves on to screen two',
+    doc.getElementById('s-2').hidden === false && doc.getElementById('s-1').hidden === true);
+
+  doc.querySelector('#s-2 [data-back]').click();
+  await settle();
+  check('Back comes home to screen one', doc.getElementById('s-1').hidden === false);
+  check('and every field on it still holds what was typed',
+    Object.keys(typed).every((id) => doc.getElementById(id).value === typed[id]),
+    Object.keys(typed).map((id) => doc.getElementById(id).value));
+
+  const stored = JSON.parse(win.sessionStorage.getItem('sfFellowshipApply') || '{}');
+  check('the answers are saved under the two new keys',
+    stored.answers && stored.answers.first_name === 'Grace' &&
+    stored.answers.last_name === 'Hopper', stored.answers);
+  check('and nothing is saved under the old full_name key',
+    stored.answers && stored.answers.full_name === undefined, stored.answers);
+
+  check('an empty screen one will not pass, and says so per question',
+    (() => {
+      Object.keys(typed).forEach((id) => { doc.getElementById(id).value = ''; });
+      doc.querySelector('#s-1 [data-next]').click();
+      return /first name/i.test(doc.getElementById('e-first_name').textContent) &&
+        /last name/i.test(doc.getElementById('e-last_name').textContent) &&
+        doc.getElementById('s-1').hidden === false;
+    })(),
+    [doc.getElementById('e-first_name').textContent,
+     doc.getElementById('e-last_name').textContent]);
+
+  dom.window.close();
+}
+
+console.log('\nThe page — what reaches Notion did not change');
+{
+  // Two fields on screen one, one full_name in the body: the Worker and the
+  // Notion database see exactly the shape they saw before.
+  const answers = {
+    first_name: 'Grace', last_name: 'Hopper', email: 'grace@example.com',
+    linkedin: 'https://linkedin.com/in/grace', company: 'Compiler Co',
+    stage: 'Idea', revenue: 'Pre-revenue', platforms: ['LinkedIn'],
+    posts: '1–2', followers: 'Under 1K', why: 'Building in public already.',
+    show_up: 'Yes',
+    entry_steps: ['Tagged or sent this to 2 founders', 'Subscribed to timerichclub.com',
+      'Followed Ella Molony Cook on LinkedIn', 'Followed Time Rich on LinkedIn'],
+    share_sponsor: 'Yes', source: 'A friend',
+  };
+  const posted = [];
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', () => {});
+  const dom = new JSDOM(pageHtml, {
+    url: 'https://superhumanfounders.com/fellowship/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole,
+    beforeParse(window) {
+      window.sessionStorage.setItem('sfFellowshipApply',
+        JSON.stringify({ answers, idx: 99 }));
+      window.fetch = (url, init) => {
+        posted.push(JSON.parse(init.body));
+        return Promise.resolve(new Response('{"ok":false}', { status: 500 }));
+      };
+    },
+  });
+  const doc = dom.window.document;
+  doc.getElementById('applyForm').dispatchEvent(
+    new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  for (let i = 0; i < 20; i++) await sleep(0);
+
+  check('the body still carries one combined full_name',
+    posted.length === 1 && posted[0].full_name === 'Grace Hopper',
+    posted[0] && posted[0].full_name);
+  check('and no first_name or last_name of its own',
+    posted[0].first_name === undefined && posted[0].last_name === undefined,
+    Object.keys(posted[0]));
+  check('the key list is the one the Worker already knew',
+    Object.keys(posted[0]).sort().join(',') ===
+      ['_gotcha', 'company', 'email', 'entry_steps', 'followers', 'form_version',
+       'full_name', 'linkedin', 'platforms', 'posts', 'revenue', 'share_sponsor',
+       'show_up', 'source', 'stage', 'why'].join(','),
+    Object.keys(posted[0]).sort());
+
+  dom.window.close();
+}
+
+console.log('\nThe page — an application saved before the name was split');
+{
+  const posted = [];
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', () => {});
+  const dom = new JSDOM(pageHtml, {
+    url: 'https://superhumanfounders.com/fellowship/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole,
+    beforeParse(window) {
+      window.sessionStorage.setItem('sfFellowshipApply', JSON.stringify({
+        answers: { full_name: 'Ada Lovelace King', email: 'ada@example.com' },
+        idx: 1,
+      }));
+      window.fetch = (url, init) => {
+        posted.push(JSON.parse(init.body));
+        return Promise.resolve(new Response('{"ok":false}', { status: 500 }));
+      };
+    },
+  });
+  const doc = dom.window.document;
+  for (let i = 0; i < 40; i++) await sleep(0);
+
+  check('the old full_name is split back into the two fields',
+    doc.getElementById('f-first_name').value === 'Ada' &&
+    doc.getElementById('f-last_name').value === 'Lovelace King',
+    [doc.getElementById('f-first_name').value, doc.getElementById('f-last_name').value]);
+
+  dom.window.close();
+}
+
+console.log('\nThe page — the Audacious Wins slider');
+{
+  const virtualConsole = new VirtualConsole();
+  const dom = new JSDOM(pageHtml, {
+    url: 'https://superhumanfounders.com/fellowship/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole,
+  });
+  const doc = dom.window.document;
+
+  check('it is titled Audacious Wins',
+    doc.getElementById('winsHead') &&
+    doc.getElementById('winsHead').textContent === 'Audacious Wins');
+  check('it sits below the pitch and above the Start button',
+    (() => {
+      const wins = doc.querySelector('.wins');
+      const start = doc.getElementById('startBtn');
+      if (!wins || !start) return false;
+      return wins.compareDocumentPosition(start) & 4; // start follows wins
+    })());
+
+  const slides = [...doc.querySelectorAll('.wins-slide img')];
+  check('every screenshot is there, in the order they were given',
+    slides.map((img) => img.getAttribute('src')).join(',') ===
+      Array.from({ length: 10 }, (_, i) =>
+        '/images/audacious-wins/win-' + String(i + 1).padStart(2, '0') + '.png').join(','),
+    slides.map((img) => img.getAttribute('src')));
+  check('each one is lazy-loaded and sized, so nothing jumps',
+    slides.every((img) => img.getAttribute('loading') === 'lazy' &&
+      img.getAttribute('width') && img.getAttribute('height')));
+  check('and each carries the alt text asked for',
+    slides.every((img) => img.getAttribute('alt') ===
+      'Audacious win shared by a Superhuman Accelerator member'));
+  check('every screenshot opens full size',
+    [...doc.querySelectorAll('.wins-open')].length === slides.length &&
+    [...doc.querySelectorAll('.wins-open')].every((b) =>
+      b.getAttribute('data-full') && b.getAttribute('type') === 'button'),
+    [...doc.querySelectorAll('.wins-open')].length);
+  check('the full-size view has an easy close, and sits outside the form',
+    doc.getElementById('winsClose') !== null &&
+    doc.getElementById('winsModal') !== null &&
+    doc.getElementById('winsModal').closest('#applyForm') === null);
+  check('it can be driven without a mouse',
+    doc.getElementById('winsPrev') !== null && doc.getElementById('winsNext') !== null &&
+    doc.getElementById('winsTrack').getAttribute('tabindex') === '0');
+
+  const files = [...doc.querySelectorAll('.wins-slide img')]
+    .map((img) => img.getAttribute('src').replace(/^\//, ''));
+  check('and every file it points at is really in the repo',
+    files.every((rel) => fs.existsSync(site(SITE + '/' + rel))),
+    files.filter((rel) => !fs.existsSync(site(SITE + '/' + rel))));
+
+  check('it stops for anyone who asked for less motion',
+    /prefers-reduced-motion/.test(pageHtml) &&
+    /\.wins-track\{scroll-behavior:auto\}/.test(pageHtml) &&
+    /if \(reduceMotion\) return true;/.test(pageHtml));
+  // The dialog used to sit after this script, so the lookup found nothing
+  // and no screenshot ever opened. Keep it ahead of the script.
+  check('the dialog is in the document before the script that looks it up',
+    pageHtml.indexOf('id="winsModal"') < pageHtml.lastIndexOf('<script>'),
+    [pageHtml.indexOf('id="winsModal"'), pageHtml.lastIndexOf('<script>')]);
+  check('it pauses on hover, on touch and when scrolled away',
+    /mouseenter/.test(pageHtml) && /pointerdown/.test(pageHtml) &&
+    /IntersectionObserver/.test(pageHtml));
+
+  dom.window.close();
+}
+
+console.log('\nThe page — the 2027 application');
+{
+  check('the accelerator dates are on the page', pageHtml.includes(RUNS));
+  check('and on the thank-you page', thanksHtml.includes(RUNS));
+  check('the Wispr Flow offer is twelve months, free',
+    pageHtml.includes('12 months of Wispr Flow Pro free'));
+  // The copyright line is a legal notice, not an application date, and it
+  // still reads 2026 on purpose. Everything else must be 2027.
+  const COPYRIGHT = /&copy; 2026 Time Rich/g;
+  const datesOnly = (html) => html.replace(COPYRIGHT, '');
+  check('the copyright still says 2026 on both pages',
+    (pageHtml.match(COPYRIGHT) || []).length === 1 &&
+    (thanksHtml.match(COPYRIGHT) || []).length === 1);
+  check('and no 2026 date is left anywhere else',
+    !/2026/.test(datesOnly(pageHtml)) && !/2026/.test(datesOnly(thanksHtml)),
+    (datesOnly(pageHtml).match(/.{0,40}2026.{0,20}/) || [])[0] ||
+    (datesOnly(thanksHtml).match(/.{0,40}2026.{0,20}/) || [])[0]);
+  check('the show-up promise carries the year',
+    pageHtml.includes('Mondays and Fridays 12pm ET, Mon 8 Feb to Fri 12 Mar 2027'));
+  check('and the six-month offer is gone',
+    !/6 months of Wispr Flow/.test(pageHtml));
+}
+
+console.log('\nThe page — the Wispr Flow link promises only what it gives');
+{
+  // The link redirects to a partner page offering 3 free months. The 12
+  // months is a fellowship prize Wispr applies directly, so the two must
+  // never read as the same thing.
+  const virtualConsole = new VirtualConsole();
+  const dom = new JSDOM(pageHtml, {
+    url: 'https://superhumanfounders.com/fellowship/',
+    runScripts: 'outside-only',
+    virtualConsole,
+  });
+  const doc = dom.window.document;
+
+  const links = [...doc.querySelectorAll('a[href*="wisprflow.ai"]')];
+  check('there is exactly one Wispr Flow link, and it is the partner URL',
+    links.length === 1 && links[0].getAttribute('href') === 'https://wisprflow.ai/timerich',
+    links.map((a) => a.getAttribute('href')));
+  check('it sits in the sentence that introduces Wispr Flow',
+    /In partnership with $/.test(links[0].parentElement.textContent.split('Wispr Flow')[0]) ||
+    /^In partnership with/.test(links[0].parentElement.textContent.trim()),
+    links[0].parentElement.textContent.trim().slice(0, 60));
+
+  const prize = [...doc.querySelectorAll('.prizes li')]
+    .find((li) => /12 months of Wispr Flow Pro/.test(li.textContent));
+  check('the 12-month line is in the prize list', prize !== undefined);
+  check('and is not a link, and holds no link',
+    prize.closest('a') === null && prize.querySelector('a') === null);
+  check('no prize in the list is a link at all',
+    [...doc.querySelectorAll('.prizes li a')].length === 0);
+
+  // "Not right next to it": the link's paragraph must not be the element
+  // immediately before the prize list.
+  const list = doc.querySelector('.prizes');
+  const linkPara = links[0].closest('p');
+  check('the link is not the paragraph immediately above the prizes',
+    list.previousElementSibling !== linkPara,
+    list.previousElementSibling && list.previousElementSibling.textContent.trim().slice(0, 40));
+  check('at least one full paragraph separates the link from the prize list',
+    (() => {
+      let gap = 0;
+      for (let el = linkPara.nextElementSibling; el && el !== list; el = el.nextElementSibling) gap++;
+      return gap >= 2;
+    })());
+
+  check('a note says where the 12 months actually come from',
+    /Wispr Flow applies it to the winners/.test(doc.querySelector('.prize-note').textContent),
+    doc.querySelector('.prize-note') && doc.querySelector('.prize-note').textContent);
+  check('and the page never advertises the link as the 12 months',
+    !/3 months/.test(pageHtml) && !/TIMERICH90/.test(pageHtml));
+
+  dom.window.close();
+}
+
+console.log('\nThe page — the main graphic');
+{
+  const virtualConsole = new VirtualConsole();
+  const dom = new JSDOM(pageHtml, {
+    url: 'https://superhumanfounders.com/fellowship/',
+    runScripts: 'outside-only',
+    virtualConsole,
+  });
+  const doc = dom.window.document;
+  const hero = doc.querySelector('.hero-graphic');
+
+  check('it is at the top of the page, right under the heading',
+    hero !== null && hero.previousElementSibling &&
+    hero.previousElementSibling.id === 'introHead',
+    hero && hero.previousElementSibling && hero.previousElementSibling.tagName);
+  check('it is the ambitious-founder graphic',
+    hero.getAttribute('src') === '/images/ambitious-founder-fellowship.png',
+    hero.getAttribute('src'));
+  check('with the alt text asked for',
+    hero.getAttribute('alt') === 'Ambitious Founder Fellowship, Superhuman Accelerator',
+    hero.getAttribute('alt'));
+  check('sized, so the page does not jump as it loads',
+    hero.getAttribute('width') === '2400' && hero.getAttribute('height') === '1254',
+    [hero.getAttribute('width'), hero.getAttribute('height')]);
+  check('and the file is really in the repo',
+    fs.existsSync(site(SITE + hero.getAttribute('src'))));
+
+  // Copied in ready for whichever page ends up using it, and used nowhere yet.
+  check('the female-founder graphic is in the repo too',
+    fs.existsSync(site(SITE + '/images/female-founder-fellowship.png')));
+  check('and is not referenced by either page yet',
+    !/female-founder-fellowship/.test(pageHtml) &&
+    !/female-founder-fellowship/.test(thanksHtml));
 
   dom.window.close();
 }
