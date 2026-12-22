@@ -195,6 +195,34 @@ NOTION_SUPERHUMAN_QUESTIONNAIRE_DATABASE_ID = "a4b3fdd6-c528-47a8-8ff6-ab27924b2
 # in worker/src/index.js first, then set this to "true" and deploy.
 ONBOARDING_EMAILS_ENABLED = "false"
 
+# ---- Cohort 2 onboarding (Phase 1) ----------------------------------------
+#
+# The gate. Must be exactly "true" before POST /portal-onboarding/session
+# withholds content from a member who has not finished onboarding. While this
+# reads "false" that route returns the full Cohort 2 payload and nothing is
+# ever held back, so the Worker can ship before the pages do.
+#
+# Nothing about the live Cohort 1 portal reads this: /portal-session does not
+# look at it, so flipping it cannot affect Cohort 1 either way.
+ONBOARDING_GATE_ENABLED = "false"
+
+# Which cohort a new ThriveCart order joins. A missing or non-numeric value
+# means no cohort row is written at all and every /portal-onboarding route
+# answers 503 - the safe failure, since the alternative is filing buyers under
+# the wrong cohort.
+COHORT_CURRENT = "2"
+
+# Addresses allowed to create a Cohort 2 row from a ThriveCart TEST-mode
+# order. Comma or space separated. Those rows are written with is_test = true
+# so they can be found and cleared; every other test order is dropped. Empty
+# means no test order is ever written.
+ONBOARDING_TEST_EMAILS = ""
+
+# The WhatsApp group link the onboarding routes hand back. There is no literal
+# fallback in the code on purpose: unset means the API returns null and the
+# page shows no button, rather than sending Cohort 2 to a Cohort 1 group.
+# WHATSAPP_INVITE_URL = "https://chat.whatsapp.com/..."
+
 # Superhumans partner application (POST /partner-application) -> "Superhumans
 # Partner Applications". The page at superhumanaccelerator.com/application-role
 # posts the Notion column names themselves, so there is no mapping table: the

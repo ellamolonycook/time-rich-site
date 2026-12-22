@@ -39,6 +39,13 @@ export default {
       return new Response(null, { status: 204, headers: portalDownloadCors(request) });
     }
 
+    // Cohort 2 onboarding answers its own preflight the same way, kept as a
+    // separate test so the regex above - which every Cohort 1 portal route
+    // depends on - is provably unchanged.
+    if (request.method === "OPTIONS" && isPortalOnboardingPath(path)) {
+      return new Response(null, { status: 204, headers: portalDownloadCors(request) });
+    }
+
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
     }
@@ -61,8 +68,31 @@ export default {
       return handleOnboardVerification(request, env, cors, url);
     }
 
+    // Route: Cohort 2 onboarding status (GET /portal-onboarding/status).
+    // Above the POST-only guard because it is the one onboarding route that
+    // reads rather than writes.
+    if (path.endsWith("/portal-onboarding/status") && request.method === "GET") {
+      return handleOnboardingStatus(request, env, url);
+    }
+
     if (request.method !== "POST") {
       return json({ error: "Method not allowed" }, 405, cors);
+    }
+
+    // Routes: Cohort 2 onboarding writes. Each one verifies the portal
+    // session token with the helper the portal already uses and leaves every
+    // access decision to Postgres.
+    if (path.endsWith("/portal-onboarding/step")) {
+      return handleOnboardingStep(request, env);
+    }
+    if (path.endsWith("/portal-onboarding/plus-one")) {
+      return handleOnboardingPlusOne(request, env);
+    }
+    if (path.endsWith("/portal-onboarding/whatsapp-click")) {
+      return handleOnboardingWhatsappClick(request, env);
+    }
+    if (path.endsWith("/portal-onboarding/session")) {
+      return handleOnboardingSession(request, env);
     }
 
     // Route: portal sign-in (POST /portal-login). Email in, session token
@@ -130,6 +160,10 @@ export default {
     // same Notion row as /onboard. Unlike the rest of the writes here this one
     // is awaited, because the page has to be able to say it did not save.
     if (path.endsWith("/onboard-questionnaire")) {
+      // Traffic only. We need to know whether anyone is still landing on the
+      // legacy questionnaire before Cohort 2 replaces it, and no address is
+      // logged. Nothing else about this route changes.
+      console.log("[OQ] hit /onboard-questionnaire");
       let questionnaireData;
       try { questionnaireData = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400, cors); }
       return handleOnboardQuestionnaire(questionnaireData, env, cors, ctx);
@@ -4315,6 +4349,43 @@ async function handleThriveCartWebhook(request, env, cors, ctx) {
     console.log("[TC] portal: SKIPPED -", !isLive ? "not a live order" : "no email on the order");
   }
 
+  // Cohort 2 membership. Additive: everything above has already run and
+  // nothing here can change what it did or what ThriveCart gets back.
+  //
+  // A live order joins COHORT_CURRENT as a buyer with plus_one_status
+  // 'pending'. A Cohort 1 member who buys again gets a second row, because
+  // cohort is part of the key. A test-mode order is written only for an
+  // address on ONBOARDING_TEST_EMAILS, and then flagged is_test.
+  //
+  // A refund switches off that order's rows for this cohort only.
+  //
+  // The whole block is wrapped. Nothing in it is allowed to reach the
+  // response or the three writes above: the inner try/catch swallows a throw
+  // from either cohort call, and the outer one swallows a throw from building
+  // the work at all (a bad `body.mode`, a missing waitUntil). A Cohort 2 bug
+  // must look like a Cohort 2 bug in the logs, never like a failed order.
+  try {
+    const isTestMode = String(body.mode || "").trim().toLowerCase() === "test";
+    const cohortWork = (async () => {
+      try {
+        if (isRefund) {
+          await onboardingCohortFromRefund(env, { orderId }, "[TC]");
+        } else {
+          await onboardingCohortFromPurchase(
+            env, { email, orderId, isLive, isTest: isTestMode }, "[TC]");
+        }
+      } catch (err) {
+        console.error("[TC] cohort: threw",
+          err && err.message ? err.message : "unknown error");
+      }
+    })();
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(cohortWork);
+    else await cohortWork;
+  } catch (err) {
+    console.error("[TC] cohort: block threw",
+      err && err.message ? err.message : "unknown error");
+  }
+
   const dbId = env.NOTION_SUPERHUMAN_COHORT1_DATABASE_ID;
 
   if (env.NOTION_TOKEN && dbId) {
@@ -6065,4 +6136,573 @@ async function handleDirectoryBackfill(request, env, cors) {
   // the value rather than on a missing key.
   const next = data.has_more && data.next_cursor ? data.next_cursor : null;
   return json({ ok: true, ...counts, next_cursor: next }, 200, cors);
+}
+
+// ===========================================================================
+// Cohort 2 onboarding (Phase 1)
+//
+// Everything in this section is new. It does not read or write anything the
+// live Cohort 1 portal depends on: portal_login, portal_get_by_token,
+// portal_payload and portal_set_progress are untouched, and the only shared
+// things it uses are read-only helpers (supabaseService, portalDownloadCors,
+// portalPayloadFromBody, upsertPortalMember) and the existing rate-limit KV.
+//
+// Env:
+//   COHORT_CURRENT            which cohort a new order joins. "2" for now.
+//                             Unset or not a positive integer means the
+//                             cohort write is skipped entirely, which is the
+//                             safe failure: no row beats a row on cohort 0.
+//   ONBOARDING_GATE_ENABLED   must be exactly "true" before the portal is
+//                             held shut on unfinished onboarding. Default
+//                             off, so Phase 1 deploys dark.
+//   ONBOARDING_TEST_EMAILS    comma or space separated. A ThriveCart
+//                             test-mode order is written only when the
+//                             buyer's address is on this list, and then
+//                             with is_test = true.
+//   WHATSAPP_INVITE_URL       the only source of the WhatsApp link. No
+//                             literal fallback: a missing var returns null
+//                             and the page shows no button.
+// ===========================================================================
+
+// The question set. Copy is pending Ella's approval, so the keys below are
+// placeholders and the labels live on the page, not here: this object exists
+// to say which keys belong to which step and which of them are required.
+// Bumping the shape means bumping ONBOARDING_QUESTION_SET_VERSION, which is
+// stored next to every saved answer so an old answer is always readable
+// against the question set it was given under.
+const ONBOARDING_QUESTION_SET_VERSION = 1;
+
+// Three questions a step, and step 1 always carries `track`: it is what the
+// curriculum filter keys off, so nothing else can be asked first.
+const ONBOARDING_STEPS = [
+  {
+    step: 1,
+    keys: [
+      { key: "track", required: true },               // 'founders' | 'smb'
+      { key: "placeholder_goal", required: true },
+      { key: "placeholder_blocker", required: false },
+    ],
+  },
+  {
+    step: 2,
+    keys: [
+      { key: "placeholder_stage", required: true },
+      { key: "placeholder_team_size", required: true },
+      { key: "placeholder_revenue", required: false },
+    ],
+  },
+  {
+    step: 3,
+    keys: [
+      { key: "placeholder_build_first", required: true },
+      { key: "placeholder_tools_today", required: true },
+      { key: "placeholder_automation", required: false },
+    ],
+  },
+  {
+    step: 4,
+    keys: [
+      { key: "placeholder_intro_request", required: false },
+      { key: "placeholder_anything_else", required: false },
+      { key: "placeholder_notes", required: false },
+    ],
+  },
+];
+
+const ONBOARDING_TRACKS = ["founders", "smb"];
+
+// Longest answer we will store. The page should stop well before this; the
+// cap is here so a scripted post cannot put a megabyte in a jsonb column.
+const ONBOARDING_ANSWER_MAX = 2000;
+
+// Per IP, per the existing 10 minute window. Generous: a member saving four
+// steps twice over is nowhere near it.
+const ONBOARDING_MAX_WRITES = 40;
+
+function onboardingStep(step) {
+  return ONBOARDING_STEPS.find((s) => s.step === step) || null;
+}
+
+/* The required-key spec handed to portal_onboarding_save_step, as
+ * {"1": ["track", ...], ...}. A step with no required keys is left out
+ * altogether rather than sent as an empty array: Postgres treats a named
+ * step as one that must have a saved row, and an all-optional step must not
+ * be able to hold completion open. */
+export function onboardingRequiredSpec(steps = ONBOARDING_STEPS) {
+  const spec = {};
+  for (const s of steps) {
+    const required = s.keys.filter((k) => k.required).map((k) => k.key);
+    if (required.length) spec[String(s.step)] = required;
+  }
+  return spec;
+}
+
+/* Is a single stored value an answer? Blank, whitespace and absent are not.
+ * false and 0 are: someone answering "no" has answered. */
+function onboardingAnswered(value) {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string") return value.trim() !== "";
+  if (Array.isArray(value)) return value.length > 0;
+  return true;
+}
+
+/* Completion, computed from the saved answers and the step config - never
+ * from anything the browser sends. `saved` is {step: {answers}} exactly as
+ * portal_onboarding_status returns it.
+ *
+ * This mirrors the same rule portal_onboarding_save_step applies in SQL. The
+ * column that gate decisions are made on is written by Postgres; this is
+ * what the status route reports and what the tests pin. */
+export function onboardingComputeCompletion(saved, steps = ONBOARDING_STEPS) {
+  const spec = onboardingRequiredSpec(steps);
+  for (const [stepKey, keys] of Object.entries(spec)) {
+    const row = saved && saved[stepKey];
+    const answers = row && row.answers ? row.answers : null;
+    if (!answers) return false;
+    for (const key of keys) {
+      if (!onboardingAnswered(answers[key])) return false;
+    }
+  }
+  return true;
+}
+
+/* Only keys this step actually asks for survive, so a post carrying
+ * `onboarding_completed_at` or somebody else's key stores nothing. Strings
+ * are trimmed and capped; anything else is passed through as given, because
+ * a multi-select is a legitimate array. */
+export function onboardingSanitizeAnswers(step, raw) {
+  const spec = onboardingStep(step);
+  if (!spec || !raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out = {};
+  for (const { key } of spec.keys) {
+    if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+    const value = raw[key];
+    if (typeof value === "string") out[key] = clip(value.trim(), ONBOARDING_ANSWER_MAX);
+    else if (Array.isArray(value)) {
+      out[key] = value
+        .filter((v) => typeof v === "string")
+        .map((v) => clip(v.trim(), ONBOARDING_ANSWER_MAX))
+        .filter((v) => v !== "");
+    } else if (typeof value === "number" || typeof value === "boolean") out[key] = value;
+    // null, objects and functions are dropped.
+  }
+  return out;
+}
+
+/* ONBOARDING_TEST_EMAILS, parsed. Comma or whitespace separated, compared
+ * lowercased. An empty or missing list matches nothing, so test-mode orders
+ * are dropped by default. */
+export function onboardingTestEmails(env) {
+  return String((env && env.ONBOARDING_TEST_EMAILS) || "")
+    .split(/[\s,;]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => s !== "");
+}
+
+export function onboardingIsTestEmail(env, email) {
+  const clean = normKey(email);
+  if (!clean) return false;
+  return onboardingTestEmails(env).includes(clean);
+}
+
+/* Which cohort a new order joins. Null when the var is missing or not a
+ * positive integer: the caller then skips the write rather than guessing. */
+export function onboardingCurrentCohort(env) {
+  const raw = String((env && env.COHORT_CURRENT) || "").trim();
+  if (!/^[0-9]+$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+function onboardingGateEnabled(env) {
+  return String(env && env.ONBOARDING_GATE_ENABLED) === "true";
+}
+
+function onboardingWhatsappUrl(env) {
+  const url = String((env && env.WHATSAPP_INVITE_URL) || "").trim();
+  return url || null;
+}
+
+/* The same KV namespace, window and per-IP key the Cohort 1 limiter uses,
+ * with its own prefix so onboarding writes never spend a member's sign-in
+ * attempts. The one difference is deliberate: this FAILS CLOSED. A missing
+ * or unreadable namespace blocks the write, where portalRateLimited allows
+ * it. Sign-in has to survive a KV outage; saving step 2 does not. */
+async function onboardingRateLimited(request, env, prefix) {
+  const kv = env.PORTAL_LOGIN_RL;
+  if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function") return true;
+
+  const window = Math.floor(Date.now() / 1000 / PORTAL_LOGIN_WINDOW_SECONDS);
+  const key = `onboarding-${prefix}:${portalLoginIp(request)}:${window}`;
+
+  let count = 0;
+  try {
+    count = Number(await kv.get(key)) || 0;
+  } catch {
+    return true;
+  }
+  if (count >= ONBOARDING_MAX_WRITES) return true;
+
+  try {
+    await kv.put(key, String(count + 1), { expirationTtl: PORTAL_LOGIN_WINDOW_SECONDS + 60 });
+  } catch {
+    return true;
+  }
+  return false;
+}
+
+/* One RPC, service-role, returning the parsed body or null. */
+async function onboardingRpc(sb, fn, args) {
+  try {
+    const res = await fetch(`${sb.base}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: sb.headers,
+      body: JSON.stringify(args),
+    });
+    if (!res.ok) {
+      console.log("[onboarding] rpc", fn, "status", res.status);
+      return null;
+    }
+    return await res.json();
+  } catch (err) {
+    console.error("[onboarding] rpc", fn, "threw", err && err.message ? err.message : "unknown");
+    return null;
+  }
+}
+
+/* Is this one of the new routes? Kept as a function rather than folded into
+ * the Cohort 1 preflight regex, so that regex is provably unchanged. */
+function isPortalOnboardingPath(path) {
+  return /^(.*)\/portal-onboarding\/(status|step|plus-one|whatsapp-click|session)$/.test(path);
+}
+
+/* Token in, verified member payload out, using the helper the portal already
+ * uses. Only the token branch is ever exercised: no onboarding route accepts
+ * a passcode. Returns null when the session is not good. */
+async function onboardingVerifiedSession(sb, token) {
+  if (!token) return null;
+  return portalPayloadFromBody(sb, { token });
+}
+
+/* The token as the browser sends it: Authorization: Bearer <token> first,
+ * then ?token= for the GET, then the JSON body for the POSTs. */
+function onboardingToken(request, url, body) {
+  const auth = String(request.headers.get("Authorization") || "").trim();
+  const bearer = /^Bearer\s+(.+)$/i.exec(auth);
+  if (bearer) return bearer[1].trim();
+  if (url && url.searchParams.get("token")) return String(url.searchParams.get("token")).trim();
+  return String(body?.token ?? "").trim();
+}
+
+// ---- GET /portal-onboarding/status ----------------------------------------
+async function handleOnboardingStatus(request, env, url) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  const cohort = onboardingCurrentCohort(env);
+  if (cohort === null) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  if (await onboardingRateLimited(request, env, "status")) {
+    return json({ ok: false, error: "rate_limited" }, 429, cors);
+  }
+
+  const token = onboardingToken(request, url, null);
+  if (!(await onboardingVerifiedSession(sb, token))) return json({ ok: false }, 401, cors);
+
+  const status = await onboardingRpc(sb, "portal_onboarding_status", {
+    p_token: token,
+    p_cohort: cohort,
+  });
+  if (!status) return json({ ok: false, error: "unavailable" }, 503, cors);
+  if (status.ok !== true) {
+    // A member with no row for this cohort is not an error: they are a
+    // Cohort 1 member signing in, and the page should leave them alone.
+    return json({ ok: false, error: status.error || "not_in_cohort" }, 403, cors);
+  }
+
+  const saved = status.steps || {};
+  return json({
+    ok: true,
+    cohort,
+    role: status.role,
+    track: status.track,
+    track_locked: status.track_locked === true,
+    plus_one_status: status.plus_one_status,
+    whatsapp_clicked_at: status.whatsapp_clicked_at,
+    whatsapp_url: onboardingWhatsappUrl(env),
+    onboarding_completed_at: status.onboarding_completed_at,
+    // Recomputed here from the saved answers, so the page and the gate agree.
+    completed: onboardingComputeCompletion(saved),
+    gate_enabled: onboardingGateEnabled(env),
+    question_set_version: ONBOARDING_QUESTION_SET_VERSION,
+    // Step 1 always asks for the track. There is no pre-fill: the only place
+    // a track could come from is this questionnaire, so offering one would
+    // mean answering the question on the member's behalf. A track already
+    // saved comes back in that step's `answers` like any other answer.
+    steps: ONBOARDING_STEPS.map((s) => ({
+      step: s.step,
+      keys: s.keys.map((k) => ({ key: k.key, required: k.required })),
+      answers: (saved[String(s.step)] && saved[String(s.step)].answers) || {},
+    })),
+  }, 200, cors);
+}
+
+// ---- POST /portal-onboarding/step -----------------------------------------
+async function handleOnboardingStep(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  const cohort = onboardingCurrentCohort(env);
+  if (cohort === null) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  if (await onboardingRateLimited(request, env, "step")) {
+    return json({ ok: false, error: "rate_limited" }, 429, cors);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = onboardingToken(request, null, body);
+  if (!(await onboardingVerifiedSession(sb, token))) return json({ ok: false }, 401, cors);
+
+  const step = body?.step == null ? null : Number(body.step);
+  if (!Number.isSafeInteger(step) || !onboardingStep(step)) {
+    return json({ ok: false, error: "unknown_step" }, 400, cors);
+  }
+
+  const answers = onboardingSanitizeAnswers(step, body?.answers);
+  if (!answers) return json({ ok: false, error: "bad_answers" }, 400, cors);
+
+  // Track is checked here as well as in Postgres: a bad value should read as
+  // a bad request, not as a refused write.
+  if (Object.prototype.hasOwnProperty.call(answers, "track")
+      && !ONBOARDING_TRACKS.includes(answers.track)) {
+    return json({ ok: false, error: "bad_track" }, 400, cors);
+  }
+
+  const saved = await onboardingRpc(sb, "portal_onboarding_save_step", {
+    p_token: token,
+    p_cohort: cohort,
+    p_step: step,
+    p_version: ONBOARDING_QUESTION_SET_VERSION,
+    p_answers: answers,
+    p_required: onboardingRequiredSpec(),
+  });
+  if (!saved) return json({ ok: false, error: "unavailable" }, 503, cors);
+  if (saved.ok !== true) {
+    const code = saved.error === "track_locked" ? 409
+      : saved.error === "not_in_cohort" ? 403
+      : saved.error === "bad_track" ? 400 : 401;
+    return json({ ok: false, error: saved.error || "refused", track: saved.track }, code, cors);
+  }
+
+  return json({
+    ok: true,
+    step,
+    completed: saved.completed === true,
+    onboarding_completed_at: saved.onboarding_completed_at,
+    track: saved.track,
+    track_locked: saved.track_locked === true,
+  }, 200, cors);
+}
+
+// ---- POST /portal-onboarding/plus-one -------------------------------------
+//
+// One call. portal_onboarding_add_plus_one re-validates, writes the
+// portal_members row (through portal_upsert_member itself, so the two cannot
+// drift) and inserts the cohort row inside a single transaction. If any part
+// of it fails the whole thing unwinds, so there is no half-added second seat
+// and no orphaned member row for the team to find later.
+async function handleOnboardingPlusOne(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  const cohort = onboardingCurrentCohort(env);
+  if (cohort === null) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  if (await onboardingRateLimited(request, env, "plus-one")) {
+    return json({ ok: false, error: "rate_limited" }, 429, cors);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = onboardingToken(request, null, body);
+  if (!(await onboardingVerifiedSession(sb, token))) return json({ ok: false }, 401, cors);
+
+  const email = normKey(body?.plus_one_email ?? body?.email ?? "");
+  const fullName = clip(String(body?.plus_one_name ?? body?.name ?? "").trim(), 200);
+  if (!EMAIL_RE.test(email)) return json({ ok: false, error: "bad_email" }, 400, cors);
+
+  // The one call. Validation, the portal_members row and the cohort row all
+  // happen inside it, so there is nothing to unwind here on a refusal.
+  const added = await onboardingRpc(sb, "portal_onboarding_add_plus_one", {
+    p_token: token,
+    p_cohort: cohort,
+    p_email: email,
+    p_full_name: fullName,
+  });
+  if (!added) return json({ ok: false, error: "unavailable" }, 503, cors);
+  if (added.ok !== true) {
+    const code = added.error === "already_set" || added.error === "already_in_cohort" ? 409
+      : added.error === "not_in_cohort" || added.error === "not_a_buyer" ? 403
+      : added.error === "bad_email" || added.error === "same_as_buyer" ? 400
+      : added.error === "write failed" ? 503 : 401;
+    return json({ ok: false, error: added.error || "refused" }, code, cors);
+  }
+
+  return json({
+    ok: true,
+    plus_one_email: added.plus_one_email || email,
+    plus_one_status: "added",
+    whatsapp_url: onboardingWhatsappUrl(env),
+  }, 200, cors);
+}
+
+// ---- POST /portal-onboarding/whatsapp-click -------------------------------
+async function handleOnboardingWhatsappClick(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  const cohort = onboardingCurrentCohort(env);
+  if (cohort === null) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  if (await onboardingRateLimited(request, env, "whatsapp")) {
+    return json({ ok: false, error: "rate_limited" }, 429, cors);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = onboardingToken(request, null, body);
+  if (!(await onboardingVerifiedSession(sb, token))) return json({ ok: false }, 401, cors);
+
+  const hit = await onboardingRpc(sb, "portal_onboarding_whatsapp_click", {
+    p_token: token,
+    p_cohort: cohort,
+  });
+  if (!hit) return json({ ok: false, error: "unavailable" }, 503, cors);
+  if (hit.ok !== true) {
+    return json({ ok: false, error: hit.error || "refused" },
+      hit.error === "not_in_cohort" ? 403 : 401, cors);
+  }
+
+  return json({
+    ok: true,
+    whatsapp_clicked_at: hit.whatsapp_clicked_at,
+    whatsapp_url: onboardingWhatsappUrl(env),
+  }, 200, cors);
+}
+
+// ---- POST /portal-onboarding/session --------------------------------------
+//
+// The Cohort 2 read. /portal-session is untouched and still serves Cohort 1.
+async function handleOnboardingSession(request, env) {
+  const cors = portalDownloadCors(request);
+  const sb = supabaseService(env);
+  if (!sb) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  const cohort = onboardingCurrentCohort(env);
+  if (cohort === null) return json({ ok: false, error: "unavailable" }, 503, cors);
+
+  if (await onboardingRateLimited(request, env, "session")) {
+    return json({ ok: false, error: "rate_limited" }, 429, cors);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const token = onboardingToken(request, null, body);
+  if (!(await onboardingVerifiedSession(sb, token))) return json({ ok: false }, 401, cors);
+
+  const payload = await onboardingRpc(sb, "portal_session_read_v2", {
+    p_token: token,
+    p_cohort: cohort,
+    p_gate_enabled: onboardingGateEnabled(env),
+  });
+  if (!payload) return json({ ok: false, error: "unavailable" }, 503, cors);
+  if (payload.ok !== true) {
+    return json({ ok: false, error: payload.error || "refused" },
+      payload.error === "not_in_cohort" ? 403 : 401, cors);
+  }
+  return json(payload, 200, cors);
+}
+
+/* ---- the purchase side ---------------------------------------------------
+ *
+ * Called from the ThriveCart webhook, after everything that was already
+ * there. Never throws: a failure here must not change the 200 ThriveCart
+ * gets, exactly like the portal_members upsert it sits beside.
+ *
+ * Test mode: a test order is written only when the buyer is on
+ * ONBOARDING_TEST_EMAILS, and then with is_test = true so it can be found and
+ * cleared later. Every other test order is dropped.
+ */
+async function onboardingCohortFromPurchase(env, { email, orderId, isLive, isTest }, tag) {
+  const cohort = onboardingCurrentCohort(env);
+  if (cohort === null) {
+    console.log(tag, "cohort: SKIPPED - COHORT_CURRENT is not set to a positive integer");
+    return null;
+  }
+  const sb = supabaseService(env);
+  if (!sb) {
+    console.log(tag, "cohort: SKIPPED - Supabase is not configured on the worker");
+    return null;
+  }
+  const clean = normKey(email);
+  if (!EMAIL_RE.test(clean)) {
+    console.log(tag, "cohort: SKIPPED - not a valid email");
+    return null;
+  }
+
+  if (!isLive) {
+    if (!(isTest && onboardingIsTestEmail(env, clean))) {
+      console.log(tag, "cohort: SKIPPED - test-mode order and the buyer is not on ONBOARDING_TEST_EMAILS");
+      return null;
+    }
+  }
+
+  const result = await onboardingRpc(sb, "portal_cohort_upsert_member", {
+    p_email: clean,
+    p_cohort: cohort,
+    p_role: "buyer",
+    p_order_id: String(orderId || ""),
+    p_buyer_email: null,
+    p_is_test: !isLive,
+  });
+  console.log(tag, "cohort:", result && result.ok === true
+    ? `upsert cohort ${cohort} ok, created=${result.created === true}, is_test=${!isLive}`
+    : "upsert FAILED");
+  return result;
+}
+
+/* A refund switches off that order's rows for the current cohort only: the
+ * buyer and the second seat that hangs off them. portal_members is never
+ * touched, so a refunded Cohort 2 buyer who is also a Cohort 1 member keeps
+ * the Cohort 1 portal they paid for. */
+async function onboardingCohortFromRefund(env, { orderId }, tag) {
+  const cohort = onboardingCurrentCohort(env);
+  if (cohort === null) {
+    console.log(tag, "cohort refund: SKIPPED - COHORT_CURRENT is not set");
+    return null;
+  }
+  const sb = supabaseService(env);
+  if (!sb) {
+    console.log(tag, "cohort refund: SKIPPED - Supabase is not configured");
+    return null;
+  }
+  const order = String(orderId || "").trim();
+  if (!order) {
+    console.log(tag, "cohort refund: SKIPPED - the refund carried no order id");
+    return null;
+  }
+
+  const result = await onboardingRpc(sb, "portal_cohort_deactivate_by_order", {
+    p_order_id: order,
+    p_cohort: cohort,
+  });
+  console.log(tag, "cohort refund:", result && result.ok === true
+    ? `cohort ${cohort} deactivated buyers=${result.buyers} second_seats=${result.second_seats}`
+    : "deactivate FAILED");
+  return result;
 }
