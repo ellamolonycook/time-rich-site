@@ -34,6 +34,20 @@ const THANKS = SITE + '/nominate/thanks/index.html';
 const ENDPOINT = 'https://time-rich-forms.timerich.workers.dev/nominations';
 const WEBHOOK = 'https://hooks.slack.com/services/T0/B0/dontlogme';
 
+/* Which service a request went to is decided by PARSING the URL, never by
+ * looking for a host inside it. "api.resend.com/emails" appearing somewhere
+ * in a string is not the same thing as a request having been made to it:
+ * https://evil.example/?x=api.resend.com/emails contains it and is not it. */
+const host = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+const urlPath = (u) => { try { return new URL(u).pathname; } catch { return ''; } };
+const isResendEmail = (u) => host(u) === 'api.resend.com' && urlPath(u) === '/emails';
+const isSlackWebhook = (u) => host(u) === 'hooks.slack.com';
+
+// The part of the webhook that is actually the secret. Asserting the log does
+// not contain THIS is stricter than asserting it does not contain the whole
+// URL, and it is not a substring check against a URL.
+const WEBHOOK_SECRET = urlPath(WEBHOOK);
+
 /* =====================================================================
  * 1. The Worker route.
  * ===================================================================== */
@@ -84,8 +98,8 @@ globalThis.fetch = async (url, init) => {
     url: u, init,
     body: init && typeof init.body === 'string' ? JSON.parse(init.body) : null,
   });
-  if (u.includes('hooks.slack.com')) return new Response('ok', { status: 200 });
-  if (u.includes('api.resend.com/emails')) {
+  if (isSlackWebhook(u)) return new Response('ok', { status: 200 });
+  if (isResendEmail(u)) {
     state.resendCalls++;
     // resendPlan lets one send succeed and the next fail, which is the only
     // way to exercise "the first copy never went, the failure note did".
@@ -135,8 +149,8 @@ async function post(body, opts = {}) {
 }
 
 const notion = () => state.calls.find((c) => c.url.endsWith('/v1/pages'));
-const emails = () => state.calls.filter((c) => c.url.includes('api.resend.com/emails'));
-const slack = () => state.calls.find((c) => c.url.includes('hooks.slack.com'));
+const emails = () => state.calls.filter((c) => isResendEmail(c.url));
+const slack = () => state.calls.find((c) => isSlackWebhook(c.url));
 const props = () => notion().body.properties;
 const bodyText = () => notion().body.children.map((b) => b.paragraph.rich_text[0].text.content);
 
@@ -572,7 +586,7 @@ console.log('\n/nominations — the team email');
     emails()[0].body.subject === 'Nomination (self): Grace Hopper', emails()[0].body.subject);
 
   // The order is the point: if Notion is down, the answers are in an inbox.
-  const emailAt = state.calls.findIndex((c) => c.url.includes('api.resend.com/emails'));
+  const emailAt = state.calls.findIndex((c) => isResendEmail(c.url));
   const notionAt = state.calls.findIndex((c) => c.url.endsWith('/v1/pages'));
   check('and it goes out BEFORE the Notion write, not after',
     emailAt > -1 && notionAt > -1 && emailAt < notionAt, [emailAt, notionAt]);
@@ -601,9 +615,14 @@ console.log('\n/nominations — the Slack alert');
   await post(SELF);
   check('it posts to the Time Rich Forms webhook', !!slack(), state.calls.map((c) => c.url));
   check('with the nominee in it', slack().body.blocks[0].text.text.includes('Grace Hopper'));
-  check('and a link to the row', JSON.stringify(slack().body.blocks).includes('notion.so/page-n'));
-  check('the webhook URL is never logged', !state.logs.join(' ').includes(WEBHOOK),
-    state.logs);
+  // The link is pulled out of the mrkdwn and parsed, rather than looked for
+  // as a substring of the whole serialised block.
+  const context = slack().body.blocks.find((b) => b.type === 'context');
+  const linked = ((context && context.elements[0].text).match(/^<([^|]+)\|/) || [])[1] || '';
+  check('and a link to the row',
+    host(linked) === 'notion.so' && urlPath(linked) === '/page-n', linked);
+  check('the webhook URL is never logged',
+    !state.logs.join(' ').includes(WEBHOOK_SECRET), state.logs);
 
   const off = await post(SELF, { env: { NOMINATIONS_SLACK_ENABLED: 'false' } });
   check('with the switch off nothing is posted', off.status === 200 && !slack());
@@ -661,7 +680,7 @@ console.log('\n/nominations — what the failed write is allowed to log');
     !['grace@example.com', 'Arlington, United States', 'loom.com/share/abc123',
       '40 sales calls booked in a month'].some((x) => log.includes(x)), state.logs);
   check('nor the Notion token, nor the Slack webhook',
-    !log.includes('secret_test') && !log.includes(WEBHOOK) && !log.includes('re_test'),
+    !log.includes('secret_test') && !log.includes(WEBHOOK_SECRET) && !log.includes('re_test'),
     state.logs);
 }
 
@@ -677,7 +696,7 @@ console.log('\n/nominations — email fails, Notion is written anyway');
   check('and Slack still gets the row', !!slack());
 
   // The order matters: a refused email must not stop the write.
-  const emailAt = state.calls.findIndex((c) => c.url.includes('api.resend.com/emails'));
+  const emailAt = state.calls.findIndex((c) => isResendEmail(c.url));
   const notionAt = state.calls.findIndex((c) => c.url.endsWith('/v1/pages'));
   check('the write was still attempted after the email was refused',
     emailAt > -1 && notionAt > emailAt, [emailAt, notionAt]);
