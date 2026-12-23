@@ -1,2 +1,5 @@
 /portal/*
   X-Robots-Tag: noindex
+
+/nominate/*
+  X-Robots-Tag: noindex

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Nomination received · Superhuman Founders</title>
+<meta name="description" content="Your Speaker &amp; Mentor nomination is in. We read every nomination ourselves and reply to everyone by the week of 18 January 2027." />
+<link rel="canonical" href="https://superhumanfounders.com/nominate/thanks/" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#FFFEF6" />
+<link rel="icon" type="image/png" sizes="512x512" href="/sf-logo.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/sf-logo.png" />
+<link rel="preload" href="/portal/assets/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../nominate.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/nominate/">
+      <span class="smark" aria-hidden="true"></span>
+      <span class="lock">
+        <b>Superhuman</b>
+        <small>Founders</small>
+      </span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap thanks">
+    <span class="pill">Nomination received</span>
+    <h1 id="confirmHead" tabindex="-1">You&rsquo;re in.</h1>
+    <p class="lead" id="confirmSub">We read every nomination ourselves, and we&rsquo;ll reply to everyone by the week of 18 January 2027.</p>
+    <div class="again">
+      <p id="againAsk">Know someone who should be on this list too?</p>
+      <a class="btn" id="againBtn" href="/nominate/">Nominate them</a>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    &copy; 2027 Superhuman Founders &middot; <a href="https://superhumanfounders.com/fellowship/">The accelerator</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Which of the two thank-yous to show, left behind by the form. The page
+   * ships the "Myself" wording, so a direct visit with nothing stored still
+   * reads correctly.
+   *
+   * The nominee's name is somebody's typing. It only ever reaches the page
+   * through textContent -- never innerHTML, and never an attribute -- so a
+   * name containing markup is shown as the characters that were typed. */
+  var state = null;
+  try {
+    var raw = localStorage.getItem('sfNominateThanks');
+    if (raw) state = JSON.parse(raw);
+  } catch (e) {}
+  try { localStorage.removeItem('sfNominateThanks'); } catch (e) {}
+
+  var head = document.getElementById('confirmHead');
+
+  if (state && typeof state === 'object' && state.nominating === 'Someone else') {
+    var name = String(state.nominee == null ? '' : state.nominee).trim();
+    head.textContent = name
+      ? 'Thank you for putting ' + name + ' forward.'
+      : 'Thank you for putting them forward.';
+    document.getElementById('confirmSub').textContent =
+      'We’ll reach out to them, and we’ll only say it was you if you said yes.';
+    document.getElementById('againAsk').textContent = 'Know someone else?';
+    document.getElementById('againBtn').textContent = 'Nominate another person';
+  }
+
+  if (head) { try { head.focus({ preventScroll: true }); } catch (e) { head.focus(); } }
+})();
+</script>
+</body>
+</html>

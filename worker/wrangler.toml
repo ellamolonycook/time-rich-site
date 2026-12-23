@@ -286,3 +286,47 @@ NOTION_SC_LEADS_DATABASE_ID = "437ca5eb-e557-8155-8e64-da25d1788df1"
 # IMPORTANT: connect the SAME Notion integration (NOTION_TOKEN) to this
 # database (••• -> Connections) or writes will 404.
 NOTION_FEEDBACK_DATABASE_ID = "177859e4-4d01-4dfb-a036-7ca89fadc168"
+
+# Speaker & Mentor Nominations (POST /nominations) -> its own Notion database.
+# The form lives at superhumanfounders.com/nominate/ and nowhere else: that
+# route keeps its own, narrower CORS list rather than reading ALLOWED_ORIGIN.
+#
+# It is also the only public form here that is RATE LIMITED, per IP, on the
+# PORTAL_LOGIN_RL namespace above with its own key prefix. That limiter FAILS
+# CLOSED, unlike the portal sign-in one: with the namespace unbound or
+# unreadable every POST is refused 429. Sign-in has to survive a KV outage; a
+# nomination that has to be sent again a minute later does not.
+#
+# All three variables below are plain [vars] and not secrets. None of them is
+# sensitive, each one should be visible in this file in the state it is in, and
+# a [vars] entry wins over anything set by hand in the Cloudflare dashboard.
+#
+#   1. The database. EMPTY MEANS OFF: the route answers 503 "not configured"
+#      and writes nothing at all, so the page can ship before the database
+#      exists. Paste the id from the database URL once it does.
+#
+#      IMPORTANT: connect the SAME Notion integration (NOTION_TOKEN) to this
+#      database (••• -> Connections) or every write will 404.
+NOMINATIONS_NOTION_DB = "43fca5ebe55781e288f3ce391c1cc8e1"
+
+#   2. Where the team's copy of each nomination is emailed, comma separated.
+#      It goes out through the existing RESEND_API_KEY and the ONBOARDING_FROM
+#      / PORTAL_PASSCODE_FROM sender, BEFORE the Notion write, so the answers
+#      are in an inbox before anything that can fail is attempted -- the order
+#      /sf-fellowship and /partner-application settled on.
+#
+#      This inbox is also the route's safety net, so leaving it empty is not
+#      free. When the Notion write fails the team is emailed a second time,
+#      with the same answers and a "Notion write failed" line saying the row
+#      has to be added by hand, and the nominator still sees the thank-you
+#      page because their nomination IS captured. With this empty there is no
+#      net: a failed write is then the one case the nominator is shown an
+#      error, so their browser keeps the answers and they can send again.
+NOMINATIONS_TEAM_INBOX = ""
+
+#   3. The Slack alert, on the existing SLACK_FORMS_WEBHOOK_URL secret (the
+#      Time Rich Forms webhook, the same one /feedback posts to). It must read
+#      exactly "true" -- "TRUE", "1" and anything else all mean off. The post
+#      happens after the row is already in Notion and inside waitUntil, so it
+#      can never slow a nomination down or fail one.
+NOMINATIONS_SLACK_ENABLED = "false"
