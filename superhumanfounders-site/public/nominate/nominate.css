@@ -1,0 +1,250 @@
+/* Speaker & Mentor Nominations — superhumanfounders.com/nominate/
+ *
+ * Superhuman Founders palette, light only. Cream ground, Deep green type and
+ * primary buttons, Sage fills, Muted for secondary copy. Dim is an accent for
+ * display-size text ONLY: it is 3.7:1 on cream, which passes AA at large
+ * sizes and fails it everywhere else.
+ *
+ * Contrast on the cream ground (#FFFEF6):
+ *   Deep green #2C3422  12.8:1   body, headings, buttons
+ *   Muted      #5B6449   6.2:1   secondary copy, helpers
+ *   Dim        #7E8768   3.7:1   numerals only, 24px and up
+ *   Deep green on Sage   9.4:1   selected options, filled cards
+ *
+ * No Time Rich branding anywhere on this page: it is the Superhuman Founders
+ * line-up, so the S-mark and Ella are the only marks it carries.
+ */
+@font-face{
+  font-family:"Inter";
+  font-weight:300 800;
+  font-display:swap;
+  src:url("../portal/assets/fonts/Inter-Variable.woff2") format("woff2-variations");
+}
+
+:root{
+  --cream:#FFFEF6;
+  --deep:#2C3422;
+  --sage:#DCDEBF;
+  --muted:#5B6449;
+  --dim:#7E8768;
+
+  --bg:#FFFEF6;
+  --card:#FCFCF4;
+  --tint:#F2F3E4;
+  --fill:#DCDEBF;
+  --line:rgba(44,52,34,.13);
+  --line-2:rgba(44,52,34,.26);
+  --red:#8A3A22;
+
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:16px;
+  --r-sm:10px;
+
+  /* Screen transition, lifted from the fellowship form engine. */
+  --q-travel:28px;
+  --q-exit:240ms;
+  --q-enter:380ms;
+  --q-offset:60ms;
+  --q-stagger:45ms;
+  --q-ease:cubic-bezier(.16,1,.3,1);
+
+  color-scheme:light;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-gutter:stable}
+html,body{max-width:100%;overflow-x:clip}
+body{
+  background:var(--bg);color:var(--deep);
+  font-family:var(--body);font-size:17px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  font-feature-settings:"cv11","ss01";
+  min-height:100vh;display:flex;flex-direction:column;
+}
+h1,h2,h3{color:var(--deep);font-weight:700;line-height:1.06;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:break-word}
+a{color:inherit}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--sage);color:var(--deep)}
+:focus-visible{outline:2px solid var(--deep);outline-offset:3px;border-radius:8px}
+.q-title[tabindex="-1"]:focus,#introHead:focus,#confirmHead:focus{outline:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.wrap{width:100%;max-width:680px;margin:0 auto;padding:0 20px}
+
+/* ---- top bar ---------------------------------------------------------- */
+.topbar{border-bottom:1px solid var(--line);background:rgba(255,254,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-height:44px}
+/* The ribbon S, as a mask, so it takes Deep green rather than the PNG's own
+   colour. The same asset the portal sidebar uses. */
+.smark{width:28px;height:31px;flex:none;background:var(--deep);
+  -webkit-mask:url("../portal/assets/s-mark.png") center/contain no-repeat;
+  mask:url("../portal/assets/s-mark.png") center/contain no-repeat}
+.lock{display:flex;flex-direction:column;gap:4px;line-height:1}
+.lock b{font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--deep)}
+.lock small{font-size:8.5px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+
+.progress{display:flex;align-items:center;gap:12px;min-width:0}
+.progress[hidden]{display:none}
+.bar{width:92px;height:5px;border-radius:99px;background:var(--fill);overflow:hidden}
+.bar-fill{height:100%;width:100%;border-radius:99px;background:var(--deep);
+  transform:scaleX(0);transform-origin:left center;transition:transform .22s ease}
+.progress-label{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* At 320px the wordmark, the bar and "4 of 10" together are wider than the
+   screen. The count is the part that must not wrap or shrink, so the bar gives
+   up the room instead. */
+@media (max-width:400px){
+  .topbar-inner{gap:10px}
+  .bar{width:56px}
+  .lock b{font-size:15px}
+}
+
+main{flex:1 0 auto;padding:34px 0 88px}
+@media (min-width:700px){ main{padding:56px 0 112px} }
+
+/* ---- screen engine ---------------------------------------------------- */
+#nomForm{position:relative}
+.screen[hidden]{display:none}
+.screen.is-leaving{position:absolute;top:0;left:0;right:0;pointer-events:none}
+.screen.q-will{will-change:transform,opacity}
+.screen.q-exit{transition:transform var(--q-exit) var(--q-ease),opacity var(--q-exit) var(--q-ease)}
+.screen.q-below{transform:translateY(var(--q-travel));opacity:0}
+.screen.q-above{transform:translateY(calc(-1 * var(--q-travel)));opacity:0}
+.screen.q-in-below > *,
+.screen.q-in-above > *,
+.screen.q-in-run > *{will-change:transform,opacity}
+.screen.q-in-below > *{opacity:0;transform:translateY(var(--q-travel))}
+.screen.q-in-above > *{opacity:0;transform:translateY(calc(-1 * var(--q-travel)))}
+.screen.q-in-run > *{
+  transition:opacity var(--q-enter) var(--q-ease),transform var(--q-enter) var(--q-ease);
+  transition-delay:calc(var(--q-offset) + var(--i,0) * var(--q-stagger));
+}
+#nomForm.q-busy .opt,#nomForm.q-busy .btn{transition:none}
+@media (prefers-reduced-motion:reduce){
+  .screen.q-exit,.screen.q-in-run > *{transition:none}
+  .screen.q-will,.screen.q-in-below > *,.screen.q-in-above > *,.screen.q-in-run > *{will-change:auto}
+  .screen.q-below,.screen.q-above,
+  .screen.q-in-below > *,.screen.q-in-above > *{transform:none;opacity:1}
+  .screen.is-leaving{display:none}
+  .bar-fill{transition:none}
+}
+
+/* ---- question furniture ----------------------------------------------- */
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--fill);color:var(--deep);
+  border-radius:99px;padding:7px 15px;font-size:12px;font-weight:600;letter-spacing:.11em;
+  text-transform:uppercase;margin-bottom:18px}
+.q-eyebrow{display:block;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:13px}
+.q-title{font-size:clamp(26px,4.6vw,37px);margin-bottom:10px}
+.q-help{font-size:15.5px;color:var(--muted);margin-bottom:22px}
+.q-help a{text-decoration:underline;text-underline-offset:3px}
+.q-title + .q-block,.q-help + .q-block{margin-top:22px}
+
+.q-block{margin-top:28px}
+.q-label{font-size:17.5px;font-weight:700;letter-spacing:-.02em;line-height:1.3;color:var(--deep);margin-bottom:10px}
+.q-label .q-note{display:block;font-weight:400;font-size:14.5px;letter-spacing:0;color:var(--muted);margin-top:6px}
+.q-label .q-note a{text-decoration:underline;text-underline-offset:3px}
+
+.q-field input[type=text],
+.q-field input[type=email],
+.q-field input[type=url],
+.q-field textarea{
+  width:100%;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:15px 16px;font-size:17px;line-height:1.5;color:var(--deep);font-family:var(--body);
+  min-height:52px;
+}
+.q-field textarea{resize:vertical}
+.q-field input::placeholder,.q-field textarea::placeholder{color:var(--muted);opacity:.85}
+.q-field input:focus,.q-field textarea:focus{outline:none;border-color:var(--deep);box-shadow:0 0 0 3px rgba(44,52,34,.18)}
+.q-field input[aria-invalid="true"],.q-field textarea[aria-invalid="true"]{border-color:var(--red)}
+.q-error{display:block;margin-top:10px;min-height:1px;font-size:14.5px;color:var(--red)}
+
+.q-opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:left;
+  background:var(--card);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:14px 16px;
+  font-size:16.5px;line-height:1.35;color:var(--deep);cursor:pointer;
+  transition:border-color .12s ease,background .12s ease,transform .12s ease}
+.opt:hover{border-color:var(--deep);background:var(--tint)}
+.opt[aria-pressed="true"]{border-color:var(--deep);background:var(--deep);color:var(--cream)}
+.opt[aria-pressed="true"] .opt-key{background:var(--sage);color:var(--deep);border-color:transparent}
+.opt .opt-key{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+  border:1px solid var(--line-2);border-radius:6px;font-size:12px;font-weight:600;color:var(--muted)}
+/* A group with one option is a tick box, not a list. A "1" next to it reads
+   like a numbering mistake, so the key is dropped; the number shortcut still
+   works for anyone who tries it. */
+.q-opts > .opt:only-child .opt-key{display:none}
+
+/* The short answer an "Other" option asks for, revealed only once it is on. */
+.q-other{margin-top:10px}
+.q-other[hidden]{display:none}
+
+.q-actions{display:flex;align-items:center;gap:12px;margin-top:28px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;
+  font-weight:700;font-size:16px;letter-spacing:.005em;text-decoration:none;
+  padding:14px 28px;border-radius:var(--r-sm);background:var(--deep);color:var(--cream);border:none;cursor:pointer;
+  transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+.btn:hover{transform:translateY(-2px);background:#3D4730;box-shadow:0 12px 28px -14px rgba(44,52,34,.6)}
+.btn:disabled{opacity:.6;cursor:wait;transform:none;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line-2);font-weight:500}
+.btn.ghost:hover{border-color:var(--deep);color:var(--deep);background:transparent;box-shadow:none}
+.btn-back{min-height:44px;padding:11px 18px;font-size:15px}
+.hint{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+@media (max-width:560px){ .hint{display:none} }
+
+/* ---- intro ------------------------------------------------------------ */
+.intro h1{font-size:clamp(31px,6.4vw,50px);letter-spacing:-.045em}
+.intro .lead{font-size:18px;color:var(--muted);margin-top:18px;max-width:34em}
+.intro .lead + .lead{margin-top:14px}
+.intro .lead strong{color:var(--deep);font-weight:600}
+.intro .lead a{text-decoration:underline;text-underline-offset:3px}
+
+.portrait{margin-top:26px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--tint)}
+.portrait img{width:100%;height:auto;aspect-ratio:4 / 5;object-fit:cover;object-position:center 18%}
+@media (min-width:640px){
+  .intro-top{display:grid;grid-template-columns:1fr 200px;gap:28px;align-items:start}
+  .portrait{margin-top:6px}
+}
+
+.presents{margin-top:24px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--tint);font-size:15.5px;color:var(--muted)}
+.presents a{color:var(--deep);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* Numbered cards: the three lanes and the two formats. The numeral is Dim at
+   display size, which is the only place Dim is allowed. */
+.cards{margin-top:34px}
+.cards-head{font-size:clamp(21px,3.4vw,27px);letter-spacing:-.03em}
+.cards-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.card{display:flex;gap:16px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:18px 20px}
+.card-n{flex:none;font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-.05em;color:var(--dim);
+  font-variant-numeric:tabular-nums;min-width:1.4ch}
+.card-body b{display:block;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--deep);line-height:1.25}
+.card-body span{display:block;margin-top:6px;font-size:15.5px;color:var(--muted);line-height:1.5}
+
+.notfor{margin-top:24px;padding:16px 18px;border:1px solid var(--line-2);border-radius:var(--r)}
+.notfor b{display:block;font-size:15px;font-weight:700;color:var(--deep);letter-spacing:-.01em}
+.notfor span{display:block;margin-top:5px;font-size:15.5px;color:var(--muted)}
+
+.facts{list-style:none;margin:26px 0 0;padding:20px 0 0;border-top:1px solid var(--line);display:grid;gap:11px}
+.facts li{font-size:15.5px;color:var(--muted);line-height:1.5}
+.facts li strong{color:var(--deep);font-weight:600}
+.facts li a{color:var(--deep);text-decoration:underline;text-underline-offset:3px}
+
+.resume-note{margin-top:22px;font-size:13.5px;color:var(--muted)}
+.resume-note[hidden]{display:none}
+
+/* ---- the commitments screen ------------------------------------------- */
+.commit-intro{font-size:15.5px;color:var(--muted);margin-bottom:2px}
+
+/* ---- footer ----------------------------------------------------------- */
+.foot{flex:0 0 auto;border-top:1px solid var(--line);padding:22px 0;font-size:13.5px;color:var(--muted)}
+.foot a{text-decoration:none}
+.foot a:hover{color:var(--deep);text-decoration:underline}
+
+.inapp-hint{margin-bottom:20px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--tint);padding:12px 14px;font-size:14.5px;color:var(--muted)}
+.inapp-hint[hidden]{display:none}
+
+/* ---- thanks page ------------------------------------------------------ */
+.thanks h1{font-size:clamp(31px,6.2vw,48px);letter-spacing:-.045em}
+.thanks .lead{font-size:18px;color:var(--muted);margin-top:18px;max-width:36em}
+.thanks .again{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+.thanks .again p{font-size:16px;color:var(--muted);margin-bottom:16px}

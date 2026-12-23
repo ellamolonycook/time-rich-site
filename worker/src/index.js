@@ -46,6 +46,12 @@ export default {
       return new Response(null, { status: 204, headers: portalDownloadCors(request) });
     }
 
+    // Nominations answers its own preflight too: /nominate/ posts from
+    // superhumanfounders.com only, which is a shorter list than ALLOWED_ORIGIN.
+    if (request.method === "OPTIONS" && path.endsWith("/nominations")) {
+      return new Response(null, { status: 204, headers: nominationsCors(request) });
+    }
+
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors });
     }
@@ -335,6 +341,14 @@ export default {
     }
     if (path.endsWith("/sf-fellowship")) {
       return handleGrantApplication(GRANT_FORMS.sfFellowship, data, env, cors, ctx);
+    }
+
+    // Route: Speaker & Mentor Nominations (POST /nominations) ->
+    // superhumanfounders.com/nominate/. Its own CORS list, its own rate limit
+    // (which fails closed) and its own Notion database. It takes the request
+    // rather than only the body because the limiter is per IP.
+    if (path.endsWith("/nominations")) {
+      return handleNominations(request, data, env, ctx);
     }
 
     // Route: strategy intake (/strategy) -> the "Client Intake Form" database.
@@ -1520,6 +1534,627 @@ function notifySlackGrant(env, ctx, info) {
     console.error("[grant] slack post failed:", err && err.message ? err.message : String(err));
   });
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
+}
+
+// ---------------------------------------------------------------------------
+// Speaker & Mentor Nominations: POST /nominations
+//
+// The form at superhumanfounders.com/nominate/ forks on one question: are you
+// nominating yourself, or somebody else? Which fields are required follows
+// from that answer, and NOTHING the browser says about the fork is trusted —
+// the required set is recomputed here from the Q1 answer, so a crafted payload
+// cannot skip the Loom link by claiming it is a peer nomination.
+//
+// Unlike the grant forms this route is rate limited per IP, and the limiter
+// FAILS CLOSED: a missing or unreadable namespace blocks the write. This is a
+// public form with no sign-in in front of it, and a nomination that has to be
+// sent again a minute later is a much smaller problem than an open write path
+// into the database.
+//
+// Every select and multi-select answer is checked against the option list
+// below rather than written as it arrives, so the browser can never invent a
+// Notion option. The free text an "Other" option asks for is kept, but in the
+// page body rather than in the select, for the same reason.
+//
+// CORS is its own, narrower list than the Worker-wide ALLOWED_ORIGIN: this
+// form only ever posts from superhumanfounders.com (plus 127.0.0.1 while it
+// is being built).
+// ---------------------------------------------------------------------------
+const NOMINATIONS_ORIGINS = [
+  "https://superhumanfounders.com",
+  "https://www.superhumanfounders.com",
+];
+
+function nominationsCors(request) {
+  const origin = String(request.headers.get("Origin") || "").trim();
+  const allowed = NOMINATIONS_ORIGINS.includes(origin) ||
+    /^http:\/\/127\.0\.0\.1(:\d+)?$/.test(origin);
+  return {
+    // An origin that is not on the list gets the canonical one back, which the
+    // browser then refuses — the same shape corsHeaders() uses.
+    "Access-Control-Allow-Origin": allowed ? origin : NOMINATIONS_ORIGINS[0],
+    "Vary": "Origin",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+}
+
+const NOMINATIONS_MAX_POSTS = 8;         // per IP, per 10-minute window
+
+/* Fails closed, unlike portalRateLimited: no namespace, an unreadable key or a
+ * failed write all mean "no". See the header comment above for why. */
+async function nominationsRateLimited(request, env) {
+  const kv = env.PORTAL_LOGIN_RL;
+  if (!kv || typeof kv.get !== "function" || typeof kv.put !== "function") return true;
+
+  const window = Math.floor(Date.now() / 1000 / PORTAL_LOGIN_WINDOW_SECONDS);
+  const key = `nominations:${portalLoginIp(request)}:${window}`;
+
+  let count = 0;
+  try {
+    count = Number(await kv.get(key)) || 0;
+  } catch {
+    return true;
+  }
+  if (count >= NOMINATIONS_MAX_POSTS) return true;
+
+  try {
+    await kv.put(key, String(count + 1), { expirationTtl: PORTAL_LOGIN_WINDOW_SECONDS + 60 });
+  } catch {
+    return true;
+  }
+  return false;
+}
+
+// The option sets, exactly as the page offers them. A select answer that is
+// not on its list is refused rather than coerced: it means the page and the
+// Worker have drifted apart, which is worth seeing rather than papering over.
+const NOMINATIONS_SELECTS = {
+  nominating: ["Myself", "Someone else"],
+  know_them: [
+    "I learned from their posts or videos",
+    "I took their course or workshop",
+    "I've worked with them",
+    "We're friends or peers",
+    "Other",
+  ],
+  tell_them: ["Yes, tell them it was me", "No, keep me anonymous"],
+  lane: [
+    "Go-to-market",
+    "Visibility and social",
+    "AI systems that grow revenue",
+    "Something else",
+  ],
+  audience_type: ["B2B", "B2C", "Both"],
+  format: ["Live build", "Breakout mentor", "Open to either"],
+  platform: [
+    "LinkedIn",
+    "Substack or newsletter",
+    "YouTube",
+    "Instagram",
+    "TikTok",
+    "X",
+    "Podcast",
+    "Own community",
+    "Other",
+  ],
+  audience_band: [
+    "Under 1,000",
+    "1,000 to 5,000",
+    "5,000 to 25,000",
+    "25,000 to 100,000",
+    "Over 100,000",
+    "Not sure",
+  ],
+  heard_from: [
+    "Time Rich Substack",
+    "LinkedIn",
+    "A community I'm in",
+    "A friend or colleague",
+    "Wispr Flow",
+    "Other",
+  ],
+  share_ok: ["Yes", "Ask me first"],
+};
+
+/* Notion refuses a comma inside a select or multi_select option name. Where
+ * the form's own wording has one, the database option is spelled without it,
+ * and the two spellings meet here and nowhere else — the arrangement
+ * BQ_STANLEY_CONTENT_BUILD_NOTION already uses for the questionnaire.
+ *
+ * THE FORM IS UNTOUCHED. "Under 1,000" is what the person reads, what the
+ * page posts, what the option lists above validate against, and what the
+ * team email and the page body both show. Only the option name written to a
+ * select or multi_select column changes. An answer with no entry here is
+ * written exactly as it arrived.
+ *
+ * Keyed by the payload field, not the Notion column, so the comma-free
+ * spelling sits next to the answers it belongs to. */
+const NOMINATIONS_NOTION_NAMES = {
+  audience_band: {
+    "Under 1,000": "Under 1K",
+    "1,000 to 5,000": "1K to 5K",
+    "5,000 to 25,000": "5K to 25K",
+    "25,000 to 100,000": "25K to 100K",
+    "Over 100,000": "Over 100K",
+    // "Not sure" has no comma and needs no second spelling.
+  },
+  commitments: {
+    "Teach, not pitch": "Teach not pitch",
+  },
+};
+
+/* One answer, spelled the way the database wants it. */
+function nominationsOption(field, value) {
+  const map = NOMINATIONS_NOTION_NAMES[field];
+  return (map && map[value]) || value;
+}
+
+const NOMINATIONS_MULTIS = {
+  commitments: [
+    "Outline and prompts 14 days before",
+    "One prep call",
+    "Pep-talk video",
+    "Post about my session once",
+    "Teach, not pitch",
+  ],
+  timing: ["February", "March", "Any week works", "Not sure yet"],
+  partner_interest: [
+    "Partner my community with Time Rich Club",
+    "Earn commission by referring founders to the accelerator",
+    "Earn commission by introducing sponsors or community partners",
+    "Not right now",
+  ],
+};
+
+// Which of the url keys are links, and the per-field caps. Anything longer is
+// cut here rather than refused: a nomination is somebody's writing, and the
+// answer that was too long is still worth having.
+const NOMINATIONS_URLS = [
+  "nominator_linkedin", "nominee_linkedin", "nominee_website", "loom", "public_link",
+];
+const NOMINATIONS_LONG = ["taught_you", "session_outcome"];
+const NOMINATIONS_CAP_LONG = 2000;
+const NOMINATIONS_CAP_SHORT = 300;
+const NOMINATIONS_CAP_URL = 500;
+const NOMINATIONS_CAP_EMAIL = 200;
+
+function nominationsCap(key) {
+  if (NOMINATIONS_LONG.includes(key)) return NOMINATIONS_CAP_LONG;
+  if (NOMINATIONS_URLS.includes(key)) return NOMINATIONS_CAP_URL;
+  if (key === "nominator_email" || key === "nominee_email") return NOMINATIONS_CAP_EMAIL;
+  return NOMINATIONS_CAP_SHORT;
+}
+
+function nominationsText(value, key) {
+  const raw = Array.isArray(value)
+    ? value.map((v) => String(v == null ? "" : v).trim()).filter(Boolean).join(", ")
+    : String(value == null ? "" : value).trim();
+  return clip(raw, nominationsCap(key || ""));
+}
+
+function nominationsList(value, allowed) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const raw of value) {
+    const v = String(raw == null ? "" : raw).trim();
+    if (!allowed.includes(v) || seen.has(v)) continue;
+    seen.add(v);
+    out.push(v);
+  }
+  return out;
+}
+
+/* A link, or "" when it is not one. Notion refuses "" for a url column, so the
+ * property is left off entirely rather than sent empty. */
+function nominationsUrl(value) {
+  let v = String(value == null ? "" : value).trim();
+  if (!v) return "";
+  if (!/^https?:\/\//i.test(v)) v = `https://${v.replace(/^\/+/, "")}`;
+  let parsed;
+  try {
+    parsed = new URL(v);
+  } catch {
+    return "";
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+  if (!/^[^\s.]+(\.[^\s.]+)+$/.test(parsed.hostname)) return "";
+  return clip(parsed.href, NOMINATIONS_CAP_URL);
+}
+
+/* The required set, computed here from the Q1 answer and never from the body's
+ * own idea of which path it is on. */
+function nominationsRequired(self) {
+  const both = [
+    "nominee_name", "nominee_linkedin", "based_in",
+    "lane", "audience_type", "format",
+    "platform", "audience_band", "timing", "heard_from",
+  ];
+  return self
+    ? both.concat(["nominee_email", "session_outcome", "result", "loom", "commitments", "share_ok"])
+    : both.concat(["nominator_name", "nominator_email", "know_them", "taught_you", "tell_them"]);
+}
+
+async function handleNominations(request, d, env, ctx) {
+  const cors = nominationsCors(request);
+
+  // Before anything is read: a public write path with no sign-in in front of
+  // it is the one place a limiter has to come first.
+  if (await nominationsRateLimited(request, env)) {
+    return json({ ok: false, error: "rate_limited" }, 429, cors);
+  }
+
+  if (d && d._gotcha) return json({ ok: false, error: "Rejected" }, 400, cors);
+
+  const dbId = String((env && env.NOMINATIONS_NOTION_DB) || "").trim();
+  if (!env.NOTION_TOKEN || !dbId) {
+    return json({ ok: false, error: "not configured" }, 503, cors);
+  }
+
+  const body = (d && typeof d === "object") ? d : {};
+
+  // ---- the fork, decided here -------------------------------------------
+  const nominating = nominationsText(body.nominating, "nominating");
+  if (!NOMINATIONS_SELECTS.nominating.includes(nominating)) {
+    return json({ ok: false, error: "Tell us who you are nominating" }, 400, cors);
+  }
+  const self = nominating === "Myself";
+
+  // ---- every field, capped ----------------------------------------------
+  const v = {};
+  for (const key of [
+    "nominator_name", "nominator_email", "know_them", "know_them_other", "taught_you", "tell_them",
+    "nominee_name", "nominee_email", "based_in",
+    "lane", "lane_other", "audience_type", "format",
+    "session_outcome", "result",
+    "platform", "platform_other", "audience_band", "community",
+    "heard_from", "heard_from_other", "share_ok", "form_version",
+  ]) {
+    v[key] = nominationsText(body[key], key);
+  }
+  for (const key of NOMINATIONS_URLS) v[key] = nominationsUrl(body[key]);
+  v.nominating = nominating;
+  v.commitments = nominationsList(body.commitments, NOMINATIONS_MULTIS.commitments);
+  v.timing = nominationsList(body.timing, NOMINATIONS_MULTIS.timing);
+  v.partner_interest = nominationsList(body.partner_interest, NOMINATIONS_MULTIS.partner_interest);
+  v.linkedin_label = body.linkedin_label === true;
+  v.substack_optin = body.substack_optin === true;
+
+  // ---- validation --------------------------------------------------------
+  //
+  // The links go first. nominationsUrl() empties anything that is not one, so
+  // a Loom link with a typo in it would otherwise be reported as a question
+  // nobody answered, which is not what happened and not what to tell them.
+  for (const key of NOMINATIONS_URLS) {
+    const sent = String(body[key] == null ? "" : body[key]).trim();
+    if (sent && !v[key]) {
+      return json({ ok: false, error: `Invalid URL for ${key}` }, 400, cors);
+    }
+  }
+
+  const required = nominationsRequired(self);
+  const missing = [];
+  for (const key of required) {
+    const value = v[key];
+    if (Array.isArray(value) ? value.length === 0 : !value) missing.push(key);
+  }
+  // All five commitments, not just one, when they are asked for at all.
+  if (self && v.commitments.length && v.commitments.length < NOMINATIONS_MULTIS.commitments.length) {
+    missing.push("commitments");
+  }
+  if (missing.length) {
+    return json({ ok: false, error: "Missing required fields", fields: missing.sort() }, 400, cors);
+  }
+
+  for (const [key, options] of Object.entries(NOMINATIONS_SELECTS)) {
+    if (v[key] && !options.includes(v[key])) {
+      return json({ ok: false, error: `Unexpected answer for ${key}` }, 400, cors);
+    }
+  }
+
+  // Notion's email column tops out at 200 characters. An address longer than
+  // that is REFUSED rather than cut: a truncated address looks like an address
+  // and reaches nobody, which is worse than saying no.
+  for (const key of ["nominator_email", "nominee_email"]) {
+    const sent = String(body[key] == null ? "" : body[key]).trim();
+    if (sent.length > NOMINATIONS_CAP_EMAIL || (v[key] && !isEmail(v[key]))) {
+      return json({ ok: false, error: "Invalid email" }, 400, cors);
+    }
+  }
+
+  // ---- the row -----------------------------------------------------------
+  const rich = (value) => {
+    const text = clip(String(value == null ? "" : value), NOMINATIONS_CAP_LONG);
+    return text ? [{ text: { content: text } }] : [];
+  };
+  // Every multi_select value is spelled for the database on the way out.
+  const names = (field, values) => ({
+    multi_select: values.map((value) => ({ name: clip(nominationsOption(field, value), 100) })),
+  });
+
+  const properties = {
+    "Name": { title: [{ text: { content: clip(v.nominee_name, 2000) } }] },
+    "Nominated by": { rich_text: rich(self ? "Self" : v.nominator_name) },
+    // The database says Self or Peer. The form says Myself or Someone else,
+    // because that is how the question reads to the person answering it;
+    // the two vocabularies meet here and nowhere else.
+    "Self or peer": { select: { name: self ? "Self" : "Peer" } },
+    "B2B or B2C": { select: { name: v.audience_type } },
+    "Format": { select: { name: v.format } },
+    "Based in": { rich_text: rich(v.based_in) },
+    "Session outcome": { rich_text: rich(v.session_outcome) },
+    "Result": { rich_text: rich(v.result) },
+    "Audience band": { select: { name: nominationsOption("audience_band", v.audience_band) } },
+    "Community": { rich_text: rich(v.community) },
+    "Commitments": names("commitments", v.commitments),
+    "LinkedIn label": { checkbox: v.linkedin_label },
+    "Timing": names("timing", v.timing),
+    "Partner interest": names("partner_interest", v.partner_interest),
+    "Share OK": v.share_ok ? { select: { name: v.share_ok } } : { select: null },
+    // "No, keep me anonymous" is the nominator's answer, so it can only ever
+    // be true on a peer nomination.
+    "Anonymous": { checkbox: !self && v.tell_them === "No, keep me anonymous" },
+    "Substack opt-in": { checkbox: v.substack_optin },
+    // The database's Status options are New, Scored, Call, Yes, Next cohort
+    // and No. Everything after New is set by hand as nominations are read,
+    // so this route only ever writes the first one.
+    "Status": { select: { name: "New" } },
+    "Score": { number: null },
+    "Submitted": { date: { start: new Date().toISOString() } },
+  };
+
+  // Lane, Platform and Heard from keep their fixed option; the free text an
+  // "Other" answer carries is in the page body, so the select list never grows
+  // a one-off option nobody will filter on.
+  properties["Lane"] = { select: { name: v.lane } };
+  properties["Platform"] = { select: { name: v.platform } };
+  properties["Heard from"] = { select: { name: v.heard_from } };
+
+  // Notion refuses "" for email and url columns, so each one is sent only when
+  // there is something to send.
+  if (v.nominator_email) properties["Nominator email"] = { email: v.nominator_email };
+  if (v.nominee_linkedin) properties["LinkedIn"] = { url: v.nominee_linkedin };
+  if (v.nominee_website) properties["Website"] = { url: v.nominee_website };
+  if (v.loom) properties["Loom"] = { url: v.loom };
+  if (v.public_link) properties["Public link"] = { url: v.public_link };
+
+  // Everything, in the order it was asked, as the page body. This is where the
+  // answers the columns have no room for live: the nominee's own email on a
+  // peer nomination, how the nominator knows them, what they were taught, and
+  // the free text behind any "Other".
+  const rows = [
+    ["Nominating", v.nominating],
+    ["Nominator name", v.nominator_name],
+    ["Nominator email", v.nominator_email],
+    ["Nominator LinkedIn", v.nominator_linkedin],
+    ["How they know them", v.know_them === "Other" ? v.know_them_other : v.know_them],
+    ["What they taught them", v.taught_you],
+    ["Can we tell them", v.tell_them],
+    ["Nominee name", v.nominee_name],
+    ["Nominee email", v.nominee_email],
+    ["Nominee LinkedIn", v.nominee_linkedin],
+    ["Website", v.nominee_website],
+    ["Based in", v.based_in],
+    ["Lane", v.lane === "Something else" && v.lane_other ? `Something else: ${v.lane_other}` : v.lane],
+    ["B2B or B2C", v.audience_type],
+    ["Format", v.format],
+    ["Session outcome", v.session_outcome],
+    ["Result", v.result],
+    ["Platform", v.platform === "Other" && v.platform_other ? `Other: ${v.platform_other}` : v.platform],
+    ["Audience band", v.audience_band],
+    ["Community", v.community],
+    ["Loom", v.loom],
+    ["Public link", v.public_link],
+    ["Commitments", v.commitments.join(", ")],
+    ["LinkedIn label", v.linkedin_label ? "Yes" : ""],
+    ["Timing", v.timing.join(", ")],
+    ["Partner interest", v.partner_interest.join(", ")],
+    ["Heard from", v.heard_from === "Other" && v.heard_from_other ? `Other: ${v.heard_from_other}` : v.heard_from],
+    ["Share OK", v.share_ok],
+    ["Substack opt-in", v.substack_optin ? "Yes" : ""],
+    ["Form version", v.form_version],
+  ].filter(([, value]) => value);
+
+  const children = rows.map(([label, value]) => paragraph(`${label}: ${value}`));
+
+  // A nomination is several minutes of somebody's writing, so it goes to the
+  // team inbox BEFORE anything that can fail is attempted — the same order
+  // /sf-fellowship settled on. Whether that worked is remembered, because
+  // together with the Notion write it is the whole answer to "was this
+  // nomination captured anywhere at all". It never throws.
+  const emailed = await sendNominationEmail(env, v, rows);
+
+  let page = null;
+  let notionFailure = "";                 // "" means the row went in
+  try {
+    const res = await fetch("https://api.notion.com/v1/pages", {
+      method: "POST",
+      headers: { ...authHeaders(env), "Content-Type": "application/json" },
+      body: JSON.stringify({ parent: { database_id: dbId }, properties, children }),
+    });
+    if (res.ok) {
+      try { page = await res.json(); } catch { /* saved; only the Slack link is lost */ }
+    } else {
+      notionFailure = await notionFailureReason(res);
+    }
+  } catch (err) {
+    // A runtime failure, not anything the nominator typed.
+    notionFailure = clip(String((err && err.message) || "unknown error"), 200);
+  }
+
+  if (notionFailure) {
+    console.error("[nominations] notion write failed:", notionFailure);
+
+    // The row is not in the database. The copy in the inbox is now the only
+    // record there is, so the team is told the row has to be added by hand —
+    // and if the first email never went out, this is the last chance to
+    // capture the answers at all, which is why it carries them again.
+    const told = await sendNominationEmail(env, v, rows, { notionFailed: notionFailure });
+
+    // Only when NOTHING captured it does the nominator hear about this.
+    // Their answers then exist nowhere but their own browser, and the page
+    // keeps them so the nomination can be sent again.
+    if (!emailed && !told) {
+      return json({ ok: false, error: "Could not save the nomination" }, 500, cors);
+    }
+
+    // Otherwise the nomination IS safe, in an inbox, and the person who
+    // wrote it has nothing to do differently: they see the thank-you page.
+    // Slack is skipped, because there is no row to link to.
+    return json({ ok: true, saved: false }, 200, cors);
+  }
+
+  // The row is safe by here, so Slack can never change what anybody sees.
+  const work = notifyNominationsSlack(env, v, page && typeof page.url === "string" ? page.url : "");
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
+
+  return json({ ok: true }, 200, cors);
+}
+
+/* What to say in the log when Notion refuses a write.
+ *
+ * Notion answers with a JSON body whose message quotes the thing it did not
+ * like, which on this route is somebody's answer to a question. Only the
+ * status and Notion's own error code are returned; the body is never read
+ * into the log, so no part of a nomination can end up in a log tail. */
+async function notionFailureReason(res) {
+  let code = "";
+  try {
+    const body = await res.json();
+    if (body && typeof body.code === "string") code = body.code;
+  } catch { /* not JSON, so there is nothing safe to quote */ }
+  return `status ${res.status}` + (code ? ` (${clip(code, 60)})` : "");
+}
+
+/* The team's copy of a nomination: every answer, before Notion is touched.
+ *
+ * Returns true ONLY when Resend accepted it. Skipped in silence when
+ * NOMINATIONS_TEAM_INBOX is empty, which is its default — and a skip returns
+ * false, because "nobody was emailed" and "the email failed" mean the same
+ * thing to the caller: this nomination is not in an inbox.
+ *
+ * Never throws, never logs an answer or an address, and is never on its own
+ * the reason a nomination fails.
+ *
+ * With opts.notionFailed it is the second send, after Notion refused the
+ * row: same answers, plus the line saying the row has to be added by hand. */
+async function sendNominationEmail(env, v, rows, opts) {
+  // Set only on the second send, after Notion refused the row.
+  const notionFailed = (opts && opts.notionFailed) || "";
+  try {
+    const to = String((env && env.NOMINATIONS_TEAM_INBOX) || "").trim();
+    if (!to) return false;
+    if (!env.RESEND_API_KEY) {
+      console.log("[nominations] team email SKIPPED - RESEND_API_KEY is not set");
+      return false;
+    }
+    const from = onboardingFrom(env);
+    if (!from) {
+      console.log("[nominations] team email SKIPPED - no sender is set");
+      return false;
+    }
+
+    const who = v.nominee_name || "a nominee";
+    const base = v.nominating === "Myself"
+      ? `Nomination (self): ${who}`
+      : `Nomination: ${who}`;
+    const subject = notionFailed ? `Notion write failed - ${base}` : base;
+
+    const when = new Date().toISOString();
+    const htmlLines = [];
+    const textLines = [];
+
+    // The line the team is looking for. The reason is Notion's status and
+    // its own error code, never an answer: notionFailureReason() never
+    // reads the response body.
+    if (notionFailed) {
+      const line = `Notion write failed (${notionFailed}). This nomination is NOT in the database` +
+        ` - please add it by hand from the answers below.`;
+      htmlLines.push(`<p><strong>${htmlEscape(line)}</strong></p>`);
+      textLines.push(line, "");
+    }
+
+    htmlLines.push(`<p><strong>Submitted:</strong> ${htmlEscape(when)}</p>`);
+    textLines.push(`Submitted: ${when}`, "");
+    for (const [label, value] of rows) {
+      htmlLines.push(`<p><strong>${htmlEscape(label)}:</strong><br/>${htmlEscape(value)}</p>`);
+      textLines.push(`${label}: ${value}`);
+    }
+
+    const res = await partnerSendEmail(env, {
+      from,
+      to: to.split(",").map((s) => s.trim()).filter(Boolean),
+      subject,
+      html: onboardingHtmlDocument(subject, htmlLines.join("\n")),
+      text: textLines.join("\n"),
+    });
+    if (!res.ok) {
+      console.log("[nominations] team email failed", res.status);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.log("[nominations] team email failed", String((err && err.message) || err));
+    return false;
+  }
+}
+
+/* The Slack alert, on the Time Rich Forms webhook, and only when
+ * NOMINATIONS_SLACK_ENABLED reads exactly "true". Off by default.
+ *
+ * Everything is inside one try: building the message can throw on a strange
+ * value as readily as sending it can, and neither may surface. The webhook
+ * URL is a secret and is redacted out of anything logged, including an error
+ * that quotes the address it was trying to reach. */
+async function notifyNominationsSlack(env, v, pageUrl) {
+  const url = env && env.SLACK_FORMS_WEBHOOK_URL;
+  if (String(env && env.NOMINATIONS_SLACK_ENABLED) !== "true") return;
+  if (!url) {
+    console.log("[nominations] SLACK_FORMS_WEBHOOK_URL not set, skipping Slack post");
+    return;
+  }
+  try {
+    const say = (value) => calEsc(clip(String(value == null ? "" : value), SLACK_ANSWER_MAX));
+    const safeUrl = (u) => String(u || "").replace(/[<>|]/g, "");
+    const lines = [];
+    const row = (label, value) => { if (value) lines.push(`*${label}:* ${say(value)}`); };
+
+    const self = v.nominating === "Myself";
+    lines.push(self ? "🙋 *New self-nomination*" : "📣 *New nomination*");
+    row("Nominee", v.nominee_name);
+    if (!self) row("Nominated by", v.tell_them === "No, keep me anonymous" ? "Anonymous" : v.nominator_name);
+    row("Lane", v.lane === "Something else" && v.lane_other ? `Something else: ${v.lane_other}` : v.lane);
+    row("Format", v.format);
+    row("Based in", v.based_in);
+    row("Platform", v.platform);
+    row("Audience", v.audience_band);
+    if (v.nominee_linkedin) lines.push(`*LinkedIn:* ${safeUrl(v.nominee_linkedin)}`);
+    if (v.loom) lines.push(`*Loom:* ${safeUrl(v.loom)}`);
+    row("Timing", v.timing.join(", "));
+
+    const blocks = [{ type: "section", text: { type: "mrkdwn", text: lines.join("\n") } }];
+    if (pageUrl) {
+      blocks.push({
+        type: "context",
+        elements: [{ type: "mrkdwn", text: `<${safeUrl(pageUrl)}|View in Notion →>` }],
+      });
+    }
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: `${self ? "New self-nomination" : "New nomination"} — ${v.nominee_name || "a nominee"}`,
+        blocks,
+        unfurl_links: false,
+      }),
+    });
+    if (!res.ok) console.log("[nominations] Slack post failed", res.status, clip(await res.text(), 200));
+  } catch (err) {
+    console.log("[nominations] Slack post failed",
+      String((err && err.message) || err).split(url).join("[webhook]"));
+  }
 }
 
 // Super Human Accelerator application (/sh-apply, form_version "sh-apply-v2").
