@@ -18,7 +18,7 @@
   font-family:"Inter";
   font-weight:300 800;
   font-display:swap;
-  src:url("/portal/assets/fonts/Inter-Variable.woff2") format("woff2-variations");
+  src:url("../portal/assets/fonts/Inter-Variable.woff2") format("woff2-variations");
 }
 
 :root{
@@ -79,8 +79,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* The ribbon S, as a mask, so it takes Deep green rather than the PNG's own
    colour. The same asset the portal sidebar uses. */
 .smark{width:28px;height:31px;flex:none;background:var(--deep);
-  -webkit-mask:url("/portal/assets/s-mark.png") center/contain no-repeat;
-  mask:url("/portal/assets/s-mark.png") center/contain no-repeat}
+  -webkit-mask:url("../portal/assets/s-mark.png") center/contain no-repeat;
+  mask:url("../portal/assets/s-mark.png") center/contain no-repeat}
 .lock{display:flex;flex-direction:column;gap:4px;line-height:1}
 .lock b{font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--deep)}
 .lock small{font-size:8.5px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}

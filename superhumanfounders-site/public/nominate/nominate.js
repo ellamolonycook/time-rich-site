@@ -26,7 +26,10 @@
   var SUBMIT_ERROR = 'Something went wrong. Please try again, or email emc@timerich.ai.';
   var STORE_KEY = 'sfNominate';
   var THANKS_KEY = 'sfNominateThanks';
-  var THANKS_URL = '/nominate/thanks/';
+  // Relative, not /nominate/thanks/: the page has to work both live at
+  // superhumanfounders.com/nominate/ and on a preview that serves the repo
+  // under a prefix. Every asset on the page is addressed the same way.
+  var THANKS_URL = 'thanks/';
   var MIN_TEXT = 15;
 
   // Mirrors the Worker's caps, so a value is never sent that the Worker will

@@ -12,7 +12,7 @@
 // every field, the empty-database 503, and that a name with markup in it
 // stays characters rather than becoming elements.
 import worker from '../../worker/src/index.js';
-import { readFileSync } from 'node:fs';
+import fs, { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
@@ -989,11 +989,60 @@ console.log('\nThe page — what it is and where it posts');
 
   check('the honeypot is there, and off screen',
     /id="f-gotcha"[^>]*left:-9999px/.test(pageHtml));
-  check('the S-mark comes from the portal assets',
-    cssText.includes('/portal/assets/s-mark.png'));
+  check('the S-mark comes from the portal assets, one level up',
+    cssText.includes('url("../portal/assets/s-mark.png")'), cssText.includes('s-mark'));
   check('and so does Ella\'s portrait',
-    pageHtml.includes('/portal/assets/img/ella-editorial.jpg'));
-  check('Inter is the face', cssText.includes('Inter-Variable.woff2'));
+    pageHtml.includes('src="../portal/assets/img/ella-editorial.jpg"'));
+  check('Inter is the face, and is reached the same way',
+    cssText.includes('url("../portal/assets/fonts/Inter-Variable.woff2")') &&
+    pageHtml.includes('href="../portal/assets/fonts/Inter-Variable.woff2"') &&
+    thanksHtml.includes('href="../../portal/assets/fonts/Inter-Variable.woff2"'),
+    'Inter-Variable.woff2');
+}
+
+console.log('\nThe page — nothing is addressed from the site root');
+{
+  // The Pages preview serves the repo at a prefix, so a path beginning with
+  // "/" resolves to the preview root and 404s. Everything the four files
+  // reach for is relative, which works there AND at
+  // superhumanfounders.com/nominate/.
+  const FILES = [
+    ['index.html', pageHtml],
+    ['nominate.css', cssText],
+    ['nominate.js', scriptJs],
+    ['thanks/index.html', thanksHtml],
+  ];
+
+  // The case that broke the preview.
+  const rootPortal = [];
+  for (const [name, text] of FILES) {
+    for (const hit of text.match(/["'(]\/portal\//g) || []) rootPortal.push(name + ': ' + hit);
+  }
+  check('no file reaches /portal/ from the site root', rootPortal.length === 0, rootPortal);
+
+  // And everything else addressed the same way: the logo, the page links,
+  // and the thank-you redirect.
+  const rootAbsolute = [];
+  for (const [name, text] of FILES) {
+    const hits = text.match(/(?:href|src)="\/[^"]*"|url\(["']?\/[^)]*\)|'\/[a-z][^']*'/g) || [];
+    for (const hit of hits) rootAbsolute.push(name + ': ' + hit);
+  }
+  check('nor is anything else addressed from the site root', rootAbsolute.length === 0, rootAbsolute);
+
+  // The relative paths really do point at files that exist.
+  const base = site(SITE + '/nominate/');
+  for (const rel of ['../sf-logo.png', '../portal/assets/s-mark.png',
+    '../portal/assets/img/ella-editorial.jpg', '../portal/assets/fonts/Inter-Variable.woff2']) {
+    check('../nominate/' + rel + ' resolves to a file that is there',
+      fs.existsSync(new URL(rel, 'file://' + base.replace(/\\/g, '/'))), rel);
+  }
+
+  check('and the thank-you redirect is relative, so it lands inside /nominate/',
+    /var THANKS_URL = 'thanks\/';/.test(scriptJs),
+    (scriptJs.match(/var THANKS_URL = .*/) || [])[0]);
+  check('the thank-you page links back up to the form, not to the site root',
+    (thanksHtml.match(/href="\.\.\/"/g) || []).length === 2,
+    (thanksHtml.match(/href="[^"]*"/g) || []));
 }
 
 console.log('\nThe page — the palette and the tap targets');
@@ -1390,7 +1439,9 @@ console.log('\nThe thank-you page — two endings, and a name that stays text');
     self.window.document.getElementById('againAsk').textContent ===
       'Know someone who should be on this list too?' &&
     self.window.document.getElementById('againBtn').textContent === 'Nominate them' &&
-    self.window.document.getElementById('againBtn').getAttribute('href') === '/nominate/');
+    // "../" rather than "/nominate/": from /nominate/thanks/ that is the form,
+    // on the live site and under a preview prefix alike.
+    self.window.document.getElementById('againBtn').getAttribute('href') === '../');
   check('the handoff is cleared, so a refresh does not repeat it',
     self.window.localStorage.getItem('sfNominateThanks') === null);
   self.window.close();
