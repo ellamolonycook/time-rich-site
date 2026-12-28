@@ -353,16 +353,16 @@ console.log('\nThe page — the banner is gone, the header mark is not');
     !pageHtml.includes('founders-grant.png') && !pageHtml.includes('stanley-logo.png'));
 
   // The header mark stays, square and unstretched, 56 then 72.
-  for (const html of [pageHtml, thanksHtml]) {
-    check('  the SF logo is the header mark, at its own proportions',
-      html.includes('<img src="/sf-logo.png" alt="Superhuman Founders" width="512" height="512" />'));
+  for (const [html, mark] of [[pageHtml, 's-mark-dark.png'], [thanksHtml, '../s-mark-dark.png']]) {
+    check('  the S mark is the header mark, at its own proportions',
+      html.includes('<img src="' + mark + '" alt="Superhuman Founders" width="1219" height="1340" />'));
     check('  56px high to start with, width following the height',
       html.includes('.brand-logo img{height:56px;width:auto;display:block}'));
     check('  72px from 700px up, written after the rule it overrides',
       html.indexOf('@media (min-width:700px){ .brand-logo img{height:72px} }') >
         html.indexOf('.brand-logo img{height:56px'));
     check('  and it is the favicon too',
-      html.includes('<link rel="icon" type="image/png" sizes="512x512" href="/sf-logo.png" />'));
+      html.includes('<link rel="icon" type="image/png" href="' + mark + '" />'));
   }
 }
 
