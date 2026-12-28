@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+<title>Superhuman Accelerator · Cohort 2 · Starts 8 February 2027</title>
+<meta name="description" content="If you disappeared for 48 hours, what would break first? Get visible, grow revenue and build your AI operating system. Superhuman Accelerator Cohort 2 starts 8 February 2027." />
+<link rel="canonical" href="https://superhumanfounders.com/accelerator/" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#FFFEF6" />
+
+<link rel="icon" type="image/png" sizes="512x512" href="../fellowship/s-mark-dark.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../fellowship/s-mark-dark.png" />
+
+<meta property="og:title" content="Superhuman Accelerator · Cohort 2" />
+<meta property="og:description" content="If you disappeared for 48 hours, what would break first? Get visible, grow revenue and build your AI operating system." />
+<meta property="og:url" content="https://superhumanfounders.com/accelerator/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Superhuman Founders" />
+<meta property="og:locale" content="en" />
+<meta property="og:image" content="https://superhumanfounders.com/fellowship/s-mark-dark.png" />
+<meta property="og:image:width" content="1219" />
+<meta property="og:image:height" content="1340" />
+<meta property="og:image:alt" content="The Superhuman Founders S mark" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Superhuman Accelerator · Cohort 2" />
+<meta name="twitter:description" content="If you disappeared for 48 hours, what would break first? Get visible, grow revenue and build your AI operating system." />
+<meta name="twitter:image" content="https://superhumanfounders.com/fellowship/s-mark-dark.png" />
+<meta name="twitter:image:alt" content="The Superhuman Founders S mark" />
+
+<link rel="stylesheet" href="../fonts.css" />
+<style>
+/* ---------------------------------------------------------------
+   Superhuman Accelerator, Cohort 2.
+   Brand kit is Ella's official Superhuman colour kit. The layout
+   rhythm follows the accelerator-redesign reference: mono eyebrow,
+   a large tight-tracked h2, 56px grid texture, sage highlight
+   marks, and deep-green inverse sections to break the scroll.
+   --------------------------------------------------------------- */
+:root{
+  --cream:#FFFEF6;
+  --bg:#FFFEF6;
+  --green:#2C3422;
+  --green-deep:#2C3422;
+  --sage:#DCDEBF;
+  --sage-lt:#E8EAD7;
+  --panel:#E8EAD7;
+  --text:#1A1A22;
+  --muted:#5B6449;
+  --dim:#7E8768;
+  --line:rgba(44,52,34,.16);
+  --line-2:rgba(44,52,34,.30);
+  --display:"Space Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --gutter:20px;
+  --sec-y:clamp(4rem,9vw,8.5rem);
+  --radius:1rem;
+  --radius-lg:1.5rem;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
+html,body{max-width:100%;overflow-x:clip}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--body);font-size:17px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--sage);color:var(--green-deep)}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+
+/* Focus: always visible, never removed. */
+:focus-visible{outline:3px solid var(--green);outline-offset:3px;border-radius:6px}
+.inverse :focus-visible{outline-color:var(--sage)}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:-9999px;top:0;z-index:100;background:var(--green);color:var(--cream);padding:14px 20px;border-radius:0 0 .75rem 0;font-family:var(--mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;text-decoration:none}
+.skip:focus{left:0}
+
+/* ---------- layout ---------- */
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 var(--gutter)}
+.wrap-narrow{width:100%;max-width:760px;margin:0 auto;padding:0 var(--gutter)}
+section{padding:var(--sec-y) 0;position:relative}
+.sec-head{max-width:46ch}
+.sec-head.center{margin-left:auto;margin-right:auto;text-align:center}
+
+/* 56px grid texture, faded at the edges, as in the reference. */
+.grid-bg{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(to right,rgba(44,52,34,.06) 1px,transparent 1px),linear-gradient(rgba(44,52,34,.06) 1px,transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(70% 60% at 50% 30%,#000 25%,transparent 75%);
+  mask-image:radial-gradient(70% 60% at 50% 30%,#000 25%,transparent 75%)}
+.inverse .grid-bg{background-image:linear-gradient(to right,rgba(255,254,246,.07) 1px,transparent 1px),linear-gradient(rgba(255,254,246,.07) 1px,transparent 1px)}
+
+/* ---------- type ---------- */
+h1,h2,h3{font-family:var(--display);font-weight:600;color:var(--green-deep);text-wrap:balance;overflow-wrap:break-word}
+h1{font-size:clamp(2.1rem,7vw,4.2rem);line-height:1.02;letter-spacing:-.04em}
+h2{font-size:clamp(1.85rem,5vw,3.25rem);line-height:1.05;letter-spacing:-.03em}
+h3{font-size:clamp(1.1rem,2.2vw,1.3rem);line-height:1.2;letter-spacing:-.02em}
+.eyebrow{display:block;font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:1.1rem}
+.eyebrow strong{color:var(--green-deep);font-weight:600}
+.label-mono{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:clamp(1.05rem,2vw,1.2rem);line-height:1.6;color:var(--muted);max-width:52ch;margin-top:1.5rem}
+.sec-head.center .lede{margin-left:auto;margin-right:auto}
+p+p{margin-top:1.1rem}
+.body-copy{max-width:60ch}
+strong{font-weight:600;color:var(--green-deep)}
+/* Sage highlight behind a phrase. */
+.mark{background-image:linear-gradient(transparent 58%,var(--sage) 58%,var(--sage) 92%,transparent 92%);padding:0 .08em}
+.bigline{font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,3.2vw,2rem);line-height:1.25;letter-spacing:-.02em;color:var(--green-deep)}
+/* --dim is reserved for the large section numerals only. At body size it
+   does not clear WCAG AA on any of our backgrounds. See the build report. */
+.sec-num{font-family:var(--mono);font-size:1.65rem;line-height:1;color:var(--dim);letter-spacing:.02em}
+
+/* ---------- inverse (deep green) sections ---------- */
+.inverse{background:var(--green);color:var(--sage-lt)}
+.inverse h1,.inverse h2,.inverse h3,.inverse strong{color:var(--cream)}
+.inverse .eyebrow,.inverse .label-mono,.inverse .lede{color:var(--sage)}
+.inverse .eyebrow strong{color:var(--cream)}
+.inverse .bigline{color:var(--cream)}
+.inverse .mark{background-image:none;color:var(--sage);padding:0}
+.inverse .card{background:rgba(255,254,246,.06);border-color:rgba(255,254,246,.22)}
+.inverse .sec-num{color:var(--sage)}
+
+/* ---------- buttons ---------- */
+.cta-row{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:2rem}
+.sec-head.center .cta-row{justify-content:center}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.6rem;
+  min-height:52px;padding:.95rem 1.6rem;
+  font-family:var(--display);font-size:.8rem;font-weight:500;
+  letter-spacing:.06em;text-transform:uppercase;text-decoration:none;
+  border-radius:.75rem;border:1px solid transparent;cursor:pointer;
+  transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s,border-color .25s;
+}
+.btn-primary{background:var(--green);color:var(--cream);box-shadow:0 10px 24px -10px rgba(44,52,34,.6)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 18px 36px -14px rgba(44,52,34,.7)}
+.btn-primary:active{transform:translateY(0)}
+.btn-ghost{background:transparent;color:var(--green-deep);border-color:var(--line-2)}
+.btn-ghost:hover{background:var(--sage-lt);transform:translateY(-1px)}
+.inverse .btn-primary{background:var(--sage);color:var(--green-deep);box-shadow:none}
+.inverse .btn-ghost{color:var(--cream);border-color:rgba(255,254,246,.4)}
+.inverse .btn-ghost:hover{background:rgba(255,254,246,.1)}
+
+/* ---------- cards, lists, grids ---------- */
+.card{background:var(--sage-lt);border:1px solid var(--line);border-radius:var(--radius);padding:1.5rem}
+.card-cream{background:var(--cream)}
+.grid-2{display:grid;gap:1.25rem;grid-template-columns:1fr}
+.grid-3{display:grid;gap:1.25rem;grid-template-columns:1fr}
+@media (min-width:640px){.grid-2{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:900px){.grid-3{grid-template-columns:repeat(3,1fr)}}
+.stack{margin-top:3rem}
+.stack-sm{margin-top:1.75rem}
+
+ul.ticks{list-style:none;display:grid;gap:1rem;margin-top:1.5rem}
+ul.ticks>li{position:relative;padding-left:1.9rem;max-width:62ch}
+ul.ticks>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem;height:.65rem;border-radius:2px;background:var(--sage);border:1px solid var(--line-2)}
+.inverse ul.ticks>li::before{background:var(--sage);border-color:transparent}
+
+ol.steps{list-style:none;display:grid;gap:1.25rem;margin-top:2rem;counter-reset:step}
+ol.steps>li{counter-increment:step;position:relative;padding-left:3.2rem;max-width:62ch;min-height:2.4rem}
+ol.steps>li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;font-family:var(--mono);font-size:.78rem;letter-spacing:.1em;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;width:2.4rem;height:2.4rem;display:flex;align-items:center;justify-content:center}
+.inverse ol.steps>li::before{color:var(--sage);border-color:rgba(255,254,246,.3)}
+
+/* Quotes */
+blockquote{border-left:3px solid var(--sage);padding-left:1.25rem;max-width:58ch}
+blockquote p{font-family:var(--display);font-weight:500;font-size:clamp(1.05rem,2.2vw,1.25rem);line-height:1.35;letter-spacing:-.01em;color:var(--green-deep)}
+.inverse blockquote p{color:var(--cream)}
+blockquote cite{display:block;margin-top:.85rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-style:normal}
+.inverse blockquote cite{color:var(--sage)}
+.quote-list{display:grid;gap:1.5rem;margin-top:2.5rem}
+
+/* ---------- details / expanders (work with no JavaScript) ---------- */
+details.exp{border:1px solid var(--line);border-radius:var(--radius);background:var(--sage-lt);overflow:hidden}
+details.exp+details.exp{margin-top:1rem}
+details.exp>summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;gap:1rem;
+  min-height:44px;padding:1.15rem 1.35rem;
+  font-family:var(--display);font-weight:600;font-size:1.02rem;letter-spacing:-.01em;color:var(--green-deep);
+}
+details.exp>summary::-webkit-details-marker{display:none}
+details.exp>summary::after{
+  content:"";margin-left:auto;flex:none;width:.6rem;height:.6rem;
+  border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+  transform:rotate(45deg);transition:transform .2s ease;
+}
+details.exp[open]>summary::after{transform:rotate(-135deg)}
+details.exp>summary:hover{background:var(--sage)}
+details.exp .exp-body{padding:0 1.35rem 1.35rem}
+.faq details.exp>summary{font-size:1rem}
+.faq .exp-body p{color:var(--muted);max-width:62ch}
+
+/* Results groups: the first line always shows, the rest sit behind a
+   native <details>, so it works with the keyboard and with no JS. */
+.result-group{border:1px solid var(--line);border-radius:var(--radius);background:var(--sage-lt);padding:1.5rem}
+.result-group+.result-group{margin-top:1.25rem}
+.result-group h3{margin-bottom:1rem}
+ul.results{list-style:none;display:grid;gap:.9rem}
+ul.results>li{position:relative;padding-left:1.9rem;max-width:62ch}
+ul.results>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem;height:.65rem;border-radius:2px;background:var(--sage);border:1px solid var(--line-2)}
+.result-group details>summary{
+  list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;
+  min-height:44px;padding:.6rem 0;margin-top:.4rem;
+  font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--green-deep);
+}
+.result-group details>summary::-webkit-details-marker{display:none}
+.result-group details>summary::after{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s ease}
+.result-group details[open]>summary::after{transform:rotate(-135deg)}
+.result-group details .more-open{display:inline}
+.result-group details[open] .more-open{display:none}
+.result-group details .more-shut{display:none}
+.result-group details[open] .more-shut{display:inline}
+.result-group details ul.results{margin-top:.9rem}
+
+/* ---------- TO CONFIRM badge ---------- */
+.tbc{
+  display:inline-flex;align-items:center;gap:.4rem;vertical-align:middle;
+  margin:0 .35rem;padding:.3rem .6rem;
+  background:var(--green);color:var(--cream);
+  font-family:var(--mono);font-size:.62rem;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
+  border-radius:.35rem;outline:2px dashed var(--green);outline-offset:2px;
+}
+.tbc::before{content:"";width:.4rem;height:.4rem;border-radius:999px;background:var(--sage);flex:none}
+.inverse .tbc{background:var(--sage);color:var(--green-deep);outline-color:var(--sage)}
+.inverse .tbc::before{background:var(--green)}
+/* A block that is not final gets a dashed frame so it cannot read as done. */
+.tbc-block{border:2px dashed var(--line-2);border-radius:var(--radius);padding:1.35rem;background:repeating-linear-gradient(135deg,rgba(220,222,191,.3) 0 10px,transparent 10px 20px)}
+.inverse .tbc-block{border-color:rgba(255,254,246,.4);background:repeating-linear-gradient(135deg,rgba(255,254,246,.07) 0 10px,transparent 10px 20px)}
+.tbc-block>*+*{margin-top:.8rem}
+.tbc-note{font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;color:var(--muted);text-transform:none}
+.inverse .tbc-note{color:var(--sage)}
+/* Photo and media slots that have no asset yet. */
+.slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.7rem;min-height:150px;border:2px dashed var(--line-2);border-radius:var(--radius);padding:1.1rem;background:repeating-linear-gradient(135deg,rgba(220,222,191,.3) 0 10px,transparent 10px 20px)}
+.slot-wide{min-height:220px}
+.inverse .slot{border-color:rgba(255,254,246,.4);background:repeating-linear-gradient(135deg,rgba(255,254,246,.07) 0 10px,transparent 10px 20px)}
+
+/* ---------- topbar / footer ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,254,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:68px;padding:.5rem var(--gutter);max-width:1080px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;line-height:1;min-height:44px}
+.brand img{height:44px;width:auto}
+.brand-name{font-family:var(--display);font-weight:600;font-size:.95rem;letter-spacing:-.02em;color:var(--green-deep)}
+.topbar .btn{min-height:44px;padding:.7rem 1.1rem;font-size:.72rem}
+@media (max-width:539px){.topbar .brand-name{display:none}}
+
+.site-foot{border-top:1px solid var(--line);background:var(--sage-lt);padding:3rem 0}
+.foot-inner{display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem;justify-content:space-between}
+.foot-inner img{height:44px;width:auto}
+.site-foot p{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- hero ---------- */
+.hero{padding-top:clamp(3rem,7vw,6rem)}
+.hero .meta{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-top:2rem;list-style:none}
+.hero .meta li{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hero-facts{display:grid;gap:1rem;grid-template-columns:1fr;margin-top:2.5rem}
+@media (min-width:640px){.hero-facts{grid-template-columns:repeat(2,1fr)}}
+.hero-facts .card{padding:1.25rem}
+
+/* ---------- Sage chat ---------- */
+.chat{display:grid;gap:.9rem;margin-top:2rem;max-width:620px}
+.bubble{border:1px solid var(--line);border-radius:var(--radius);padding:1.1rem 1.25rem;background:var(--cream)}
+.bubble .who{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.bubble-sage{background:var(--sage-lt);border-color:var(--line-2)}
+
+/* ---------- pricing ---------- */
+.tiers{display:grid;gap:1.5rem;grid-template-columns:1fr;margin-top:2.5rem;align-items:stretch}
+@media (min-width:860px){.tiers{grid-template-columns:repeat(2,1fr)}}
+.tier{border:1px solid var(--line-2);border-radius:var(--radius-lg);padding:1.75rem;background:var(--cream);display:flex;flex-direction:column}
+.tier-feature{background:var(--sage-lt)}
+.tier h3{font-size:clamp(1.3rem,2.6vw,1.6rem)}
+.tier .price{margin:1.25rem 0}
+.tier ul.ticks{flex:1}
+.tier .cta-row{margin-top:1.75rem}
+.tier .btn{width:100%}
+
+/* ---------- superheroes ---------- */
+.heroes{display:grid;gap:1.25rem;grid-template-columns:1fr;margin-top:2.5rem}
+@media (min-width:700px){.heroes{grid-template-columns:repeat(2,1fr)}}
+.guest-list{list-style:none;display:grid;gap:1rem;margin-top:1.5rem}
+.guest{border:1px solid var(--line);border-radius:var(--radius);padding:1.25rem;background:var(--cream);display:grid;gap:1rem;grid-template-columns:1fr}
+@media (min-width:600px){.guest{grid-template-columns:150px 1fr;align-items:center}}
+.guest .slot{min-height:120px}
+
+/* ---------- Ella ---------- */
+.ella{display:grid;gap:2rem;grid-template-columns:1fr}
+@media (min-width:860px){.ella{grid-template-columns:320px 1fr;align-items:start}}
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+  .btn:hover,.btn-ghost:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/accelerator/">
+      <img src="../fellowship/s-mark-dark.png" alt="Superhuman Founders" width="1219" height="1340" loading="eager" decoding="async" />
+      <span class="brand-name">Superhuman Accelerator</span>
+    </a>
+    <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Apply for Cohort 2</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- 1. Hero -->
+<section id="hero" data-section="1" class="hero">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <p class="eyebrow">Superhuman Accelerator &middot; Cohort 2 &middot; <strong>Starts 8 February 2027</strong></p>
+    <h1>If you disappeared for 48 hours, what would break first?</h1>
+
+    <p class="lede">Five weeks from now, you&rsquo;ll have the conviction, your agents<span class="tbc" data-tbc="Hero sentence is unfinished in the copy doc">To confirm</span></p>
+
+    <p class="lede">Get visible, grow revenue and build your AI operating system. For business owners, solo entrepreneurs and ambitious superhumans from all around the world who want to be superpowered with AI.</p>
+
+    <p class="lede">Live build sessions, expert breakout rooms and a portal with every prompt, so no founder gets left behind.</p>
+
+    <div class="hero-facts">
+      <div class="card">
+        <p><strong>312 founders went through Cohort 1.</strong></p>
+      </div>
+      <div class="card">
+        <p><strong>Your seat comes with a +1.</strong> Bring a team member or a business friend.</p>
+      </div>
+    </div>
+
+    <ul class="meta">
+      <li>Mondays and Fridays, 12pm EST</li>
+      <li>About 4 hours a week, plus one assignment</li>
+      <li>Every session recorded</li>
+    </ul>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Apply for Cohort 2</a>
+      <a class="btn btn-ghost" href="#roadmap">Get my free 10-minute roadmap<span class="tbc" data-tbc="GET MY FREE 10-MINUTE ROADMAP destination">To confirm</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- 2. The results -->
+<section id="results" data-section="2">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The results</p>
+      <h2>312 founders went through Cohort 1. Here&rsquo;s what they did.</h2>
+    </div>
+
+    <div class="stack">
+      <div class="tbc-block" style="margin-bottom:1.5rem">
+        <p class="tbc-note"><span class="tbc" data-tbc="Founder photos for section 2">To confirm</span> Photos for every founder in this section.</p>
+        <p class="tbc-note"><span class="tbc" data-tbc="Founder companies for section 2">To confirm</span> Company names for every founder in this section.</p>
+      </div>
+
+      <div class="result-group">
+        <h3>They brought in money</h3>
+        <ul class="results">
+          <li><strong>Amanda Lien</strong><span class="tbc" data-tbc="consent: Amanda Lien">To confirm</span> pitched two strangers in a coffee shop and signed a 9-month retainer.</li>
+        </ul>
+        <details>
+          <summary><span class="more-open">Show the rest</span><span class="more-shut">Hide the rest</span></summary>
+          <ul class="results">
+            <li><strong>Lauren Spalding</strong><span class="tbc" data-tbc="consent: Lauren Spalding">To confirm</span> landed a 60% bigger retainer from an existing client.</li>
+            <li><strong>June Nardiello</strong><span class="tbc" data-tbc="consent: June Nardiello">To confirm</span> signed the biggest client yet in a new AI training business.</li>
+            <li><strong>Katherine Naylor Pullman</strong><span class="tbc" data-tbc="consent: Katherine Naylor Pullman">To confirm</span> closed as another angel investor.</li>
+            <li><strong>Jess Kemp</strong> sent a first six-figure proposal.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="result-group">
+        <h3>They got into bigger rooms</h3>
+        <ul class="results">
+          <li><strong>Julia Vorik</strong> was invited to speak by Women in IT Vilnius.</li>
+        </ul>
+        <details>
+          <summary><span class="more-open">Show the rest</span><span class="more-shut">Hide the rest</span></summary>
+          <ul class="results">
+            <li><strong>Amanda Lien</strong><span class="tbc" data-tbc="consent: Amanda Lien">To confirm</span> cold-pitched Business Insider, and they accepted the article.</li>
+            <li><strong>Imani Bradford</strong><span class="tbc" data-tbc="consent: Imani Bradford">To confirm</span> landed a partnership to develop a hospital protocol for new moms in need.</li>
+            <li><strong>Trish Nelson</strong><span class="tbc" data-tbc="consent: Trish Nelson">To confirm</span> pitched an estate in England, and the owners sent an invitation for New Year&rsquo;s.</li>
+            <li><strong>Jessica Wadsworth</strong><span class="tbc" data-tbc="consent: Jessica Wadsworth">To confirm</span> emailed the largest local rec league, and they said they&rsquo;d support the business.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="result-group">
+        <h3>They got their time back</h3>
+        <ul class="results">
+          <li><strong>Trish Nelson</strong><span class="tbc" data-tbc="consent: Trish Nelson">To confirm</span> went from a 10-hour day to a 2-hour day.</li>
+        </ul>
+        <details>
+          <summary><span class="more-open">Show the rest</span><span class="more-shut">Hide the rest</span></summary>
+          <ul class="results">
+            <li><strong>Mercedes Llados Vila</strong><span class="tbc" data-tbc="consent: Mercedes Llados Vila">To confirm</span> went from 20 to 30% of her operations automated to 70%, in under two weeks.</li>
+            <li><strong>Maria Kreutzer</strong> cut her content time from 10 hours a week to 4.</li>
+            <li><strong>Lauren Boyer</strong><span class="tbc" data-tbc="consent: Lauren Boyer">To confirm</span> published a recipe in 30 minutes, by voice, from the couch. It used to take 2 to 3 hours.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="result-group">
+        <h3>They built and launched</h3>
+        <ul class="results">
+          <li><strong>Christine Ledezma</strong><span class="tbc" data-tbc="consent: Christine Ledezma">To confirm</span> published an app.</li>
+        </ul>
+        <details>
+          <summary><span class="more-open">Show the rest</span><span class="more-shut">Hide the rest</span></summary>
+          <ul class="results">
+            <li><strong>Chard&eacute; Smith Anglin</strong><span class="tbc" data-tbc="consent: Charde Smith Anglin">To confirm</span> launched a podcast.</li>
+            <li><strong>Emilia Ronchetti</strong> built two AI executives: one runs the backlog, one keeps the sales moving.</li>
+            <li><strong>Seung-Eun Lee</strong> built agents for morning priorities, business development and research.</li>
+            <li><strong>Indra Klavins</strong><span class="tbc" data-tbc="consent: Indra Klavins">To confirm</span> built an agent that finds, ranks and tracks speaking opportunities.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. The problem -->
+<section id="problem" data-section="3" class="inverse">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="sec-head center">
+      <p class="eyebrow">The problem</p>
+      <h2>Most founders don&rsquo;t have an AI problem. They have a <span class="mark">conviction problem</span>.</h2>
+    </div>
+    <div class="wrap-narrow stack" style="padding-left:0;padding-right:0">
+      <div class="body-copy">
+        <p>They chase the next tool, the next system, the next shiny object. Meanwhile the questions that matter go unanswered. Is this growing revenue? Have I built a brand and authority? Is this the best return on my time?</p>
+        <p>Superhuman Founders cuts through that. Every session, build and tool goes through one filter: does it move your North Star forward? If not, it&rsquo;s out.</p>
+      </div>
+      <p class="bigline stack-sm">Founders come in to learn AI. They leave with a reality check, more revenue, and the conviction to know where to go next.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. What a Superhuman Founder is -->
+<section id="what-a-superhuman-founder-is" data-section="4">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">What a Superhuman Founder is</p>
+      <h2>A better business, run by a better leader.</h2>
+      <p class="lede">Improving your business is only part of it. You also become a leader people want to work with, and you get to enjoy your life while you&rsquo;re doing it.</p>
+    </div>
+
+    <ul class="ticks stack">
+      <li><strong>You lead.</strong> You make the call and tell people why. The people who work with you get better at their jobs because of it.</li>
+      <li><strong>You know what&rsquo;s possible with AI.</strong> You know which jobs to give an agent, and which ones still need you.</li>
+      <li><strong>You look after yourself.</strong> You get a proper night&rsquo;s sleep and eat dinner with your phone in another room. You make better decisions the next day because of it.</li>
+      <li><strong>You bring people with you.</strong> Whatever you learn on Monday, you&rsquo;ve shown someone else by Friday.</li>
+    </ul>
+
+    <p class="bigline stack">Lock into superhuman mode.</p>
+    <p class="body-copy stack-sm">For five weeks you block out time to grow the business and time to look after yourself, and you make one bold decision a week. Your pod is doing it too, so you&rsquo;ll have company.</p>
+
+    <blockquote class="stack">
+      <p>&ldquo;Now I really see AI as something that can help me as a human become the founder I need to be, to go where I want to go.&rdquo;</p>
+      <cite>Emilia Ronchetti, Founder &amp; CEO, Arty.ai</cite>
+    </blockquote>
+  </div>
+</section>
+
+<!-- 5. Who it's for -->
+<section id="who-its-for" data-section="5">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Who it&rsquo;s for</p>
+      <h2>Built for three kinds of founder</h2>
+    </div>
+
+    <div class="grid-3 stack">
+      <div class="card">
+        <h3>Established business owners.</h3>
+        <p class="stack-sm">You&rsquo;ve built something good, and it still needs you for nearly everything. Leave with a business that can grow without taking more of your week.</p>
+      </div>
+      <div class="card">
+        <h3>Solo entrepreneurs.</h3>
+        <p class="stack-sm">When you&rsquo;re busy with client work or orders, nobody&rsquo;s out selling. Leave with AI agents doing the jobs you can&rsquo;t hire for yet, and time in your week to sell.</p>
+      </div>
+      <div class="card">
+        <h3>Ambitious superhumans.</h3>
+        <p class="stack-sm">You&rsquo;ve been great at building somebody else&rsquo;s company, and now you want your own. Leave with one clear message, agents doing your admin, and ten pitches sent to people who could say yes.</p>
+      </div>
+    </div>
+
+    <p class="body-copy stack">It works for B2B, business owners and consumers, because you do every assignment on your own business.</p>
+
+    <h3 class="stack">Who to bring as your +1</h3>
+    <p class="body-copy stack-sm">Your seat comes with a +1, so pick someone you&rsquo;ll still be talking to about this in six months.</p>
+    <ul class="ticks">
+      <li><strong>A team member.</strong> Choose the person who already keeps things moving when you&rsquo;re busy. They learn the systems as you build them, and they can look after the business when you take your 48 hours in Week 4.</li>
+      <li><strong>A business friend.</strong> Choose the founder you already call when you have a big decision to make. You&rsquo;ll each build for your own business, and you&rsquo;ll have someone who notices if you go quiet.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6. The five weeks -->
+<section id="the-five-weeks" data-section="6" class="inverse">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">The five weeks</p>
+      <h2>Five moves that grow your business, one a week.</h2>
+    </div>
+
+    <h3 class="stack">The timeline</h3>
+    <ul class="ticks">
+      <li><strong>The day you join.</strong> You get the Superhuman Checklist, so you arrive set up and prepared.</li>
+      <li><strong>1 to 5 February.</strong> Optional tech onboarding week. Bring your checklist, and we&rsquo;ll help you finish anything you&rsquo;re stuck on.</li>
+      <li><strong>Monday 8 February.</strong> We officially kick off live at 12pm EST.</li>
+      <li><strong>Friday 12 March.</strong> The last Friday of the five weeks.</li>
+    </ul>
+
+    <div class="stack">
+      <div class="card">
+        <p class="sec-num">01</p>
+        <h3 class="stack-sm">Week 1: Conviction &amp; Your Brain</h3>
+        <p class="stack-sm">Most owners have a client, a product or a project they&rsquo;d drop tomorrow if they didn&rsquo;t have to explain it. This is the week you decide what goes. Then you build your Brain in Obsidian or Notion, with what you sell, how you make decisions and how you talk. Any AI you use can work from it, so you&rsquo;re not explaining your business from scratch every time.</p>
+        <p class="stack-sm"><strong>You leave with:</strong> one clear goal, and AI that answers the way you would.</p>
+      </div>
+      <div class="card" style="margin-top:1.25rem">
+        <p class="sec-num">02</p>
+        <h3 class="stack-sm">Week 2: Building Your Content System</h3>
+        <p class="stack-sm">What do you believe about your market that you&rsquo;ve never said in public? You&rsquo;ll say it on camera, and then you&rsquo;ll set up the system that gets you posting three times a week in your own voice. That&rsquo;s how you build a brand and authority: people keep seeing you.</p>
+        <p class="stack-sm"><strong>You leave with:</strong> the one message you want to be known for, a content system, and a posting streak you keep until demo day.</p>
+      </div>
+      <div class="card" style="margin-top:1.25rem">
+        <p class="sec-num">03</p>
+        <h3 class="stack-sm">Week 3: Build Your Agent Delegation Muscle</h3>
+        <p class="stack-sm">Write down every job you did this week, including the ones you&rsquo;re a bit embarrassed you still do yourself. Mark the ones that bring in money. For the rest, you&rsquo;ll build three agents: one gets your day ready, one drafts the work and one checks it. Try them on work you&rsquo;ve already finished so you can compare, then hand the jobs over and use the time to sell.</p>
+        <p class="stack-sm"><strong>You leave with:</strong> three agents doing real work, and the hours you got back booked for work that brings in revenue.</p>
+      </div>
+      <div class="card" style="margin-top:1.25rem">
+        <p class="sec-num">04</p>
+        <h3 class="stack-sm">Week 4: Run It Without You</h3>
+        <p class="stack-sm">What would you do with two full days off while your business keeps running? Put your agents on a schedule, so new leads get a reply and the work gets done while you&rsquo;re out. Write a short handbook on who decides what, for your people and your agents. Then go away for 48 hours and enjoy it.</p>
+        <p class="stack-sm"><strong>You leave with:</strong> 48 hours away from your business, and a short list of what to fix so you can do it again.</p>
+      </div>
+      <div class="card" style="margin-top:1.25rem">
+        <p class="sec-num">05</p>
+        <h3 class="stack-sm">Week 5: Step Into Bigger Rooms</h3>
+        <p class="stack-sm">Write down ten people who could change your company with one yes. It could be a dream client, a retailer, or that journalist you&rsquo;ve been meaning to email. Your agents help you prepare, and you pitch all ten. Then at demo day you show everyone what changed, with your own numbers.</p>
+        <p class="stack-sm"><strong>You leave with:</strong> ten pitches sent and a 90-day plan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. How it works -->
+<section id="how-it-works" data-section="7">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">How it works</p>
+      <h2>You build it live, inside your own business.</h2>
+    </div>
+
+    <ol class="steps">
+      <li><strong>Monday, build.</strong> 75 minutes, live. An expert builds on screen, and you build your own version alongside them.</li>
+      <li><strong>Midweek, move.</strong> Make one bold decision you&rsquo;ve been meaning to get to.</li>
+      <li><strong>Friday, prove it.</strong> Show your pod of five what you did, with a link, a screenshot or a number. If you&rsquo;re stuck, ask that week&rsquo;s expert.</li>
+    </ol>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Apply for Cohort 2</a>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Meet Sage -->
+<section id="meet-sage" data-section="8">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Meet Sage</p>
+      <h2>Your AI guide, any hour of the day.</h2>
+      <p class="lede">Sage lives in your portal and knows the whole program: the five weeks, the session replays, the prompts, the speaker guides and the questions founders ask most. Sage is calm and direct, with a dry sense of humor.</p>
+    </div>
+
+    <p class="body-copy stack">Ask the way you&rsquo;d text a friend who has done this before. You get a short answer and a link to the right week, replay or prompt.</p>
+
+    <div class="chat">
+      <div class="bubble">
+        <p class="who">You</p>
+        <p>My AI keeps writing posts that sound like everyone else.</p>
+      </div>
+      <div class="bubble bubble-sage">
+        <p class="who">Sage</p>
+        <p>It hasn&rsquo;t met you yet. Add your voice to your Brain, Week 1, link below. Then run the Week 2 prompt again.</p>
+      </div>
+    </div>
+
+    <p class="body-copy stack-sm">When Sage doesn&rsquo;t know, it says so and points you to the person who does.</p>
+  </div>
+</section>
+
+<!-- 9. Why Superhumans talk to delegate -->
+<section id="why-superhumans-talk-to-delegate" data-section="9">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Why Superhumans talk to delegate</p>
+      <h2>Explain the job once, out loud, and hand it over.</h2>
+    </div>
+
+    <blockquote class="stack">
+      <p>I had 18 interns over the summer. Dictating is how I delegated to all of them and stayed sane. My notes and my dictation live in one place, and when I say &lsquo;my LinkedIn profile&rsquo;, it drops in the link.</p>
+      <cite>Ella</cite>
+    </blockquote>
+
+    <p class="body-copy stack">Typing out a proper brief takes so long that you end up doing the job yourself. Talking is quicker. You explain it the way you would to someone sitting next to you, including the bit that always goes wrong, and your agent or your team can get started.</p>
+
+    <div class="grid-2 stack">
+      <div class="card">
+        <h3>Talk the brief.</h3>
+        <p class="stack-sm">This is why we love Wispr Flow. You press a key and talk, and tidy text turns up wherever you&rsquo;re working, whether that&rsquo;s an email, Notion or your AI. Wispr Flow says it&rsquo;s 4x faster than typing, in 100+ languages. You&rsquo;ll also tell your agent far more than you&rsquo;d ever bother to type, so what comes back sounds more like you.</p>
+      </div>
+      <div class="card">
+        <h3>Hand over the follow-up.</h3>
+        <p class="stack-sm">Wispr Flow&rsquo;s notetaker takes notes on your calls without a bot joining. You get the summary, the decisions and the next steps. Connect it to Claude or ChatGPT, and your AI can draft the follow-up from what was said on the call.</p>
+      </div>
+    </div>
+
+    <h3 class="stack">What Cohort 1 said</h3>
+    <div class="quote-list">
+      <blockquote>
+        <p>&ldquo;I&rsquo;m using Wispr Flow every day, and even one month ago I had no idea what that was.&rdquo;</p>
+        <cite>Julia Vorik</cite>
+      </blockquote>
+      <blockquote>
+        <p>&ldquo;Faster than writing it, and far more honest.&rdquo;</p>
+        <cite>Andy Steel, on building an ideal client profile by voice<span class="tbc" data-tbc="consent: Andy Steel">To confirm</span></cite>
+      </blockquote>
+      <blockquote>
+        <p>&ldquo;It has made my life incredibly easier.&rdquo;</p>
+        <cite>David Paterson<span class="tbc" data-tbc="consent: David Paterson">To confirm</span></cite>
+      </blockquote>
+    </div>
+    <p class="body-copy stack-sm">Ellyn Ito<span class="tbc" data-tbc="consent: Ellyn Ito">To confirm</span> used Wispr Flow and Claude to schedule a board meeting for 13 people. &ldquo;Easy. Magic. Done.&rdquo;</p>
+
+    <div class="tbc-block stack">
+      <p><strong>Offer:</strong> months of Wispr Flow Pro included with your seat<span class="tbc" data-tbc="Wispr Flow offer line: number of months not set">To confirm</span></p>
+      <p class="tbc-note"><span class="tbc" data-tbc="Wispr Flow sponsor tracking link">To confirm</span> Sponsor tracking link for this offer.</p>
+    </div>
+
+    <p class="body-copy stack"><strong>Wispr Flow is one of our brand partners, and we build with the tools we love.</strong> You use them in your assignments, on your own business. Cohort 1 also built with Stanley for content and LaunchLemonade for AI agents. Dayhana Correa<span class="tbc" data-tbc="consent: Dayhana Correa">To confirm</span> took a client pitch deck to an advisor on LaunchLemonade: &ldquo;I really feel that I was talking with an advisor.&rdquo;</p>
+  </div>
+</section>
+
+<!-- 10. The community -->
+<section id="the-community" data-section="10" class="inverse">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="sec-head center">
+      <p class="eyebrow">The community</p>
+      <h2>Who you surround yourself with shapes how far you go.</h2>
+      <p class="lede">We believe in the underdog winning. That&rsquo;s why this is a community as much as a program. You&rsquo;ll build with founders from all around the world. Your pod of five knows your goal and will ask how it&rsquo;s going. There&rsquo;s an expert in the room every Friday, and your +1 is there with you.</p>
+    </div>
+
+    <div class="wrap-narrow stack" style="padding-left:0;padding-right:0">
+      <blockquote>
+        <p>&ldquo;My biggest takeaway from this accelerator is really the power of community.&rdquo;</p>
+        <cite>Emilia Ronchetti, Founder &amp; CEO, Arty.ai</cite>
+      </blockquote>
+      <p class="bigline stack">312 founders started this community in Cohort 1. Cohort 2 joins them.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11. In their own words -->
+<section id="in-their-own-words" data-section="11">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">In their own words</p>
+      <h2>Hear it from Cohort 1.</h2>
+    </div>
+
+    <div class="quote-list">
+      <blockquote>
+        <p>&ldquo;This has been by far one of the best investments I&rsquo;ve made in myself and in my business all year.&rdquo;</p>
+        <cite>Izabella Soko, leadership coach</cite>
+      </blockquote>
+      <blockquote>
+        <p>&ldquo;It&rsquo;s been four weeks, and it&rsquo;s a completely different person talking to you right now from the one who applied to the accelerator.&rdquo;</p>
+        <cite>Julia Vorik, Founder, Orbelia</cite>
+      </blockquote>
+      <blockquote>
+        <p>&ldquo;Joining the Superhuman Accelerator ... took me from burnout to getting hours of my week back.&rdquo;</p>
+        <cite>Jess Kemp, Founder, Meridian Advisory Firm</cite>
+      </blockquote>
+      <blockquote>
+        <p>&ldquo;I have always said I hate SALES. It turns out I just hated doing it alone.&rdquo;</p>
+        <cite>Claudi de Oliveira, Founder, Woven Mirage<span class="tbc" data-tbc="consent: Claudi de Oliveira">To confirm</span></cite>
+      </blockquote>
+      <blockquote>
+        <p>&ldquo;It&rsquo;s not demos. The real value is there.&rdquo;</p>
+        <cite>Seung-Eun Lee, Partner, Lamora Group</cite>
+      </blockquote>
+    </div>
+
+    <div class="stack">
+      <div class="slot slot-wide">
+        <p class="label-mono">Video wall</p>
+        <p><strong>Play the founders&rsquo; own videos here</strong><span class="tbc" data-tbc="VIDEO WALL: founders own videos">To confirm</span></p>
+      </div>
+      <div class="slot slot-wide" style="margin-top:1.25rem">
+        <p class="label-mono">Slot</p>
+        <p><strong>A consumer founder&rsquo;s sales or repeat orders, before and after</strong><span class="tbc" data-tbc="SLOT: consumer founder, sales or repeat orders before and after">To confirm</span></p>
+        <p class="tbc-note">Name, company</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. Your superheroes -->
+<section id="your-superheroes" data-section="12">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Your superheroes</p>
+      <h2>Meet the superheroes in your corner, and the superpowers they&rsquo;ll teach you.</h2>
+      <p class="lede">You&rsquo;ll learn from creators with over 1 million followers and founders who have grown real companies. Each one teaches you their superpower, and you put it to work in your own business.</p>
+    </div>
+
+    <div class="heroes">
+      <div class="card">
+        <h3>Ella Molony Cook, The Catalyst.</h3>
+        <p class="stack-sm">Superpower: getting founders to make the bold move this week, not someday. Your host. Australian 4x founder with one exit. Invested in Anthropic a year before its IPO. 63K+ subscribers on Substack and 250+ founder and investor experiences hosted.</p>
+      </div>
+      <div class="card">
+        <h3>ViKA Victoria, The Storyteller.</h3>
+        <p class="stack-sm">Superpower: finding the story you&rsquo;ve been leaving out, and getting you to tell it. 2x Moth Champion.</p>
+      </div>
+      <div class="card">
+        <h3>Cien Solon, The Agent Builder.</h3>
+        <p class="stack-sm">Superpower: building agents you can trust with real work. Co-founder and CEO of LaunchLemonade.</p>
+      </div>
+      <div class="card">
+        <h3>Jo O&rsquo;Kelly, The Fixer.<span class="tbc" data-tbc="Jo O'Kelly withdrew 28 Dec: replace or remove">To confirm</span></h3>
+        <p class="stack-sm">Superpower: getting a broken setup working again while you keep building.</p>
+      </div>
+    </div>
+
+    <h3 class="stack">Five guest superheroes, one a week. Identities revealed soon.</h3>
+    <ul class="guest-list">
+      <li class="guest">
+        <div class="slot">
+          <p class="label-mono">Photo</p>
+          <span class="tbc" data-tbc="Guest speaker photo: Week 1, The Decider">To confirm</span>
+        </div>
+        <div>
+          <p><strong>Week 1, The Decider.</strong> Superpower: knowing what to walk away from, even when it makes money.</p>
+        </div>
+      </li>
+      <li class="guest">
+        <div class="slot">
+          <p class="label-mono">Photo</p>
+          <span class="tbc" data-tbc="Guest speaker photo: Week 2, The Voice">To confirm</span>
+        </div>
+        <div>
+          <p><strong>Week 2, The Voice.</strong> Superpower: turning one clear message into over 1 million followers.</p>
+        </div>
+      </li>
+      <li class="guest">
+        <div class="slot">
+          <p class="label-mono">Photo</p>
+          <span class="tbc" data-tbc="Guest speaker photo: Week 3, The Delegator">To confirm</span>
+        </div>
+        <div>
+          <p><strong>Week 3, The Delegator.</strong> Superpower: growing revenue by handing work to agents.</p>
+        </div>
+      </li>
+      <li class="guest">
+        <div class="slot">
+          <p class="label-mono">Photo</p>
+          <span class="tbc" data-tbc="Guest speaker photo: Week 4, The Rainmaker">To confirm</span>
+        </div>
+        <div>
+          <p><strong>Week 4, The Rainmaker.</strong> Superpower: building a go-to-market system that keeps bringing in customers, even on your days off.</p>
+        </div>
+      </li>
+      <li class="guest">
+        <div class="slot">
+          <p class="label-mono">Photo</p>
+          <span class="tbc" data-tbc="Guest speaker photo: Week 5, The Door Opener">To confirm</span>
+        </div>
+        <div>
+          <p><strong>Week 5, The Door Opener.</strong> Superpower: knowing exactly what gets a yes.</p>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- 13. Accelerator and VIP -->
+<section id="accelerator-and-vip" data-section="13">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Accelerator and VIP</p>
+      <h2>The same five weeks, with more one-on-one help in VIP.</h2>
+    </div>
+
+    <div class="tiers">
+      <div class="tier">
+        <h3>Accelerator</h3>
+        <ul class="ticks">
+          <li>A +1 for a team member or a business friend, included with your seat</li>
+          <li>Ten live sessions, all recorded</li>
+          <li>Your own roadmap before day 1, and a pod of five to hold you to it</li>
+          <li>Every prompt, template and partner offer</li>
+          <li>60 days of access after the accelerator ends, to every replay, prompt and template</li>
+        </ul>
+        <div class="price">
+          <div class="tbc-block">
+            <p><strong>Price to come</strong><span class="tbc" data-tbc="Accelerator price">To confirm</span></p>
+          </div>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Join the Accelerator</a>
+        </div>
+      </div>
+
+      <div class="tier tier-feature">
+        <h3>VIP</h3>
+        <p class="stack-sm">Everything in the Accelerator, plus:</p>
+        <ul class="ticks">
+          <li>Private 1:1 sessions with one of our mentors, a real person who works with AI every day, on your company</li>
+          <li>Direct support between sessions</li>
+          <li>A mentor&rsquo;s review of your Brain, your handbook and your AI team</li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Join VIP<span class="tbc" data-tbc="JOIN VIP button destination">To confirm</span></a>
+        </div>
+      </div>
+    </div>
+
+    <p class="body-copy stack"><strong>After the five weeks.</strong> The founders who do the most are invited into the mastermind.</p>
+  </div>
+</section>
+
+<!-- 14. Questions -->
+<section id="questions" data-section="14" class="faq">
+  <div class="wrap-narrow">
+    <div class="sec-head">
+      <p class="eyebrow">Questions</p>
+      <h2>Questions</h2>
+    </div>
+
+    <div class="stack">
+      <details class="exp">
+        <summary>I&rsquo;m new to AI. Is this too advanced?</summary>
+        <div class="exp-body"><p>No. Join the tech onboarding week, then build alongside mentors. If you can send a voice note, you can start.</p></div>
+      </details>
+      <details class="exp">
+        <summary>Who can I bring as my +1?</summary>
+        <div class="exp-body"><p>A team member or a business friend. If you have a team, bring the person who can take over when you step away in Week 4.</p></div>
+      </details>
+      <details class="exp">
+        <summary>I can&rsquo;t disappear for 48 hours. What then?</summary>
+        <div class="exp-body"><p>Pick your two quietest days and name one person for real emergencies. Just starting out? Take one day.</p></div>
+      </details>
+      <details class="exp">
+        <summary>What if I can&rsquo;t join live?</summary>
+        <div class="exp-body"><p>Every session is recorded and posted the same day. Your weekly assignment is still due.</p></div>
+      </details>
+      <details class="exp">
+        <summary>Which AI do I need?</summary>
+        <div class="exp-body"><p>The one you already use. Your Brain sits outside it, so you can switch any time.</p></div>
+      </details>
+      <details class="exp">
+        <summary>Is there a revenue minimum?</summary>
+        <div class="exp-body"><p>No. You do need something you&rsquo;re ready to sell.</p></div>
+      </details>
+      <details class="exp">
+        <summary>Is my client data safe in these AI tools?</summary>
+        <div class="exp-body"><p>You decide what goes in. We&rsquo;ll help you check your AI&rsquo;s privacy settings before you start, and you can use made-up names in place of real client details in every assignment.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 15. From Ella -->
+<section id="from-ella" data-section="15">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">From Ella</p>
+      <h2>From Ella</h2>
+    </div>
+
+    <div class="ella stack">
+      <div class="slot slot-wide">
+        <p class="label-mono">Photo of Ella</p>
+        <span class="tbc" data-tbc="Ella photo for section 15">To confirm</span>
+      </div>
+      <div class="body-copy">
+        <p>I&rsquo;m not technical. I&rsquo;m a builder. I&rsquo;ve founded four companies and exited one. Then AI arrived, and I got as lost as everyone else.</p>
+
+        <div class="tbc-block" style="margin-top:1.1rem">
+          <p><span class="tbc" data-tbc="Ella to confirm Anthropic paragraph">To confirm</span></p>
+          <p>I also backed it. In 2025 I invested in Anthropic, the company that makes Claude. On 19 November 2026 it went public, and I went through my first IPO, as an investor. The next day I was on the final call of Cohort 1, getting emotional, telling everyone the truth about how I got there: I didn&rsquo;t give up, and I found my people.</p>
+        </div>
+
+        <p>I joined an accelerator with an old startup, and we dropped out. We weren&rsquo;t going to give up equity for something we&rsquo;d learn nothing from. So I built the one I wanted to find: real outcomes, real energy and nobody pitching you from the stage.</p>
+        <p>I believe in underdogs. Come and build beside people who expect more from you.</p>
+        <p><strong>Ella</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16. Final CTA -->
+<section id="final-cta" data-section="16" class="inverse">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="sec-head center">
+      <p class="eyebrow">Final CTA</p>
+      <h2>Come and build the company you keep telling people about.</h2>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Apply for Cohort 2</a>
+      </div>
+
+      <p class="lede">312 founders went first. Cohort 2 is your turn, and we kick off on 8 February 2027.</p>
+
+      <p class="lede" id="roadmap">Not ready? Get your free roadmap<span class="tbc" data-tbc="GET MY FREE 10-MINUTE ROADMAP destination">To confirm</span>, or talk to Ella first: 30 minutes on your business.<span class="tbc" data-tbc="Talk to Ella first: 30 minutes destination">To confirm</span></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-inner">
+      <img src="../fellowship/s-mark-dark.png" alt="Superhuman Founders" width="1219" height="1340" loading="lazy" decoding="async" />
+      <p>Superhuman Accelerator &middot; Cohort 2 &middot; Starts 8 February 2027</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
