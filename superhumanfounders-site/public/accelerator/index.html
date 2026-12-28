@@ -217,7 +217,8 @@ ul.results>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem
 /* ---------- TO CONFIRM badge ---------- */
 .tbc{
   display:inline-flex;align-items:center;gap:.4rem;vertical-align:middle;
-  margin:0 .35rem;padding:.3rem .6rem;
+  /* .4em of air on the left so the badge never touches the word before it. */
+  margin:0 .35rem 0 .4em;padding:.3rem .6rem;
   background:var(--green);color:var(--cream);
   font-family:var(--mono);font-size:.62rem;font-weight:600;
   letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
@@ -253,6 +254,28 @@ ul.results>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem
 
 /* ---------- hero ---------- */
 .hero{padding-top:clamp(3rem,7vw,6rem)}
+/* Two columns from 1024px up, as in the accelerator-redesign reference
+   (there the photo leads; here the text does). Below that the collage
+   stacks under the CTAs, kept short so the mobile hero stays scrollable. */
+.hero-grid{display:grid;grid-template-columns:1fr;gap:2.25rem}
+@media (min-width:1024px){
+  .hero-grid{grid-template-columns:1.18fr .82fr;gap:3.5rem;align-items:center}
+  /* In two columns the h1 is sized to its column, not the viewport, or it
+     breaks into five cramped lines. */
+  .hero-grid h1{font-size:clamp(2.5rem,3.5vw,3.4rem)}
+  .hero-grid .lede{margin-top:1.25rem}
+}
+.collage{position:relative;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:.75rem;height:230px}
+@media (min-width:1024px){.collage{height:430px}}
+.ctile{
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:.6rem;
+  border:2px dashed var(--line-2);border-radius:var(--radius);
+  background:repeating-linear-gradient(135deg,rgba(220,222,191,.3) 0 10px,transparent 10px 20px);
+}
+.ctile-main{grid-column:1;grid-row:1 / span 3}
+.ctile-a{grid-column:2;grid-row:1 / span 2}
+.ctile-b{grid-column:2;grid-row:3}
+.hero-collage .tbc{margin-top:.9rem;margin-left:0}
 .hero .meta{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-top:2rem;list-style:none}
 .hero .meta li{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .hero-facts{display:grid;gap:1rem;grid-template-columns:1fr;margin-top:2.5rem}
@@ -272,9 +295,24 @@ ul.results>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem
 .tier-feature{background:var(--sage-lt)}
 .tier h3{font-size:clamp(1.3rem,2.6vw,1.6rem)}
 .tier .price{margin:1.25rem 0}
-.tier ul.ticks{flex:1}
+/* flex:1 keeps both tiers' CTAs on the same baseline; align-content:start
+   stops the grid stretching the rows apart to fill that space. */
+.tier ul.ticks{flex:1;align-content:start}
 .tier .cta-row{margin-top:1.75rem}
 .tier .btn{width:100%}
+/* Section 13 swaps the square bullet for a tick. Drawn as a rotated corner
+   on the ::before, so it is never in the accessibility tree and needs no
+   aria-hidden. Both tiers sit on light backgrounds (cream and #E8EAD7), so
+   the tick is brand green on both; the sage variant below is there for a
+   tier that is given a dark background later. */
+#accelerator-and-vip ul.ticks>li::before{
+  content:"";position:absolute;left:.2rem;top:.42em;
+  width:.4rem;height:.72rem;
+  background:none;border-radius:0;
+  border:solid var(--green);border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+#accelerator-and-vip .tier-dark ul.ticks>li::before{border-color:var(--sage)}
 
 /* ---------- superheroes ---------- */
 .heroes{display:grid;gap:1.25rem;grid-template-columns:1fr;margin-top:2.5rem}
@@ -315,6 +353,8 @@ ul.results>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem
 <section id="hero" data-section="1" class="hero">
   <div class="grid-bg"></div>
   <div class="wrap">
+   <div class="hero-grid">
+    <div class="hero-text">
     <p class="eyebrow">Superhuman Accelerator &middot; Cohort 2 &middot; <strong>Starts 8 February 2027</strong></p>
     <h1>If you disappeared for 48 hours, what would break first?</h1>
 
@@ -343,6 +383,17 @@ ul.results>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem
       <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Apply for Cohort 2</a>
       <a class="btn btn-ghost" href="#roadmap">Get my free 10-minute roadmap<span class="tbc" data-tbc="GET MY FREE 10-MINUTE ROADMAP destination">To confirm</span></a>
     </div>
+    </div>
+
+    <div class="hero-collage">
+      <div class="collage">
+        <div class="ctile ctile-main"><p class="label-mono">Founder photo</p></div>
+        <div class="ctile ctile-a"><p class="label-mono">Founder photo</p></div>
+        <div class="ctile ctile-b"><p class="label-mono">Founder photo</p></div>
+      </div>
+      <span class="tbc" data-tbc="Hero founder photos">To confirm</span>
+    </div>
+   </div>
   </div>
 </section>
 
@@ -846,7 +897,7 @@ ul.results>li::before{content:"";position:absolute;left:0;top:.62em;width:.65rem
 
 <!-- 14. Questions -->
 <section id="questions" data-section="14" class="faq">
-  <div class="wrap-narrow">
+  <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow">Questions</p>
       <h2>Questions</h2>
