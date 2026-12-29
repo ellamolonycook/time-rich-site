@@ -232,19 +232,37 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
   padding:.25rem .25rem 1rem;margin:0 -.25rem;scrollbar-width:thin}
 .rail>*{flex:0 0 min(100%,340px);scroll-snap-align:start;scroll-margin:.25rem}
 .rail-wide>*{flex:0 0 min(100%,420px)}
-.slide{position:relative;background:var(--sage-lt);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s-3) var(--s-3) 3.4rem}
+.slide{position:relative;background:var(--sage-lt);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s-3)}
 .inverse .slide{background:rgba(255,254,246,.07);border-color:rgba(255,254,246,.22)}
 .slide blockquote{border-left-color:var(--green);max-width:none}
 .inverse .slide blockquote{border-left-color:var(--sage)}
-/* Each slide carries its own prev/next, so the rail works with no JS. */
-.slide-nav{position:absolute;left:var(--s-3);bottom:var(--s-3);display:flex;gap:.4rem}
-.snav{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;
-  border:1.5px solid var(--green);border-radius:.6rem;text-decoration:none;color:var(--green-deep);
+/* Controls live BELOW the rail: nothing is ever laid over the quote or the
+   attribution. They ship hidden and the script reveals them, so no control
+   is dead when the script does not run (the rail still swipes and scrolls). */
+.car-controls{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:var(--s-2);flex-wrap:wrap}
+.car-controls[hidden]{display:none}
+.snav{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;
+  border:1.5px solid var(--green);border-radius:.6rem;color:var(--green-deep);cursor:pointer;
   font-family:var(--mono);font-size:1rem;line-height:1;background:var(--cream)}
 .snav:hover{background:var(--sage)}
-.snav[aria-disabled="true"]{opacity:.35;pointer-events:none}
+.snav:disabled{opacity:.35;cursor:default}
 .inverse .snav{border-color:var(--sage);color:var(--cream);background:transparent}
 .inverse .snav:hover{background:rgba(255,254,246,.14)}
+/* Each dot is a 44px target with a small painted centre. */
+.dots{display:flex;align-items:center;gap:.1rem}
+.dot{width:44px;height:44px;flex:none;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.dot::after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  width:9px;height:9px;border-radius:999px;border:1.5px solid var(--green);background:transparent;transition:background .2s ease}
+.dot[aria-current="true"]::after{background:var(--green)}
+.dot:hover::after{background:var(--sage)}
+.inverse .dot::after{border-color:var(--sage)}
+.inverse .dot[aria-current="true"]::after{background:var(--sage)}
+/* At 360px seven 44px targets plus gaps overflow the 320px content box and
+   the next button wraps to its own line. Drop the gaps: 7x44 = 308 fits. */
+@media (max-width:419px){
+  .car-controls{gap:0}
+  .dots{gap:0}
+}
 
 /* ---------- TO CONFIRM ---------- */
 .tbc{
@@ -273,11 +291,20 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
 /* ---------- topbar ---------- */
 .topbar{position:sticky;top:0;z-index:20;background:rgba(255,254,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:64px;padding:.4rem var(--gutter);max-width:1060px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;line-height:1;min-height:44px}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;line-height:1;min-height:44px;min-width:44px;justify-content:center}
 .brand img{height:40px;width:auto}
 .brand-name{font-family:var(--display);font-weight:600;font-size:.9rem;letter-spacing:-.02em;color:var(--green-deep)}
-.topbar .btn{min-height:44px;padding:.6rem 1rem;font-size:.7rem}
-@media (max-width:539px){.topbar .brand-name{display:none}}
+.topbar .btn{min-height:44px;padding:.6rem 1rem;font-size:.7rem;white-space:nowrap}
+.topbar-date{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;margin-left:auto}
+@media (max-width:539px){
+  .topbar-inner{gap:.4rem}
+  .topbar .brand-name{display:none}
+  /* Three items, one row, at 360px: the date gets the smallest type and is
+     allowed to wrap rather than push the button off screen. */
+  .topbar-date{font-size:.54rem;letter-spacing:.02em;white-space:normal;text-align:right;line-height:1.2}
+  .topbar .btn{padding:.6rem .7rem;font-size:.62rem}
+}
 
 /* ---------- hero ---------- */
 .hero{padding-top:clamp(2.25rem,5vw,4rem)}
@@ -289,14 +316,16 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:var(--s-4);list-style:none}
 .chips li{background:var(--sage-lt);border:1px solid var(--line);border-radius:999px;padding:.5rem .9rem;
   font-size:.82rem;font-weight:500;color:var(--text)}
-.collage{position:relative;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:.6rem;height:156px}
-@media (min-width:1024px){.collage{height:390px}}
-.ctile{display:flex;align-items:center;justify-content:center;text-align:center;padding:.5rem;
-  border:2px dashed var(--line-2);border-radius:var(--radius);
+/* One founder photo. aspect-ratio rather than a fixed height, so the
+   column never leaves a gap under it at any width. */
+.hero-collage{display:flex;flex-direction:column;align-items:flex-start}
+.hero-photo{width:100%;max-width:300px;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:.6rem;border:2px dashed var(--line-2);border-radius:var(--radius-lg);
   background:repeating-linear-gradient(135deg,rgba(220,222,191,.3) 0 10px,transparent 10px 20px)}
-.ctile-main{grid-column:1;grid-row:1 / span 3}
-.ctile-a{grid-column:2;grid-row:1 / span 2}
-.ctile-b{grid-column:2;grid-row:3}
+@media (min-width:1024px){
+  .hero-collage{align-items:center}
+  .hero-photo{max-width:340px}
+}
 .hero-collage .tbc{margin-top:var(--s-2);margin-left:0}
 
 /* ---------- timeline ---------- */
@@ -323,12 +352,43 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
 .schedule{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin-top:var(--s-4);list-style:none}
 .schedule li{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 
-/* ---------- Sage chat ---------- */
+/* ---------- Sage ---------- */
+.sage-grid{display:grid;grid-template-columns:1fr;gap:var(--s-4)}
+@media (min-width:900px){
+  .sage-grid{grid-template-columns:1.05fr .95fr;gap:3rem;align-items:center}
+  .sage-text .sec-head{max-width:none}
+}
+.sage-side{min-width:0}
 .chat{display:grid;gap:.6rem;margin-top:var(--s-4);max-width:560px}
+@media (min-width:900px){.chat{margin-top:0}}
 .bubble{border:1px solid var(--line);border-radius:var(--radius);padding:var(--s-2) var(--s-3);background:var(--sage-lt)}
 .bubble-you{background:var(--cream);justify-self:start;border-bottom-left-radius:.25rem}
 .bubble-sage{justify-self:end;border-bottom-right-radius:.25rem}
 .bubble .who{font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem}
+
+/* The live preview. It ships finished: the typing bubble is hidden and the
+   reply is shown, which is exactly what a reader gets with no JavaScript or
+   with prefers-reduced-motion. .is-live is added by the script and is what
+   turns the finished state back into an animation. */
+.sage-demo{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--cream);
+  padding:var(--s-3);max-width:460px;min-height:232px;align-content:start}
+.sage-demo .bubble{border-color:var(--line)}
+.sage-demo .caret{display:none}
+.sage-typing{display:none;gap:.28rem;align-items:center;width:auto;justify-self:end;padding:.85rem 1rem}
+.sage-typing span{width:.4rem;height:.4rem;border-radius:999px;background:var(--muted);display:block}
+
+.sage-demo.is-live .caret{display:inline-block;width:.5ch;height:1em;vertical-align:-.15em;
+  background:var(--green);margin-left:.1em;animation:sage-caret 1s steps(1,end) infinite}
+.sage-demo.is-live .caret.is-done{display:none}
+.sage-demo.is-live .sage-typing{display:none}
+.sage-demo.is-live .sage-typing.is-in{display:flex}
+.sage-demo.is-live .sage-typing.is-in span{animation:sage-bounce 1.1s ease-in-out infinite}
+.sage-demo.is-live .sage-typing.is-in span:nth-child(2){animation-delay:.15s}
+.sage-demo.is-live .sage-typing.is-in span:nth-child(3){animation-delay:.3s}
+.sage-demo.is-live [data-sage-reply]{opacity:0;transform:translateY(6px);transition:opacity .28s ease,transform .28s ease}
+.sage-demo.is-live [data-sage-reply].is-in{opacity:1;transform:none}
+@keyframes sage-caret{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+@keyframes sage-bounce{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-4px);opacity:1}}
 
 /* ---------- pricing ---------- */
 .tiers{display:grid;gap:var(--s-3);grid-template-columns:1fr;margin-top:var(--s-4)}
@@ -396,9 +456,9 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
   .slot-wide{min-height:128px}
   .guest p{font-size:.8rem}
   .guest .slot{min-height:48px}
-  .collage{height:142px}
+  .hero-photo{max-width:188px}
   blockquote{padding-left:var(--s-3)}
-  .slide{padding:var(--s-3) var(--s-3) 3.2rem}
+  .slide{padding:var(--s-3)}
 }
 
 /* ---------- motion ---------- */
@@ -407,6 +467,9 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
   .rail{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
   .btn:hover,.snav:hover{transform:none}
+  .sage-demo .caret,.sage-demo.is-live .caret{display:none}
+  .sage-demo.is-live .sage-typing,.sage-demo.is-live .sage-typing.is-in{display:none}
+  .sage-demo.is-live [data-sage-reply]{opacity:1;transform:none;transition:none}
   .sticky-apply{transition:none}
 }
 </style>
@@ -420,6 +483,7 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
       <img src="../fellowship/s-mark-dark.png" alt="Superhuman Founders" width="1219" height="1340" loading="eager" decoding="async" />
       <span class="brand-name">Superhuman Accelerator</span>
     </a>
+    <p class="topbar-date">Starts 8 February 2027</p>
     <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Apply for Cohort 2</a>
   </div>
 </header>
@@ -450,12 +514,8 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
     </div>
 
     <div class="hero-collage">
-      <div class="collage">
-        <div class="ctile ctile-main"><p class="label-mono">Founder photo</p></div>
-        <div class="ctile ctile-a"><p class="label-mono">Founder photo</p></div>
-        <div class="ctile ctile-b"><p class="label-mono">Founder photo</p></div>
-      </div>
-      <span class="tbc" data-tbc="Hero founder photos">To confirm</span>
+      <div class="hero-photo"><p class="label-mono">Founder photo</p></div>
+      <span class="tbc" data-tbc="Hero founder photo">To confirm</span>
     </div>
    </div>
   </div>
@@ -700,26 +760,37 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
 <!-- 8. Meet Sage -->
 <section id="meet-sage" data-section="8">
   <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">Meet Sage</p>
-      <h2>Your AI guide, any hour of the day.</h2>
-      <p class="lede">Sage lives in your portal and knows the whole program: the five weeks, the session replays, the prompts, the speaker guides and the questions founders ask most. Sage is calm and direct, with a dry sense of humor.</p>
+   <div class="sage-grid">
+    <div class="sage-text">
+      <div class="sec-head">
+        <p class="eyebrow">Meet Sage</p>
+        <h2>Your AI guide, any hour of the day.</h2>
+        <p class="lede">Sage lives in your portal and knows the whole program: the five weeks, the session replays, the prompts, the speaker guides and the questions founders ask most. Sage is calm and direct, with a dry sense of humor.</p>
+      </div>
+      <p class="body-copy stack-sm">Ask the way you&rsquo;d text a friend who has done this before. You get a short answer and a link to the right week, replay or prompt.</p>
+      <p class="body-copy stack-sm">When Sage doesn&rsquo;t know, it says so and points you to the person who does.</p>
     </div>
 
-    <p class="body-copy stack-sm">Ask the way you&rsquo;d text a friend who has done this before. You get a short answer and a link to the right week, replay or prompt.</p>
+    <div class="sage-side">
+      <!-- The exchange, read once by assistive tech. The animated copy below
+           is aria-hidden so the same words are not announced twice. -->
+      <p class="sr-only">An example exchange. You: My AI keeps writing posts that sound like everyone else. Sage: It hasn&rsquo;t met you yet. Add your voice to your Brain, Week 1, link below. Then run the Week 2 prompt again.</p>
 
-    <div class="chat">
-      <div class="bubble bubble-you">
-        <p class="who">You</p>
-        <p>My AI keeps writing posts that sound like everyone else.</p>
-      </div>
-      <div class="bubble bubble-sage">
-        <p class="who">Sage</p>
-        <p>It hasn&rsquo;t met you yet. Add your voice to your Brain, Week 1, link below. Then run the Week 2 prompt again.</p>
+      <!-- Ships finished. The script empties it and replays it only when it
+           scrolls into view, and only when motion is welcome. -->
+      <div class="chat sage-demo" data-sage-demo aria-hidden="true">
+        <div class="bubble bubble-you">
+          <p class="who">You</p>
+          <p><span data-sage-type>My AI keeps writing posts that sound like everyone else.</span><span class="caret"></span></p>
+        </div>
+        <div class="bubble bubble-sage sage-typing" data-sage-typing><span></span><span></span><span></span></div>
+        <div class="bubble bubble-sage" data-sage-reply>
+          <p class="who">Sage</p>
+          <p>It hasn&rsquo;t met you yet. Add your voice to your Brain, Week 1, link below. Then run the Week 2 prompt again.</p>
+        </div>
       </div>
     </div>
-
-    <p class="body-copy stack-sm">When Sage doesn&rsquo;t know, it says so and points you to the person who does.</p>
+   </div>
   </div>
 </section>
 
@@ -750,44 +821,40 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
     </div>
 
     <p class="label-mono stack">What Cohort 1 said</p>
+    <div class="carousel" data-carousel aria-roledescription="carousel" aria-label="What Cohort 1 said about Wispr Flow">
     <div class="rail" tabindex="0" role="group" aria-label="What Cohort 1 said about Wispr Flow">
-      <div class="slide" id="wq1">
+      <div class="slide" id="wq1" role="group" aria-roledescription="slide" aria-label="1 of 4">
         <blockquote>
           <p>&ldquo;I&rsquo;m using Wispr Flow every day, and even one month ago I had no idea what that was.&rdquo;</p>
           <cite>Julia Vorik</cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#wq1" aria-disabled="true" aria-label="Previous quote">&#8592;</a>
-          <a class="snav" href="#wq2" aria-label="Next quote">&#8594;</a>
-        </div>
       </div>
-      <div class="slide" id="wq2">
+      <div class="slide" id="wq2" role="group" aria-roledescription="slide" aria-label="2 of 4">
         <blockquote>
           <p>&ldquo;Faster than writing it, and far more honest.&rdquo;</p>
           <cite>Andy Steel, on building an ideal client profile by voice<span class="tbc" data-tbc="consent: Andy Steel">To confirm</span></cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#wq1" aria-label="Previous quote">&#8592;</a>
-          <a class="snav" href="#wq3" aria-label="Next quote">&#8594;</a>
-        </div>
       </div>
-      <div class="slide" id="wq3">
+      <div class="slide" id="wq3" role="group" aria-roledescription="slide" aria-label="3 of 4">
         <blockquote>
           <p>&ldquo;It has made my life incredibly easier.&rdquo;</p>
           <cite>David Paterson<span class="tbc" data-tbc="consent: David Paterson">To confirm</span></cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#wq2" aria-label="Previous quote">&#8592;</a>
-          <a class="snav" href="#wq4" aria-label="Next quote">&#8594;</a>
-        </div>
       </div>
-      <div class="slide" id="wq4">
+      <div class="slide" id="wq4" role="group" aria-roledescription="slide" aria-label="4 of 4">
         <p>Ellyn Ito<span class="tbc" data-tbc="consent: Ellyn Ito">To confirm</span> used Wispr Flow and Claude to schedule a board meeting for 13 people. &ldquo;Easy. Magic. Done.&rdquo;</p>
-        <div class="slide-nav">
-          <a class="snav" href="#wq3" aria-label="Previous quote">&#8592;</a>
-          <a class="snav" href="#wq4" aria-disabled="true" aria-label="Next quote">&#8594;</a>
-        </div>
       </div>
+    </div>
+    <div class="car-controls" data-car-controls hidden>
+      <button type="button" class="snav" data-car-prev aria-label="Previous quote">&#8592;</button>
+      <div class="dots" role="group" aria-label="Choose a quote">
+        <button type="button" class="dot" data-car-dot="0" aria-label="Show quote 1 of 4" aria-current="true"></button>
+        <button type="button" class="dot" data-car-dot="1" aria-label="Show quote 2 of 4"></button>
+        <button type="button" class="dot" data-car-dot="2" aria-label="Show quote 3 of 4"></button>
+        <button type="button" class="dot" data-car-dot="3" aria-label="Show quote 4 of 4"></button>
+      </div>
+      <button type="button" class="snav" data-car-next aria-label="Next quote">&#8594;</button>
+    </div>
     </div>
 
     <div class="tbc-block stack-sm">
@@ -832,57 +899,50 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
       <h2>Hear it from Cohort 1.</h2>
     </div>
 
+    <div class="carousel" data-carousel aria-roledescription="carousel" aria-label="Cohort 1 testimonials">
     <div class="rail rail-wide stack-sm" tabindex="0" role="group" aria-label="Cohort 1 testimonials">
-      <div class="slide" id="tw1">
+      <div class="slide" id="tw1" role="group" aria-roledescription="slide" aria-label="1 of 5">
         <blockquote>
           <p>&ldquo;This has been by far one of the best investments I&rsquo;ve made in myself and in my business all year.&rdquo;</p>
           <cite>Izabella Soko, leadership coach</cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#tw1" aria-disabled="true" aria-label="Previous testimonial">&#8592;</a>
-          <a class="snav" href="#tw2" aria-label="Next testimonial">&#8594;</a>
-        </div>
       </div>
-      <div class="slide" id="tw2">
+      <div class="slide" id="tw2" role="group" aria-roledescription="slide" aria-label="2 of 5">
         <blockquote>
           <p>&ldquo;It&rsquo;s been four weeks, and it&rsquo;s a completely different person talking to you right now from the one who applied to the accelerator.&rdquo;</p>
           <cite>Julia Vorik, Founder, Orbelia</cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#tw1" aria-label="Previous testimonial">&#8592;</a>
-          <a class="snav" href="#tw3" aria-label="Next testimonial">&#8594;</a>
-        </div>
       </div>
-      <div class="slide" id="tw3">
+      <div class="slide" id="tw3" role="group" aria-roledescription="slide" aria-label="3 of 5">
         <blockquote>
           <p>&ldquo;Joining the Superhuman Accelerator ... took me from burnout to getting hours of my week back.&rdquo;</p>
           <cite>Jess Kemp, Founder, Meridian Advisory Firm</cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#tw2" aria-label="Previous testimonial">&#8592;</a>
-          <a class="snav" href="#tw4" aria-label="Next testimonial">&#8594;</a>
-        </div>
       </div>
-      <div class="slide" id="tw4">
+      <div class="slide" id="tw4" role="group" aria-roledescription="slide" aria-label="4 of 5">
         <blockquote>
           <p>&ldquo;I have always said I hate SALES. It turns out I just hated doing it alone.&rdquo;</p>
           <cite>Claudi de Oliveira, Founder, Woven Mirage<span class="tbc" data-tbc="consent: Claudi de Oliveira">To confirm</span></cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#tw3" aria-label="Previous testimonial">&#8592;</a>
-          <a class="snav" href="#tw5" aria-label="Next testimonial">&#8594;</a>
-        </div>
       </div>
-      <div class="slide" id="tw5">
+      <div class="slide" id="tw5" role="group" aria-roledescription="slide" aria-label="5 of 5">
         <blockquote>
           <p>&ldquo;It&rsquo;s not demos. The real value is there.&rdquo;</p>
           <cite>Seung-Eun Lee, Partner, Lamora Group</cite>
         </blockquote>
-        <div class="slide-nav">
-          <a class="snav" href="#tw4" aria-label="Previous testimonial">&#8592;</a>
-          <a class="snav" href="#tw5" aria-disabled="true" aria-label="Next testimonial">&#8594;</a>
-        </div>
       </div>
+    </div>
+    <div class="car-controls" data-car-controls hidden>
+      <button type="button" class="snav" data-car-prev aria-label="Previous testimonial">&#8592;</button>
+      <div class="dots" role="group" aria-label="Choose a testimonial">
+        <button type="button" class="dot" data-car-dot="0" aria-label="Show testimonial 1 of 5" aria-current="true"></button>
+        <button type="button" class="dot" data-car-dot="1" aria-label="Show testimonial 2 of 5"></button>
+        <button type="button" class="dot" data-car-dot="2" aria-label="Show testimonial 3 of 5"></button>
+        <button type="button" class="dot" data-car-dot="3" aria-label="Show testimonial 4 of 5"></button>
+        <button type="button" class="dot" data-car-dot="4" aria-label="Show testimonial 5 of 5"></button>
+      </div>
+      <button type="button" class="snav" data-car-next aria-label="Next testimonial">&#8594;</button>
+    </div>
     </div>
 
     <div class="grid-2 stack-sm">
@@ -1165,6 +1225,159 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
 
     select(0, false);
   });
+
+  var reduceMotion = window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- Carousels -------------------------------------------------------
+     The rail is a scroll-snap strip, so swipe and trackpad already work and
+     keep working with no JavaScript. This adds the controls below the cards,
+     dot state, arrow keys and a 5s auto-advance that yields to the reader. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-carousel]'), function (car) {
+    var rail = car.querySelector('.rail');
+    var slides = Array.prototype.slice.call(car.querySelectorAll('.slide'));
+    var controls = car.querySelector('[data-car-controls]');
+    var dots = Array.prototype.slice.call(car.querySelectorAll('[data-car-dot]'));
+    var prev = car.querySelector('[data-car-prev]');
+    var next = car.querySelector('[data-car-next]');
+    if (!rail || slides.length < 2 || !controls) return;
+
+    controls.hidden = false;
+    var index = 0, timer = null, holds = 0;
+
+    function go(i, smooth) {
+      index = (i + slides.length) % slides.length;
+      rail.scrollTo({
+        left: slides[index].offsetLeft - slides[0].offsetLeft,
+        behavior: smooth && !reduceMotion ? 'smooth' : 'auto'
+      });
+      paint();
+    }
+    function paint() {
+      dots.forEach(function (d, n) {
+        if (n === index) d.setAttribute('aria-current', 'true');
+        else d.removeAttribute('aria-current');
+      });
+    }
+    function nearest() {
+      var x = rail.scrollLeft + slides[0].offsetLeft, best = 0, bestD = Infinity;
+      slides.forEach(function (sl, n) {
+        var d = Math.abs(sl.offsetLeft - x);
+        if (d < bestD) { bestD = d; best = n; }
+      });
+      return best;
+    }
+
+    function tick() { go(index + 1, true); }
+    function play() {
+      stop();
+      if (reduceMotion || holds > 0) return;
+      timer = setInterval(tick, 5000);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function hold() { holds++; stop(); }
+    function release() { holds = Math.max(0, holds - 1); if (!holds) play(); }
+
+    prev.addEventListener('click', function () { go(index - 1, true); });
+    next.addEventListener('click', function () { go(index + 1, true); });
+    dots.forEach(function (d, n) { d.addEventListener('click', function () { go(n, true); }); });
+
+    rail.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1, true); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1, true); }
+      else if (e.key === 'Home') { e.preventDefault(); go(0, true); }
+      else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1, true); }
+    });
+
+    // Keep the dots honest when the reader swipes or scrolls the rail.
+    var settle = null;
+    rail.addEventListener('scroll', function () {
+      if (settle) clearTimeout(settle);
+      settle = setTimeout(function () { index = nearest(); paint(); }, 120);
+    }, { passive: true });
+
+    // Pause for hover, focus and touch; resume when the reader lets go.
+    car.addEventListener('mouseenter', hold);
+    car.addEventListener('mouseleave', release);
+    car.addEventListener('focusin', hold);
+    car.addEventListener('focusout', release);
+    rail.addEventListener('touchstart', hold, { passive: true });
+    rail.addEventListener('touchend', release, { passive: true });
+    rail.addEventListener('touchcancel', release, { passive: true });
+
+    // Never advance in a tab nobody is looking at.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stop(); else if (!holds) play();
+    });
+
+    // Only run while the carousel is actually on screen.
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting && !document.hidden && !holds) play(); else stop();
+      }, { threshold: 0.25 }).observe(car);
+    } else play();
+
+    paint();
+  });
+
+  /* ---- Meet Sage: the example exchange, replayed ----------------------
+     The markup ships finished, so no-JS and reduced-motion readers get the
+     whole exchange with nothing moving. Here we empty it and play it back,
+     but only once it scrolls into view. */
+  (function () {
+    var demo = document.querySelector('[data-sage-demo]');
+    if (!demo || reduceMotion) return;
+
+    var typeEl = demo.querySelector('[data-sage-type]');
+    var typing = demo.querySelector('[data-sage-typing]');
+    var reply = demo.querySelector('[data-sage-reply]');
+    var caret = demo.querySelector('.caret');
+    if (!typeEl || !typing || !reply) return;
+
+    var full = typeEl.textContent;
+    var timers = [];
+    var running = false;
+
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+    function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+
+    function reset() {
+      clearTimers();
+      typeEl.textContent = '';
+      if (caret) caret.classList.remove('is-done');
+      typing.classList.remove('is-in');
+      reply.classList.remove('is-in');
+    }
+
+    function run() {
+      if (!running) return;
+      reset();
+      var i = 0, step = 34;
+      (function type() {
+        if (!running) return;
+        typeEl.textContent = full.slice(0, ++i);
+        if (i < full.length) { at(step, type); return; }
+        if (caret) caret.classList.add('is-done');
+        at(500, function () { typing.classList.add('is-in'); });
+        at(1900, function () { typing.classList.remove('is-in'); reply.classList.add('is-in'); });
+        at(6400, run);                      // hold, then loop
+      })();
+    }
+
+    function start() { if (running) return; running = true; demo.classList.add('is-live'); run(); }
+    function halt() { running = false; clearTimers(); }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) halt();
+    });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting) { if (!running) start(); }
+        else halt();
+      }, { threshold: 0.4 }).observe(demo);
+    } else start();
+  })();
 
   /* ---- Sticky apply bar: after the hero, not over the last section ---- */
   var bar = document.getElementById('stickyApply');

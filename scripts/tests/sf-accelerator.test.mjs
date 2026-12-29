@@ -299,8 +299,11 @@ check('removing the script removes no copy container',
 
 const hiddenEls = [...noScript.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\shidden(?=[\s>])[^>]*)>/gi)]
   .map((m) => ({ tag: m[1], attrs: m[2].trim().slice(0, 80) }));
-check('the only thing shipped hidden is the tablist (a duplicate control)',
-  hiddenEls.every((e) => /tablist/.test(e.attrs)), hiddenEls);
+// Both are enhancement-only controls that duplicate something already
+// reachable (the panel headings, and the rail's own swipe/scroll). Neither
+// holds copy, so neither can strand a word when the script does not run.
+check('the only things shipped hidden are the tablists and carousel controls',
+  hiddenEls.every((e) => /tablist|car-controls/.test(e.attrs)), hiddenEls);
 
 // The real test: strip hidden subtrees and confirm the page still reads.
 const visibleText = norm(textOf(stripHidden(noScript)));
@@ -413,13 +416,7 @@ check('bullet groups are semantic lists',
 check('the FAQ uses details / summary', (faqBlock.match(/<details/gi) || []).length === 7);
 check('the carousels are keyboard reachable and labelled',
   (html.match(/class="rail[^"]*"[^>]*tabindex="0"[^>]*role="group"[^>]*aria-label="[^"]+"/gi) || []).length === 2);
-check('the carousels have visible prev / next controls',
-  (html.match(/class="snav"/g) || []).length >= 8);
-check('the carousel ends are marked disabled rather than dead',
-  [...html.matchAll(/<a\b([^>]*class="snav"[^>]*)>/gi)]
-    .filter((m) => /aria-disabled="true"/.test(m[1])).length === 4,
-  [...html.matchAll(/<a\b([^>]*class="snav"[^>]*)>/gi)]
-    .filter((m) => /aria-disabled="true"/.test(m[1])).length);
+check('the carousels have prev / next controls', (html.match(/class="snav"/g) || []).length === 4);
 check('focus styles are defined and never removed',
   /:focus-visible\{outline:/.test(html) && !/outline:\s*(none|0)\b/i.test(html));
 check('prefers-reduced-motion is respected', /@media \(prefers-reduced-motion:reduce\)/.test(html));
@@ -467,7 +464,7 @@ console.log('\nThe named placeholders are all accounted for');
 const labels = tbcEls.map((el) => el.label).join(' | ');
 for (const [name, re] of [
   ['the unfinished hero sentence', /hero sentence is unfinished/i],
-  ['the hero founder photos', /Hero founder photos/i],
+  ['the hero founder photo', /Hero founder photo/i],
   ['the price in section 13', /price/i],
   ['the JOIN VIP destination', /JOIN VIP/i],
   ['the free roadmap destination', /ROADMAP/i],
@@ -489,6 +486,125 @@ check('all five guest speaker photo slots are marked',
 check('all four core expert photo slots are marked',
   tbcEls.filter((el) => /Expert photo/i.test(el.label)).length === 4);
 check('"Identities revealed soon" stays as copy', /Identities revealed soon/.test(html));
+
+/* =====================================================================
+ * 15. Carousels: controls below the cards, auto-advance that yields.
+ * ===================================================================== */
+console.log('\nCarousels: nothing overlaps the cards, and the reader stays in charge');
+
+const carousels = [...html.matchAll(/<div class="carousel"([^>]*)>/gi)].map((m) => m[1]);
+check('there are two carousels', carousels.length === 2, carousels.length);
+check('each is announced as a carousel and labelled',
+  carousels.every((a) => /aria-roledescription="carousel"/.test(a) && /aria-label="[^"]+"/.test(a)), carousels);
+
+// The old build put prev/next inside each card, laid over the quote.
+check('no control is positioned inside a card any more', !/slide-nav/.test(html));
+check('slides no longer reserve padding for an overlaid control',
+  !/\.slide\{[^}]*padding:var\(--s-3\) var\(--s-3\) 3\.[0-9]+rem/.test(html));
+check('the controls sit below the rail, in normal flow',
+  /\.car-controls\{display:flex;[^}]*margin-top:/.test(html)
+  && !/\.car-controls\{[^}]*position:absolute/.test(html));
+// Checked inside the body markup, per carousel: the stylesheet mentions
+// .car-controls long before the first rail appears.
+const bodyHtml = html.slice(html.indexOf('<body'));
+const carBlocks = [...bodyHtml.matchAll(/<div class="carousel"[\s\S]*?<div class="car-controls"/gi)].map((m) => m[0]);
+check('every control block comes after its rail in the markup',
+  carBlocks.length === 2 && carBlocks.every((b) => b.indexOf('class="rail') < b.indexOf('car-controls')),
+  carBlocks.length);
+
+const dots = [...html.matchAll(/<button type="button" class="dot"([^>]*)>/gi)].map((m) => m[1]);
+check('there is one dot per slide (4 + 5)', dots.length === 9, dots.length);
+check('every dot is labelled', dots.every((a) => /aria-label="[^"]+"/.test(a)), dots);
+check('one dot per carousel starts current',
+  dots.filter((a) => /aria-current="true"/.test(a)).length === 2);
+check('dots are 44px tap targets', /\.dot\{width:44px;height:44px/.test(html));
+check('prev / next are 44px tap targets', /\.snav\{[^}]*width:44px;height:44px/.test(html));
+
+const slideEls = [...html.matchAll(/<div class="slide"([^>]*)>/gi)].map((m) => m[1]);
+check('there are nine slides', slideEls.length === 9, slideEls.length);
+check('every slide is announced with its position',
+  slideEls.every((a) => /aria-roledescription="slide"/.test(a) && /aria-label="\d+ of \d+"/.test(a)), slideEls);
+
+check('auto-advance runs about every 5 seconds', /setInterval\(tick, 5000\)/.test(html));
+check('and it loops rather than stopping at the end',
+  /index = \(i \+ slides\.length\) % slides\.length/.test(html));
+check('it pauses on hover', /'mouseenter', hold/.test(html) && /'mouseleave', release/.test(html));
+check('it pauses on focus', /'focusin', hold/.test(html) && /'focusout', release/.test(html));
+check('it pauses on touch', /'touchstart', hold/.test(html) && /'touchend', release/.test(html));
+check('it pauses while the tab is hidden',
+  /visibilitychange[\s\S]{0,200}document\.hidden\) stop\(\)/.test(html));
+check('it never auto-advances under prefers-reduced-motion',
+  /if \(reduceMotion \|\| holds > 0\) return;/.test(html));
+check('arrow keys move between slides',
+  /'ArrowRight'[\s\S]{0,120}go\(index \+ 1/.test(html) && /'ArrowLeft'[\s\S]{0,120}go\(index - 1/.test(html));
+check('swipe keeps working: the rail is still a scroll-snap strip',
+  /\.rail\{display:flex;[^}]*overflow-x:auto;scroll-snap-type:x mandatory/.test(html));
+check('the TO CONFIRM badges in the carousels sit in the attribution, not over it',
+  /<cite>[^<]*<span class="tbc" data-tbc="consent: (Andy Steel|David Paterson|Claudi de Oliveira)"/.test(html));
+
+/* =====================================================================
+ * 16. Hero: one founder photo, no gaps.
+ * ===================================================================== */
+console.log('\nHero: a single founder photo slot');
+check('the three-tile collage is gone', !/class="collage"/.test(html) && !/ctile/.test(html));
+check('there is exactly one hero photo slot',
+  (html.match(/class="hero-photo"/g) || []).length === 1);
+check('it is sized by aspect-ratio, so no fixed height can leave a gap',
+  /\.hero-photo\{[^}]*aspect-ratio:4\/5/.test(html) && !/\.hero-photo\{[^}]*height:\d/.test(html));
+check('it keeps the placeholder treatment', /\.hero-photo\{[^}]*border:2px dashed/.test(html));
+check('and its TO CONFIRM badge', /data-tbc="Hero founder photo"/.test(html));
+
+/* =====================================================================
+ * 17. Header: the start date next to Apply.
+ * ===================================================================== */
+console.log('\nHeader: the start date rides with the Apply button');
+const header = (html.match(/<header class="topbar">[\s\S]*?<\/header>/i) || [''])[0];
+check('the header shows the start date', /Starts 8 February 2027/.test(header));
+check('the date sits before the Apply button',
+  header.indexOf('topbar-date') < header.indexOf('btn btn-primary'));
+check('the Apply button is still in the header and still goes to checkout',
+  new RegExp('<a class="btn btn-primary" href="' + CHECKOUT.replace(/[/.]/g, '\\$&') + '"').test(header));
+check('the date never wins over the button: only the date shrinks at 360',
+  /@media \(max-width:539px\)\{[\s\S]*?\.topbar-date\{font-size:\.54rem/.test(html));
+check('the Apply button is never hidden at any width',
+  !/\.topbar[^{]*\.btn[^{]*\{[^}]*display:none/.test(html));
+check('the page start date and the header agree',
+  (html.match(/Starts 8 February 2027/g) || []).length >= 2);
+
+/* =====================================================================
+ * 18. Meet Sage: one live preview, one accessible copy.
+ * ===================================================================== */
+console.log('\nMeet Sage: a live preview beside the text');
+const sage = (html.match(/<section id="meet-sage"[\s\S]*?<\/section>/i) || [''])[0];
+check('the section is two columns from 900px up',
+  /@media \(min-width:900px\)\{\s*\.sage-grid\{grid-template-columns:1\.05fr \.95fr/.test(html));
+check('it is one column below that, text first', /\.sage-grid\{display:grid;grid-template-columns:1fr/.test(html)
+  && sage.indexOf('sage-text') < sage.indexOf('sage-side'));
+check('the old duplicate chat is gone: exactly one chat block in the section',
+  (sage.match(/class="chat/g) || []).length === 1, (sage.match(/class="chat/g) || []).length);
+check('the animated preview is hidden from assistive tech',
+  /<div class="chat sage-demo" data-sage-demo aria-hidden="true">/.test(sage));
+check('the exchange is readable to screen readers exactly once',
+  (sage.match(/class="sr-only"/g) || []).length === 1);
+check('the preview is built from markup, not a GIF or a video',
+  !/<video|<img[^>]*sage|\.gif/i.test(sage));
+check('it ships finished, so no-JS readers see the whole exchange',
+  /data-sage-reply/.test(sage) && !/data-sage-reply[^>]*\shidden/.test(sage)
+  && /\.sage-typing\{display:none/.test(html));
+check('it types, shows a typing indicator, then the reply',
+  /data-sage-type/.test(sage) && /data-sage-typing/.test(sage)
+  && /typeEl\.textContent = full\.slice\(0, \+\+i\)/.test(html)
+  && /typing\.classList\.add\('is-in'\)/.test(html)
+  && /reply\.classList\.add\('is-in'\)/.test(html));
+check('it holds, then loops', /at\(6400, run\)/.test(html));
+check('it starts only once scrolled into view',
+  /IntersectionObserver[\s\S]{0,400}\.observe\(demo\)/.test(html));
+check('it does not animate under prefers-reduced-motion',
+  /if \(!demo \|\| reduceMotion\) return;/.test(html));
+check('and reduced motion pins the finished state in CSS',
+  /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.sage-demo\.is-live \[data-sage-reply\]\{opacity:1/.test(html));
+check('the preview stops when the tab is hidden',
+  /visibilitychange[\s\S]{0,120}document\.hidden\) halt\(\)/.test(html));
 
 console.log('\nConsent is marked for every founder who has not said yes');
 const consented = ['Julia Vorik', 'Maria Kreutzer', 'Jess Kemp', 'Emilia Ronchetti', 'Seung-Eun Lee', 'Izabella Soko'];
