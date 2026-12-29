@@ -157,6 +157,14 @@ if (!existsSync(COPY_DOC)) {
   // part of them.
   const pageText = norm(textOf(html.replace(/<span\b[^>]*\bdata-tbc="[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ' ')));
 
+  // Bracketed build instructions that have since been carried out. The words
+  // told us to build something; they were never meant to be read on the page.
+  // Each one names what replaced it, so nothing is dropped silently.
+  const BUILT = [
+    ['VIDEO WALL: play the founders\u2019 own videos here',
+     'built as the six-card Cohort 1 video wall in section 11'],
+  ].map(([line, why]) => ({ n: norm(line), line, why }));
+
   const units = [];
   for (let raw of region.split('\n')) {
     let line = raw.trim();
@@ -188,8 +196,11 @@ if (!existsSync(COPY_DOC)) {
     .filter((s) => s.split(' ').length >= 3);
 
   const missing = [];
+  const built = [];
   for (const u of units) {
     if (pageText.includes(u.n)) continue;
+    const done = BUILT.find((b) => b.n === u.n);
+    if (done) { built.push(done); continue; }
     const parts = sentencesOf(u.raw);
     const lost = parts.filter((p) => !pageText.includes(p));
     if (!parts.length || lost.length) missing.push({ line: u.raw.slice(0, 90), lost });
@@ -197,9 +208,12 @@ if (!existsSync(COPY_DOC)) {
   check('every non-italic line of sections 1 to 16 appears in the page text',
     missing.length === 0, missing);
 
-  const split = units.filter((u) => !pageText.includes(u.n));
+  const split = units.filter((u) => !pageText.includes(u.n) && !BUILT.some((b) => b.n === u.n));
   console.log('       (' + units.length + ' lines checked; ' + split.length
     + ' were split across sections and matched sentence by sentence)');
+  check('every carried-out build instruction is accounted for',
+    built.length === BUILT.length, { expected: BUILT.length, found: built.map((b) => b.why) });
+  for (const b of built) console.log('       (build note carried out: ' + b.why + ')');
 }
 
 /* =====================================================================
@@ -302,8 +316,8 @@ const hiddenEls = [...noScript.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\shidden(?=[\s
 // Both are enhancement-only controls that duplicate something already
 // reachable (the panel headings, and the rail's own swipe/scroll). Neither
 // holds copy, so neither can strand a word when the script does not run.
-check('the only things shipped hidden are the tablists and carousel controls',
-  hiddenEls.every((e) => /tablist|car-controls/.test(e.attrs)), hiddenEls);
+check('the only things shipped hidden are the tablists and the video modal',
+  hiddenEls.every((e) => /tablist|car-controls|vmodal/.test(e.attrs)), hiddenEls);
 
 // The real test: strip hidden subtrees and confirm the page still reads.
 const visibleText = norm(textOf(stripHidden(noScript)));
@@ -469,7 +483,7 @@ for (const [name, re] of [
   ['the talk-to-Ella destination', /talk to Ella/i],
   ['the Wispr Flow offer line', /Wispr Flow offer/i],
   ['the Wispr Flow tracking link', /Wispr Flow sponsor tracking/i],
-  ['the video wall', /VIDEO WALL/i],
+  ['founder consent for the video wall', /Founder consent to appear on the sales page/i],
   ['the consumer founder slot', /SLOT: consumer founder/i],
   ['founder photos in section 2', /Founder photos for section 2/i],
   ['founder companies in section 2', /Founder companies/i],
@@ -590,6 +604,98 @@ check('no badge is left inside a quote or an attribution',
 check('each badged card opens with its badge, before the words',
   (html.match(/<figure class="tcard">\s*<span class="tbc"/g) || []).length === 8,
   (html.match(/<figure class="tcard">\s*<span class="tbc"/g) || []).length);
+
+/* =====================================================================
+ * 15b. The Cohort 1 video wall.
+ * ===================================================================== */
+console.log('\nVideo wall: six faces, nothing from Vimeo until a tap');
+
+const WALL_PEOPLE = [
+  ['Maria Kreutzer', 'Founder, AI Mentoring', '1253763601', 'maria'],
+  ['Jess Kemp', 'Founder &amp; Chief Strategist, Meridian Advisory Firm', '1253763335', 'jess'],
+  ['Julia Vorik', 'Founder, Orbelia', '1253763338', 'julia'],
+  ['Emilia Ronchetti', 'Founder &amp; CEO, Arty.ai', '1253763340', 'emilia'],
+  ['Seung-Eun Lee', 'Partner, Lamora Group', '1253763894', 'seung-eun'],
+  ['Izabella Soko', 'Founder, Izabella Soko Coaching', '1253763337', 'izabella'],
+];
+
+const vcards = [...html.matchAll(/<button type="button" class="vcard"([^>]*)>/gi)].map((m) => m[1]);
+check('there are six video cards', vcards.length === 6, vcards.length);
+check('the old video wall placeholder is gone',
+  !/class="label-mono">Video wall<\/p>/.test(html) && !/data-tbc="VIDEO WALL/.test(html));
+
+const vids = vcards.map((a) => (a.match(/data-vimeo="([^"]*)"/) || [])[1]);
+check('every card carries a Vimeo id', vids.every(Boolean), vids);
+check('all six Vimeo ids are numeric', vids.every((v) => /^\d+$/.test(v)), vids);
+check('the six ids are distinct', new Set(vids).size === 6, vids);
+check('and they are the ids from the source',
+  vids.join(',') === WALL_PEOPLE.map((p) => p[2]).join(','), vids);
+
+for (const [name, role, vid, slug] of WALL_PEOPLE) {
+  const card = ('<button type="button" class="vcard"' + (html.split('<button type="button" class="vcard"')
+    .find((c) => c.includes('data-vimeo="' + vid + '"')) || '')).split('</button>')[0];
+  check(name + ': name, role and photo all present',
+    card.includes('<span class="vcard-name">' + name + '</span>')
+    && card.includes('<span class="vcard-role">' + role + '</span>')
+    && card.includes('img/face-' + slug + '.jpg'),
+    card.slice(0, 160));
+}
+
+check('every face is lazy-loaded with its real 640x640 box reserved',
+  [...html.matchAll(/<img[^>]*img\/face-[^>]*>/gi)].map((m) => m[0])
+    .every((t) => /loading="lazy"/.test(t) && /width="640"/.test(t) && /height="640"/.test(t)),
+  [...html.matchAll(/<img[^>]*img\/face-[^>]*>/gi)].map((m) => m[0]).length);
+check('there are six face photos referenced',
+  (html.match(/img\/face-[a-z-]+\.jpg/g) || []).length === 6);
+check('a play icon sits on every card',
+  (html.match(/class="vcard-play"/g) || []).length === 6);
+
+/* ---- the iframe is built on tap, never shipped ---- */
+console.log('\nThe Vimeo iframe is built on tap and destroyed on close');
+check('no iframe is in the served markup', !/<iframe/i.test(html));
+check('no Vimeo request is made on page load',
+  !/<(link|script|img)[^>]*vimeo/i.test(html));
+check('the player URL is built only inside the open handler',
+  /frame\.src = 'https:\/\/player\.vimeo\.com\/video\/' \+ btn\.getAttribute\('data-vimeo'\)/.test(html));
+check('with the exact parameters asked for',
+  /\?autoplay=1&title=0&byline=0&portrait=0&dnt=1/.test(html));
+check('the iframe is created, not revealed',
+  /document\.createElement\('iframe'\)/.test(html) && /player\.appendChild\(frame\)/.test(html));
+check('closing empties the player, which is what stops the audio',
+  /function close\(\)[\s\S]{0,320}player\.innerHTML = '';/.test(html));
+check('closing also hides the modal and restores the page scroll',
+  /function close\(\)[\s\S]{0,320}modal\.hidden = true;/.test(html)
+  && /function close\(\)[\s\S]{0,320}document\.documentElement\.style\.overflow = '';/.test(html));
+
+/* ---- modal accessibility ---- */
+console.log('\nThe video modal is a proper dialog');
+const vmodal = (html.match(/<div class="vmodal"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/i) || [''])[0];
+check('it ships hidden', /<div class="vmodal" id="vmodal" hidden>/.test(html));
+check('it is a labelled modal dialog',
+  /role="dialog" aria-modal="true" aria-label="[^"]+"/.test(vmodal));
+check('it has a 44px close button',
+  /class="vmodal-close"[^>]*aria-label="Close video"/.test(vmodal)
+  && /\.vmodal-close\{[^}]*width:44px;height:44px;min-width:44px;min-height:44px/.test(html));
+check('Escape closes it', /e\.key === 'Escape'[\s\S]{0,60}close\(\)/.test(html));
+check('the backdrop closes it', /data-vclose/.test(vmodal) && /\[data-vclose\]/.test(html));
+check('focus is trapped while it is open',
+  /if \(e\.key !== 'Tab'\) return;/.test(html)
+  && /e\.shiftKey && document\.activeElement === first/.test(html)
+  && /document\.activeElement === last/.test(html));
+check('focus moves to the close button on open and back to the card on close',
+  /closeBtn\.focus\(\)/.test(html) && /opener\.focus\(\)/.test(html));
+
+/* ---- layout ---- */
+console.log('\nVideo wall layout');
+check('a grid on desktop', /\.vwall\{list-style:none;display:grid;grid-template-columns:repeat\(3,1fr\)/.test(html));
+check('a swipe row on phones, scrollbar hidden',
+  /@media \(max-width:739px\)\{[\s\S]*?\.vwall\{display:flex;overflow-x:auto[\s\S]*?scrollbar-width:none/.test(html)
+  && /\.vwall::-webkit-scrollbar\{display:none/.test(html));
+check('the consent badge sits in the corner, above the faces',
+  /\.vwall-tag\{display:flex;justify-content:flex-end\}/.test(html)
+  && html.indexOf('vwall-tag') < html.indexOf('<ul class="vwall"'));
+check('the consumer founder slot is still there',
+  /data-tbc="SLOT: consumer founder, sales or repeat orders before and after"/.test(html));
 
 /* =====================================================================
  * 16. Hero: one founder photo, no gaps.

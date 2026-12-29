@@ -286,6 +286,49 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
 .slot-wide{min-height:148px}
 .inverse .slot{border-color:rgba(255,254,246,.4);background:repeating-linear-gradient(135deg,rgba(255,254,246,.07) 0 10px,transparent 10px 20px)}
 
+
+/* ---------- Cohort 1 video wall ----------
+   Six faces. The iframe is only built on tap, so nothing from Vimeo is
+   fetched on page load, and closing the modal throws the iframe away so the
+   audio stops. Grid on desktop, a swipe row with no scrollbar on phones. */
+.vwall-tag{display:flex;justify-content:flex-end}
+.vwall{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-3);margin-top:var(--s-2)}
+@media (max-width:739px){
+  .vwall{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:var(--s-2);
+    padding-bottom:.25rem;scrollbar-width:none;-ms-overflow-style:none}
+  .vwall::-webkit-scrollbar{display:none;width:0;height:0}
+  .vwall>li{flex:0 0 156px;scroll-snap-align:start}
+}
+.vcard{display:flex;flex-direction:column;gap:.45rem;width:100%;padding:0;cursor:pointer;
+  background:none;border:0;text-align:left;color:inherit;font:inherit}
+.vcard-shot{position:relative;display:block;border-radius:var(--radius);overflow:hidden;
+  border:1px solid var(--line);background:var(--sage-lt);aspect-ratio:1}
+.vcard-shot img{width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .3s ease,filter .3s ease}
+.vcard-play{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  width:52px;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+  background:rgba(44,52,34,.86);color:var(--cream);transition:transform .25s ease,background .25s ease}
+.vcard-play svg{width:24px;height:24px;margin-left:2px}
+.vcard:hover .vcard-shot img,.vcard:focus-visible .vcard-shot img{transform:scale(1.04)}
+.vcard:hover .vcard-play{transform:translate(-50%,-50%) scale(1.08);background:var(--green)}
+.vcard-name{font-family:var(--display);font-weight:600;font-size:.95rem;letter-spacing:-.015em;color:var(--green-deep)}
+.vcard-role{font-family:var(--mono);font-size:.63rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);line-height:1.35}
+
+/* ---------- video modal ---------- */
+.vmodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:var(--gutter)}
+.vmodal[hidden]{display:none}
+.vmodal-backdrop{position:absolute;inset:0;background:rgba(26,26,34,.82);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.vmodal-dialog{position:relative;width:100%;max-width:880px;background:var(--green);
+  border-radius:var(--radius-lg);padding:3.25rem .75rem .75rem}
+.vmodal-close{position:absolute;top:.4rem;right:.4rem;width:44px;height:44px;min-width:44px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  background:transparent;border:1.5px solid var(--sage);border-radius:.6rem;color:var(--cream);
+  font-family:var(--mono);font-size:1rem;line-height:1}
+.vmodal-close:hover{background:rgba(255,254,246,.14)}
+.vmodal-close:focus-visible{outline:3px solid var(--sage);outline-offset:3px}
+.vmodal-player{position:relative;aspect-ratio:16/9;background:#000;border-radius:var(--radius);overflow:hidden}
+.vmodal-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
 /* ---------- topbar ---------- */
 .topbar{position:sticky;top:0;z-index:20;background:rgba(255,254,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:64px;padding:.4rem var(--gutter);max-width:1060px;margin:0 auto}
@@ -464,6 +507,8 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
   .marquee{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
   .btn:hover{transform:none}
+  .vcard:hover .vcard-shot img,.vcard:focus-visible .vcard-shot img{transform:none}
+  .vcard:hover .vcard-play{transform:translate(-50%,-50%)}
   /* No marquee. A plain row the reader can swipe, scrollbar still hidden. */
   .marquee{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .marquee-track{animation:none;width:auto}
@@ -962,16 +1007,76 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
       </div>
     </div>
 
-    <div class="grid-2 stack-sm">
-      <div class="slot slot-wide">
-        <p class="label-mono">Video wall</p>
-        <p><strong>Play the founders&rsquo; own videos here</strong><span class="tbc" data-tbc="VIDEO WALL: founders own videos">To confirm</span></p>
-      </div>
-      <div class="slot slot-wide">
-        <p class="label-mono">Slot</p>
-        <p><strong>A consumer founder&rsquo;s sales or repeat orders, before and after</strong><span class="tbc" data-tbc="SLOT: consumer founder, sales or repeat orders before and after">To confirm</span></p>
-        <p class="tbc-note">Name, company</p>
-      </div>
+    <div class="vwall-tag stack-sm">
+      <span class="tbc" data-tbc="Founder consent to appear on the sales page">To confirm</span>
+    </div>
+    <ul class="vwall" aria-label="Cohort 1 video testimonials">
+        <li>
+          <button type="button" class="vcard" data-vimeo="1253763601" data-name="Maria Kreutzer" aria-label="Play Maria Kreutzer&rsquo;s video testimonial">
+            <span class="vcard-shot">
+              <img src="img/face-maria.jpg" alt="Maria Kreutzer" width="640" height="640" loading="lazy" decoding="async" />
+              <span class="vcard-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+            </span>
+            <span class="vcard-name">Maria Kreutzer</span>
+            <span class="vcard-role">Founder, AI Mentoring</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="vcard" data-vimeo="1253763335" data-name="Jess Kemp" aria-label="Play Jess Kemp&rsquo;s video testimonial">
+            <span class="vcard-shot">
+              <img src="img/face-jess.jpg" alt="Jess Kemp" width="640" height="640" loading="lazy" decoding="async" />
+              <span class="vcard-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+            </span>
+            <span class="vcard-name">Jess Kemp</span>
+            <span class="vcard-role">Founder &amp; Chief Strategist, Meridian Advisory Firm</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="vcard" data-vimeo="1253763338" data-name="Julia Vorik" aria-label="Play Julia Vorik&rsquo;s video testimonial">
+            <span class="vcard-shot">
+              <img src="img/face-julia.jpg" alt="Julia Vorik" width="640" height="640" loading="lazy" decoding="async" />
+              <span class="vcard-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+            </span>
+            <span class="vcard-name">Julia Vorik</span>
+            <span class="vcard-role">Founder, Orbelia</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="vcard" data-vimeo="1253763340" data-name="Emilia Ronchetti" aria-label="Play Emilia Ronchetti&rsquo;s video testimonial">
+            <span class="vcard-shot">
+              <img src="img/face-emilia.jpg" alt="Emilia Ronchetti" width="640" height="640" loading="lazy" decoding="async" />
+              <span class="vcard-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+            </span>
+            <span class="vcard-name">Emilia Ronchetti</span>
+            <span class="vcard-role">Founder &amp; CEO, Arty.ai</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="vcard" data-vimeo="1253763894" data-name="Seung-Eun Lee" aria-label="Play Seung-Eun Lee&rsquo;s video testimonial">
+            <span class="vcard-shot">
+              <img src="img/face-seung-eun.jpg" alt="Seung-Eun Lee" width="640" height="640" loading="lazy" decoding="async" />
+              <span class="vcard-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+            </span>
+            <span class="vcard-name">Seung-Eun Lee</span>
+            <span class="vcard-role">Partner, Lamora Group</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="vcard" data-vimeo="1253763337" data-name="Izabella Soko" aria-label="Play Izabella Soko&rsquo;s video testimonial">
+            <span class="vcard-shot">
+              <img src="img/face-izabella.jpg" alt="Izabella Soko" width="640" height="640" loading="lazy" decoding="async" />
+              <span class="vcard-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+            </span>
+            <span class="vcard-name">Izabella Soko</span>
+            <span class="vcard-role">Founder, Izabella Soko Coaching</span>
+          </button>
+        </li>
+    </ul>
+
+    <div class="slot slot-wide stack-sm">
+      <p class="label-mono">Slot</p>
+      <p><strong>A consumer founder&rsquo;s sales or repeat orders, before and after</strong><span class="tbc" data-tbc="SLOT: consumer founder, sales or repeat orders before and after">To confirm</span></p>
+      <p class="tbc-note">Name, company</p>
     </div>
   </div>
 </section>
@@ -1196,6 +1301,14 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
   </div>
 </footer>
 
+<div class="vmodal" id="vmodal" hidden>
+  <div class="vmodal-backdrop" data-vclose></div>
+  <div class="vmodal-dialog" role="dialog" aria-modal="true" aria-label="Cohort 1 video testimonial">
+    <button type="button" class="vmodal-close" data-vclose aria-label="Close video">&#10005;</button>
+    <div class="vmodal-player" data-vplayer></div>
+  </div>
+</div>
+
 <div class="sticky-apply" id="stickyApply">
   <a class="btn btn-primary" href="https://checkout.superhumanfounders.com/accelerator/">Apply for Cohort 2</a>
 </div>
@@ -1280,6 +1393,66 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
       if (document.hidden) pause(); else if (!holds) resume();
     });
   });
+
+  /* ---- Cohort 1 video wall ---------------------------------------------
+     Nothing is requested from Vimeo until a face is tapped. Closing throws
+     the iframe away, which is what actually stops the audio. */
+  (function () {
+    var wall = document.querySelector('.vwall');
+    var modal = document.getElementById('vmodal');
+    if (!wall || !modal) return;
+    var player = modal.querySelector('[data-vplayer]');
+    var closeBtn = modal.querySelector('.vmodal-close');
+    var opener = null;
+
+    function focusables() {
+      return Array.prototype.slice.call(
+        modal.querySelectorAll('button, [href], iframe, [tabindex]:not([tabindex="-1"])')
+      ).filter(function (el) { return el.offsetParent !== null || el === closeBtn; });
+    }
+
+    function open(btn) {
+      opener = btn;
+      var frame = document.createElement('iframe');
+      frame.src = 'https://player.vimeo.com/video/' + btn.getAttribute('data-vimeo')
+        + '?autoplay=1&title=0&byline=0&portrait=0&dnt=1';
+      frame.title = btn.getAttribute('data-name') + ', Cohort 1 testimonial';
+      frame.allow = 'autoplay; fullscreen; picture-in-picture';
+      frame.setAttribute('allowfullscreen', '');
+      player.innerHTML = '';
+      player.appendChild(frame);
+      modal.hidden = false;
+      document.documentElement.style.overflow = 'hidden';
+      closeBtn.focus();
+    }
+
+    function close() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.documentElement.style.overflow = '';
+      player.innerHTML = '';          // removes the iframe, so the sound stops
+      if (opener) { opener.focus(); opener = null; }
+    }
+
+    wall.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.vcard') : null;
+      if (btn) open(btn);
+    });
+    modal.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-vclose]')) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (modal.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      // Keep focus inside the dialog while it is open.
+      var items = focusables();
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  })();
 
   /* ---- Meet Sage: the example exchange, replayed ----------------------
      The markup ships finished, so no-JS and reduced-motion readers get the
