@@ -227,42 +227,40 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
 .is-tabbed .panel-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .panel-title{margin-bottom:var(--s-2)}
 
-/* ---------- scroll-snap carousels ---------- */
-.rail{display:flex;gap:var(--s-3);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
-  padding:.25rem .25rem 1rem;margin:0 -.25rem;scrollbar-width:thin}
-.rail>*{flex:0 0 min(100%,340px);scroll-snap-align:start;scroll-margin:.25rem}
-.rail-wide>*{flex:0 0 min(100%,420px)}
-.slide{position:relative;background:var(--sage-lt);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s-3)}
-.inverse .slide{background:rgba(255,254,246,.07);border-color:rgba(255,254,246,.22)}
-.slide blockquote{border-left-color:var(--green);max-width:none}
-.inverse .slide blockquote{border-left-color:var(--sage)}
-/* Controls live BELOW the rail: nothing is ever laid over the quote or the
-   attribution. They ship hidden and the script reveals them, so no control
-   is dead when the script does not run (the rail still swipes and scrolls). */
-.car-controls{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:var(--s-2);flex-wrap:wrap}
-.car-controls[hidden]{display:none}
-.snav{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;
-  border:1.5px solid var(--green);border-radius:.6rem;color:var(--green-deep);cursor:pointer;
-  font-family:var(--mono);font-size:1rem;line-height:1;background:var(--cream)}
-.snav:hover{background:var(--sage)}
-.snav:disabled{opacity:.35;cursor:default}
-.inverse .snav{border-color:var(--sage);color:var(--cream);background:transparent}
-.inverse .snav:hover{background:rgba(255,254,246,.14)}
-/* Each dot is a 44px target with a small painted centre. */
-.dots{display:flex;align-items:center;gap:.1rem}
-.dot{width:44px;height:44px;flex:none;padding:0;border:0;background:none;cursor:pointer;position:relative}
-.dot::after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
-  width:9px;height:9px;border-radius:999px;border:1.5px solid var(--green);background:transparent;transition:background .2s ease}
-.dot[aria-current="true"]::after{background:var(--green)}
-.dot:hover::after{background:var(--sage)}
-.inverse .dot::after{border-color:var(--sage)}
-.inverse .dot[aria-current="true"]::after{background:var(--sage)}
-/* At 360px seven 44px targets plus gaps overflow the 320px content box and
-   the next button wraps to its own line. Drop the gaps: 7x44 = 308 fits. */
-@media (max-width:419px){
-  .car-controls{gap:0}
-  .dots{gap:0}
-}
+/* ---------- testimonial marquee ----------
+   Two identical groups side by side; the track slides left by exactly half
+   its width, so the second group arrives where the first began and the loop
+   has no seam. The duplicate group is aria-hidden. Pace is set from the
+   measured group width (~35px/s); hover and focus pause it in CSS alone.
+   The edges are masked rather than hard-cut, and the scrollbar is hidden at
+   every width. */
+.marquee{--mq-fade:30px;
+  position:relative;overflow:hidden;padding-left:var(--mq-fade);
+  scrollbar-width:none;-ms-overflow-style:none;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--mq-fade),#000 calc(100% - var(--mq-fade)),transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 var(--mq-fade),#000 calc(100% - var(--mq-fade)),transparent 100%)}
+.marquee::-webkit-scrollbar{display:none;width:0;height:0}
+.marquee-track{display:flex;width:max-content;animation:marquee var(--mq-dur,70s) linear infinite}
+.marquee-group{display:flex;align-items:stretch;gap:var(--s-3);padding-right:var(--s-3)}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track{animation-play-state:paused}
+
+/* One card template, used by every testimonial in both rails. */
+.tcard{position:relative;display:flex;flex-direction:column;gap:var(--s-2);
+  flex:0 0 285px;margin:0;
+  background:var(--sage-lt);border:1px solid var(--line);border-radius:var(--radius);
+  padding:2.15rem var(--s-3) var(--s-3)}
+@media (min-width:768px){.tcard{flex-basis:340px}}
+/* No left rule on any card. */
+.tcard blockquote{border:0;padding:0;margin:0;max-width:none}
+.tcard blockquote p,.tcard .tq{
+  font-family:var(--display);font-weight:500;font-size:1rem;line-height:1.38;
+  letter-spacing:-.01em;color:var(--green-deep);margin:0}
+.tcard figcaption{margin-top:auto;font-family:var(--mono);font-size:.68rem;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+/* The badge sits in the reserved top strip, never over the words. */
+.tcard>.tbc{position:absolute;top:.5rem;right:.55rem;margin:0;font-size:.55rem;padding:.2rem .4rem}
 
 /* ---------- TO CONFIRM ---------- */
 .tbc{
@@ -458,15 +456,18 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
   .guest .slot{min-height:48px}
   .hero-photo{max-width:188px}
   blockquote{padding-left:var(--s-3)}
-  .slide{padding:var(--s-3)}
 }
 
 /* ---------- motion ---------- */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .rail{scroll-behavior:auto}
+  .marquee{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
-  .btn:hover,.snav:hover{transform:none}
+  .btn:hover{transform:none}
+  /* No marquee. A plain row the reader can swipe, scrollbar still hidden. */
+  .marquee{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .marquee-track{animation:none;width:auto}
+  .marquee-group[aria-hidden="true"]{display:none}
   .sage-demo .caret,.sage-demo.is-live .caret{display:none}
   .sage-demo.is-live .sage-typing,.sage-demo.is-live .sage-typing.is-in{display:none}
   .sage-demo.is-live [data-sage-reply]{opacity:1;transform:none;transition:none}
@@ -821,40 +822,51 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
     </div>
 
     <p class="label-mono stack">What Cohort 1 said</p>
-    <div class="carousel" data-carousel aria-roledescription="carousel" aria-label="What Cohort 1 said about Wispr Flow">
-    <div class="rail" tabindex="0" role="group" aria-label="What Cohort 1 said about Wispr Flow">
-      <div class="slide" id="wq1" role="group" aria-roledescription="slide" aria-label="1 of 4">
-        <blockquote>
-          <p>&ldquo;I&rsquo;m using Wispr Flow every day, and even one month ago I had no idea what that was.&rdquo;</p>
-          <cite>Julia Vorik</cite>
-        </blockquote>
+    <div class="marquee" data-marquee aria-roledescription="carousel" aria-label="What Cohort 1 said about Wispr Flow">
+      <div class="marquee-track" data-marquee-track>
+        <div class="marquee-group" data-marquee-group>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;I&rsquo;m using Wispr Flow every day, and even one month ago I had no idea what that was.&rdquo;</p></blockquote>
+          <figcaption>Julia Vorik</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc" data-tbc="consent: Andy Steel">To confirm</span>
+          <blockquote><p>&ldquo;Faster than writing it, and far more honest.&rdquo;</p></blockquote>
+          <figcaption>Andy Steel, on building an ideal client profile by voice</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc" data-tbc="consent: David Paterson">To confirm</span>
+          <blockquote><p>&ldquo;It has made my life incredibly easier.&rdquo;</p></blockquote>
+          <figcaption>David Paterson</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc" data-tbc="consent: Ellyn Ito">To confirm</span>
+          <p class="tq">Ellyn Ito used Wispr Flow and Claude to schedule a board meeting for 13 people. &ldquo;Easy. Magic. Done.&rdquo;</p>
+          <figcaption>Ellyn Ito</figcaption>
+        </figure>
+        </div>
+        <div class="marquee-group" aria-hidden="true">
+        <figure class="tcard">
+          <blockquote><p>&ldquo;I&rsquo;m using Wispr Flow every day, and even one month ago I had no idea what that was.&rdquo;</p></blockquote>
+          <figcaption>Julia Vorik</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc">To confirm</span>
+          <blockquote><p>&ldquo;Faster than writing it, and far more honest.&rdquo;</p></blockquote>
+          <figcaption>Andy Steel, on building an ideal client profile by voice</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc">To confirm</span>
+          <blockquote><p>&ldquo;It has made my life incredibly easier.&rdquo;</p></blockquote>
+          <figcaption>David Paterson</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc">To confirm</span>
+          <p class="tq">Ellyn Ito used Wispr Flow and Claude to schedule a board meeting for 13 people. &ldquo;Easy. Magic. Done.&rdquo;</p>
+          <figcaption>Ellyn Ito</figcaption>
+        </figure>
+        </div>
       </div>
-      <div class="slide" id="wq2" role="group" aria-roledescription="slide" aria-label="2 of 4">
-        <blockquote>
-          <p>&ldquo;Faster than writing it, and far more honest.&rdquo;</p>
-          <cite>Andy Steel, on building an ideal client profile by voice<span class="tbc" data-tbc="consent: Andy Steel">To confirm</span></cite>
-        </blockquote>
-      </div>
-      <div class="slide" id="wq3" role="group" aria-roledescription="slide" aria-label="3 of 4">
-        <blockquote>
-          <p>&ldquo;It has made my life incredibly easier.&rdquo;</p>
-          <cite>David Paterson<span class="tbc" data-tbc="consent: David Paterson">To confirm</span></cite>
-        </blockquote>
-      </div>
-      <div class="slide" id="wq4" role="group" aria-roledescription="slide" aria-label="4 of 4">
-        <p>Ellyn Ito<span class="tbc" data-tbc="consent: Ellyn Ito">To confirm</span> used Wispr Flow and Claude to schedule a board meeting for 13 people. &ldquo;Easy. Magic. Done.&rdquo;</p>
-      </div>
-    </div>
-    <div class="car-controls" data-car-controls hidden>
-      <button type="button" class="snav" data-car-prev aria-label="Previous quote">&#8592;</button>
-      <div class="dots" role="group" aria-label="Choose a quote">
-        <button type="button" class="dot" data-car-dot="0" aria-label="Show quote 1 of 4" aria-current="true"></button>
-        <button type="button" class="dot" data-car-dot="1" aria-label="Show quote 2 of 4"></button>
-        <button type="button" class="dot" data-car-dot="2" aria-label="Show quote 3 of 4"></button>
-        <button type="button" class="dot" data-car-dot="3" aria-label="Show quote 4 of 4"></button>
-      </div>
-      <button type="button" class="snav" data-car-next aria-label="Next quote">&#8594;</button>
-    </div>
     </div>
 
     <div class="tbc-block stack-sm">
@@ -899,50 +911,55 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
       <h2>Hear it from Cohort 1.</h2>
     </div>
 
-    <div class="carousel" data-carousel aria-roledescription="carousel" aria-label="Cohort 1 testimonials">
-    <div class="rail rail-wide stack-sm" tabindex="0" role="group" aria-label="Cohort 1 testimonials">
-      <div class="slide" id="tw1" role="group" aria-roledescription="slide" aria-label="1 of 5">
-        <blockquote>
-          <p>&ldquo;This has been by far one of the best investments I&rsquo;ve made in myself and in my business all year.&rdquo;</p>
-          <cite>Izabella Soko, leadership coach</cite>
-        </blockquote>
+    <div class="marquee" data-marquee aria-roledescription="carousel" aria-label="Cohort 1 testimonials">
+      <div class="marquee-track" data-marquee-track>
+        <div class="marquee-group" data-marquee-group>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;This has been by far one of the best investments I&rsquo;ve made in myself and in my business all year.&rdquo;</p></blockquote>
+          <figcaption>Izabella Soko, leadership coach</figcaption>
+        </figure>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;It&rsquo;s been four weeks, and it&rsquo;s a completely different person talking to you right now from the one who applied to the accelerator.&rdquo;</p></blockquote>
+          <figcaption>Julia Vorik, Founder, Orbelia</figcaption>
+        </figure>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;Joining the Superhuman Accelerator ... took me from burnout to getting hours of my week back.&rdquo;</p></blockquote>
+          <figcaption>Jess Kemp, Founder, Meridian Advisory Firm</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc" data-tbc="consent: Claudi de Oliveira">To confirm</span>
+          <blockquote><p>&ldquo;I have always said I hate SALES. It turns out I just hated doing it alone.&rdquo;</p></blockquote>
+          <figcaption>Claudi de Oliveira, Founder, Woven Mirage</figcaption>
+        </figure>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;It&rsquo;s not demos. The real value is there.&rdquo;</p></blockquote>
+          <figcaption>Seung-Eun Lee, Partner, Lamora Group</figcaption>
+        </figure>
+        </div>
+        <div class="marquee-group" aria-hidden="true">
+        <figure class="tcard">
+          <blockquote><p>&ldquo;This has been by far one of the best investments I&rsquo;ve made in myself and in my business all year.&rdquo;</p></blockquote>
+          <figcaption>Izabella Soko, leadership coach</figcaption>
+        </figure>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;It&rsquo;s been four weeks, and it&rsquo;s a completely different person talking to you right now from the one who applied to the accelerator.&rdquo;</p></blockquote>
+          <figcaption>Julia Vorik, Founder, Orbelia</figcaption>
+        </figure>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;Joining the Superhuman Accelerator ... took me from burnout to getting hours of my week back.&rdquo;</p></blockquote>
+          <figcaption>Jess Kemp, Founder, Meridian Advisory Firm</figcaption>
+        </figure>
+        <figure class="tcard">
+          <span class="tbc">To confirm</span>
+          <blockquote><p>&ldquo;I have always said I hate SALES. It turns out I just hated doing it alone.&rdquo;</p></blockquote>
+          <figcaption>Claudi de Oliveira, Founder, Woven Mirage</figcaption>
+        </figure>
+        <figure class="tcard">
+          <blockquote><p>&ldquo;It&rsquo;s not demos. The real value is there.&rdquo;</p></blockquote>
+          <figcaption>Seung-Eun Lee, Partner, Lamora Group</figcaption>
+        </figure>
+        </div>
       </div>
-      <div class="slide" id="tw2" role="group" aria-roledescription="slide" aria-label="2 of 5">
-        <blockquote>
-          <p>&ldquo;It&rsquo;s been four weeks, and it&rsquo;s a completely different person talking to you right now from the one who applied to the accelerator.&rdquo;</p>
-          <cite>Julia Vorik, Founder, Orbelia</cite>
-        </blockquote>
-      </div>
-      <div class="slide" id="tw3" role="group" aria-roledescription="slide" aria-label="3 of 5">
-        <blockquote>
-          <p>&ldquo;Joining the Superhuman Accelerator ... took me from burnout to getting hours of my week back.&rdquo;</p>
-          <cite>Jess Kemp, Founder, Meridian Advisory Firm</cite>
-        </blockquote>
-      </div>
-      <div class="slide" id="tw4" role="group" aria-roledescription="slide" aria-label="4 of 5">
-        <blockquote>
-          <p>&ldquo;I have always said I hate SALES. It turns out I just hated doing it alone.&rdquo;</p>
-          <cite>Claudi de Oliveira, Founder, Woven Mirage<span class="tbc" data-tbc="consent: Claudi de Oliveira">To confirm</span></cite>
-        </blockquote>
-      </div>
-      <div class="slide" id="tw5" role="group" aria-roledescription="slide" aria-label="5 of 5">
-        <blockquote>
-          <p>&ldquo;It&rsquo;s not demos. The real value is there.&rdquo;</p>
-          <cite>Seung-Eun Lee, Partner, Lamora Group</cite>
-        </blockquote>
-      </div>
-    </div>
-    <div class="car-controls" data-car-controls hidden>
-      <button type="button" class="snav" data-car-prev aria-label="Previous testimonial">&#8592;</button>
-      <div class="dots" role="group" aria-label="Choose a testimonial">
-        <button type="button" class="dot" data-car-dot="0" aria-label="Show testimonial 1 of 5" aria-current="true"></button>
-        <button type="button" class="dot" data-car-dot="1" aria-label="Show testimonial 2 of 5"></button>
-        <button type="button" class="dot" data-car-dot="2" aria-label="Show testimonial 3 of 5"></button>
-        <button type="button" class="dot" data-car-dot="3" aria-label="Show testimonial 4 of 5"></button>
-        <button type="button" class="dot" data-car-dot="4" aria-label="Show testimonial 5 of 5"></button>
-      </div>
-      <button type="button" class="snav" data-car-next aria-label="Next testimonial">&#8594;</button>
-    </div>
     </div>
 
     <div class="grid-2 stack-sm">
@@ -1229,95 +1246,39 @@ blockquote cite{display:block;margin-top:var(--s-1);font-family:var(--mono);font
   var reduceMotion = window.matchMedia
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---- Carousels -------------------------------------------------------
-     The rail is a scroll-snap strip, so swipe and trackpad already work and
-     keep working with no JavaScript. This adds the controls below the cards,
-     dot state, arrow keys and a 5s auto-advance that yields to the reader. */
-  Array.prototype.forEach.call(document.querySelectorAll('[data-carousel]'), function (car) {
-    var rail = car.querySelector('.rail');
-    var slides = Array.prototype.slice.call(car.querySelectorAll('.slide'));
-    var controls = car.querySelector('[data-car-controls]');
-    var dots = Array.prototype.slice.call(car.querySelectorAll('[data-car-dot]'));
-    var prev = car.querySelector('[data-car-prev]');
-    var next = car.querySelector('[data-car-next]');
-    if (!rail || slides.length < 2 || !controls) return;
+  /* ---- Testimonial marquees -------------------------------------------
+     CSS runs the loop on its own. This only sets the pace from the measured
+     width so every rail moves at the same ~35px per second whatever it
+     holds, and pauses for touch and for a hidden tab. Hover and focus are
+     handled in CSS, so they keep working with no JavaScript. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-marquee]'), function (mq) {
+    var track = mq.querySelector('[data-marquee-track]');
+    var group = mq.querySelector('[data-marquee-group]');
+    if (!track || !group) return;
 
-    controls.hidden = false;
-    var index = 0, timer = null, holds = 0;
-
-    function go(i, smooth) {
-      index = (i + slides.length) % slides.length;
-      rail.scrollTo({
-        left: slides[index].offsetLeft - slides[0].offsetLeft,
-        behavior: smooth && !reduceMotion ? 'smooth' : 'auto'
-      });
-      paint();
+    var SPEED = 35; // px per second
+    function setPace() {
+      var w = group.getBoundingClientRect().width;
+      if (w > 0) track.style.setProperty('--mq-dur', (w / SPEED).toFixed(2) + 's');
     }
-    function paint() {
-      dots.forEach(function (d, n) {
-        if (n === index) d.setAttribute('aria-current', 'true');
-        else d.removeAttribute('aria-current');
-      });
-    }
-    function nearest() {
-      var x = rail.scrollLeft + slides[0].offsetLeft, best = 0, bestD = Infinity;
-      slides.forEach(function (sl, n) {
-        var d = Math.abs(sl.offsetLeft - x);
-        if (d < bestD) { bestD = d; best = n; }
-      });
-      return best;
-    }
+    setPace();
+    if ('ResizeObserver' in window) new ResizeObserver(setPace).observe(group);
+    else window.addEventListener('resize', setPace);
 
-    function tick() { go(index + 1, true); }
-    function play() {
-      stop();
-      if (reduceMotion || holds > 0) return;
-      timer = setInterval(tick, 5000);
-    }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
-    function hold() { holds++; stop(); }
-    function release() { holds = Math.max(0, holds - 1); if (!holds) play(); }
+    if (reduceMotion) return;
 
-    prev.addEventListener('click', function () { go(index - 1, true); });
-    next.addEventListener('click', function () { go(index + 1, true); });
-    dots.forEach(function (d, n) { d.addEventListener('click', function () { go(n, true); }); });
+    var holds = 0;
+    function pause() { track.style.animationPlayState = 'paused'; }
+    function resume() { track.style.animationPlayState = ''; }
+    function hold() { holds++; pause(); }
+    function release() { holds = Math.max(0, holds - 1); if (!holds && !document.hidden) resume(); }
 
-    rail.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1, true); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1, true); }
-      else if (e.key === 'Home') { e.preventDefault(); go(0, true); }
-      else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1, true); }
-    });
-
-    // Keep the dots honest when the reader swipes or scrolls the rail.
-    var settle = null;
-    rail.addEventListener('scroll', function () {
-      if (settle) clearTimeout(settle);
-      settle = setTimeout(function () { index = nearest(); paint(); }, 120);
-    }, { passive: true });
-
-    // Pause for hover, focus and touch; resume when the reader lets go.
-    car.addEventListener('mouseenter', hold);
-    car.addEventListener('mouseleave', release);
-    car.addEventListener('focusin', hold);
-    car.addEventListener('focusout', release);
-    rail.addEventListener('touchstart', hold, { passive: true });
-    rail.addEventListener('touchend', release, { passive: true });
-    rail.addEventListener('touchcancel', release, { passive: true });
-
-    // Never advance in a tab nobody is looking at.
+    mq.addEventListener('touchstart', hold, { passive: true });
+    mq.addEventListener('touchend', release, { passive: true });
+    mq.addEventListener('touchcancel', release, { passive: true });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) stop(); else if (!holds) play();
+      if (document.hidden) pause(); else if (!holds) resume();
     });
-
-    // Only run while the carousel is actually on screen.
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) {
-        if (es[0].isIntersecting && !document.hidden && !holds) play(); else stop();
-      }, { threshold: 0.25 }).observe(car);
-    } else play();
-
-    paint();
   });
 
   /* ---- Meet Sage: the example exchange, replayed ----------------------

@@ -414,9 +414,7 @@ console.log('\nAccessibility basics');
 check('bullet groups are semantic lists',
   (html.match(/<ul\b/gi) || []).length >= 10 && (html.match(/<ol\b/gi) || []).length >= 1);
 check('the FAQ uses details / summary', (faqBlock.match(/<details/gi) || []).length === 7);
-check('the carousels are keyboard reachable and labelled',
-  (html.match(/class="rail[^"]*"[^>]*tabindex="0"[^>]*role="group"[^>]*aria-label="[^"]+"/gi) || []).length === 2);
-check('the carousels have prev / next controls', (html.match(/class="snav"/g) || []).length === 4);
+check('the marquees are labelled regions', (html.match(/<div class="marquee" data-marquee aria-roledescription="carousel" aria-label="[^"]+"/g) || []).length === 2);
 check('focus styles are defined and never removed',
   /:focus-visible\{outline:/.test(html) && !/outline:\s*(none|0)\b/i.test(html));
 check('prefers-reduced-motion is respected', /@media \(prefers-reduced-motion:reduce\)/.test(html));
@@ -488,59 +486,110 @@ check('all four core expert photo slots are marked',
 check('"Identities revealed soon" stays as copy', /Identities revealed soon/.test(html));
 
 /* =====================================================================
- * 15. Carousels: controls below the cards, auto-advance that yields.
+ * 15. Testimonial marquees.
  * ===================================================================== */
-console.log('\nCarousels: nothing overlaps the cards, and the reader stays in charge');
+console.log('\nTestimonial marquees: one template, a seamless loop, no controls');
 
-const carousels = [...html.matchAll(/<div class="carousel"([^>]*)>/gi)].map((m) => m[1]);
-check('there are two carousels', carousels.length === 2, carousels.length);
-check('each is announced as a carousel and labelled',
-  carousels.every((a) => /aria-roledescription="carousel"/.test(a) && /aria-label="[^"]+"/.test(a)), carousels);
+const marquees = [...html.matchAll(/<div class="marquee"([^>]*)>/gi)].map((m) => m[1]);
+check('there are two marquees', marquees.length === 2, marquees.length);
+check('each is announced and labelled',
+  marquees.every((a) => /aria-roledescription="carousel"/.test(a) && /aria-label="[^"]+"/.test(a)), marquees);
 
-// The old build put prev/next inside each card, laid over the quote.
-check('no control is positioned inside a card any more', !/slide-nav/.test(html));
-check('slides no longer reserve padding for an overlaid control',
-  !/\.slide\{[^}]*padding:var\(--s-3\) var\(--s-3\) 3\.[0-9]+rem/.test(html));
-check('the controls sit below the rail, in normal flow',
-  /\.car-controls\{display:flex;[^}]*margin-top:/.test(html)
-  && !/\.car-controls\{[^}]*position:absolute/.test(html));
-// Checked inside the body markup, per carousel: the stylesheet mentions
-// .car-controls long before the first rail appears.
-const bodyHtml = html.slice(html.indexOf('<body'));
-const carBlocks = [...bodyHtml.matchAll(/<div class="carousel"[\s\S]*?<div class="car-controls"/gi)].map((m) => m[0]);
-check('every control block comes after its rail in the markup',
-  carBlocks.length === 2 && carBlocks.every((b) => b.indexOf('class="rail') < b.indexOf('car-controls')),
-  carBlocks.length);
+// The old slideshow controls are gone for good.
+check('the dots are gone', !/class="dot"/.test(html) && !/\.dot\{/.test(html));
+check('the prev / next buttons are gone', !/class="snav"/.test(html) && !/data-car-(prev|next)/.test(html));
+check('the control bar is gone', !/car-controls/.test(html));
+check('the 5-second slideshow is gone', !/setInterval/.test(html));
 
-const dots = [...html.matchAll(/<button type="button" class="dot"([^>]*)>/gi)].map((m) => m[1]);
-check('there is one dot per slide (4 + 5)', dots.length === 9, dots.length);
-check('every dot is labelled', dots.every((a) => /aria-label="[^"]+"/.test(a)), dots);
-check('one dot per carousel starts current',
-  dots.filter((a) => /aria-current="true"/.test(a)).length === 2);
-check('dots are 44px tap targets', /\.dot\{width:44px;height:44px/.test(html));
-check('prev / next are 44px tap targets', /\.snav\{[^}]*width:44px;height:44px/.test(html));
+// Two identical groups, the second hidden from assistive tech.
+const groups = [...html.matchAll(/<div class="marquee-group"([^>]*)>/gi)].map((m) => m[1]);
+check('each marquee has two card groups', groups.length === 4, groups.length);
+check('every second group is aria-hidden',
+  groups.filter((a) => /aria-hidden="true"/.test(a)).length === 2,
+  groups.filter((a) => /aria-hidden="true"/.test(a)).length);
+check('the loop moves exactly one group width, so there is no seam',
+  /@keyframes marquee\{from\{transform:translateX\(0\)\}to\{transform:translateX\(-50%\)\}\}/.test(html));
+check('the track is laid out at its natural width',
+  /\.marquee-track\{display:flex;width:max-content;animation:marquee/.test(html));
 
-const slideEls = [...html.matchAll(/<div class="slide"([^>]*)>/gi)].map((m) => m[1]);
-check('there are nine slides', slideEls.length === 9, slideEls.length);
-check('every slide is announced with its position',
-  slideEls.every((a) => /aria-roledescription="slide"/.test(a) && /aria-label="\d+ of \d+"/.test(a)), slideEls);
+// Duplicates must not inflate the go-live gate.
+const liveCards = (html.match(/<figure class="tcard">/g) || []).length;
+check('there are 18 cards in total (9 shown, 9 duplicated for the loop)', liveCards === 18, liveCards);
+check('only the real cards carry data-tbc, so the gate counts each item once',
+  (html.match(/<figure class="tcard">\s*<span class="tbc" data-tbc=/g) || []).length === 4,
+  (html.match(/<figure class="tcard">\s*<span class="tbc" data-tbc=/g) || []).length);
 
-check('auto-advance runs about every 5 seconds', /setInterval\(tick, 5000\)/.test(html));
-check('and it loops rather than stopping at the end',
-  /index = \(i \+ slides\.length\) % slides\.length/.test(html));
-check('it pauses on hover', /'mouseenter', hold/.test(html) && /'mouseleave', release/.test(html));
-check('it pauses on focus', /'focusin', hold/.test(html) && /'focusout', release/.test(html));
-check('it pauses on touch', /'touchstart', hold/.test(html) && /'touchend', release/.test(html));
-check('it pauses while the tab is hidden',
-  /visibilitychange[\s\S]{0,200}document\.hidden\) stop\(\)/.test(html));
-check('it never auto-advances under prefers-reduced-motion',
-  /if \(reduceMotion \|\| holds > 0\) return;/.test(html));
-check('arrow keys move between slides',
-  /'ArrowRight'[\s\S]{0,120}go\(index \+ 1/.test(html) && /'ArrowLeft'[\s\S]{0,120}go\(index - 1/.test(html));
-check('swipe keeps working: the rail is still a scroll-snap strip',
-  /\.rail\{display:flex;[^}]*overflow-x:auto;scroll-snap-type:x mandatory/.test(html));
-check('the TO CONFIRM badges in the carousels sit in the attribution, not over it',
-  /<cite>[^<]*<span class="tbc" data-tbc="consent: (Andy Steel|David Paterson|Claudi de Oliveira)"/.test(html));
+// Pace and pausing.
+check('the pace is about 35px per second, set from the measured width',
+  /var SPEED = 35; \/\/ px per second/.test(html)
+  && /track\.style\.setProperty\('--mq-dur', \(w \/ SPEED\)/.test(html));
+check('hover and focus pause it in CSS, so they work with no JavaScript',
+  /\.marquee:hover \.marquee-track,\s*\n\.marquee:focus-within \.marquee-track\{animation-play-state:paused\}/.test(html));
+check('touch pauses it and releasing resumes',
+  /'touchstart', hold/.test(html) && /'touchend', release/.test(html) && /'touchcancel', release/.test(html));
+check('it stops while the tab is hidden',
+  /visibilitychange[\s\S]{0,140}document\.hidden\) pause\(\)/.test(html));
+
+// Reduced motion.
+check('no marquee under prefers-reduced-motion',
+  /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.marquee-track\{animation:none;width:auto\}/.test(html));
+check('and it becomes a row the reader can swipe',
+  /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.marquee\{overflow-x:auto/.test(html));
+check('with the duplicate cards dropped so nothing repeats',
+  /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.marquee-group\[aria-hidden="true"\]\{display:none\}/.test(html));
+check('the script also skips pausing work when motion is off',
+  /if \(reduceMotion\) return;/.test(html));
+
+// Edges and scrollbars.
+check('no scrollbar at any width',
+  /\.marquee\{[\s\S]{0,400}?scrollbar-width:none/.test(html)
+  && /\.marquee::-webkit-scrollbar\{display:none/.test(html));
+check('both edges fade into the page instead of hard cuts',
+  /mask-image:linear-gradient\(to right,transparent 0,#000 var\(--mq-fade\),#000 calc\(100% - var\(--mq-fade\)\),transparent 100%\)/.test(html));
+check('the rail is inset by the fade width, so no card starts cut off at rest',
+  /\.marquee\{--mq-fade:30px;[\s\S]{0,160}?padding-left:var\(--mq-fade\)/.test(html));
+
+/* ---- one card template, identical everywhere ---- */
+console.log('\nOne card template for every testimonial');
+check('every card uses the same class, with no per-card variants',
+  !/class="tcard [a-z]/.test(html) && !/class="slide"/.test(html));
+check('background, padding and radius are declared once for all cards',
+  /\.tcard\{[^}]*background:var\(--sage-lt\);border:1px solid var\(--line\);border-radius:var\(--radius\);\s*\n?\s*padding:2\.15rem var\(--s-3\) var\(--s-3\)\}/.test(html));
+check('no card has a left rule', /\.tcard blockquote\{border:0/.test(html));
+check('quote text shares one font and size, description included',
+  /\.tcard blockquote p,\.tcard \.tq\{\s*\n?\s*font-family:var\(--display\);font-weight:500;font-size:1rem/.test(html));
+check('attribution is the same mono style on its own line',
+  /\.tcard figcaption\{margin-top:auto;font-family:var\(--mono\);font-size:\.68rem/.test(html));
+check('cards in a row are the same height',
+  /\.marquee-group\{display:flex;align-items:stretch/.test(html));
+
+const caps = (html.match(/<figcaption>/g) || []).length;
+check('every card has an attribution line', caps === 18, caps);
+
+// Ellyn Ito's card is a description, not a quotation, but is painted the same.
+// Split on the card boundary so we get exactly one card, not a run of them.
+const ellyn = ('<figure class="tcard">' + (html.split('<figure class="tcard">')
+  .find((c) => c.includes('Ellyn Ito used Wispr Flow')) || '')).split('</figure>')[0] + '</figure>';
+check('the Ellyn Ito card uses the same template', /class="tcard"/.test(ellyn));
+check('its words are unchanged',
+  /Ellyn Ito used Wispr Flow and Claude to schedule a board meeting for 13 people\. &ldquo;Easy\. Magic\. Done\.&rdquo;/.test(ellyn));
+check('it is a <p class="tq">, not a blockquote, since it is not a quotation',
+  /<p class="tq">/.test(ellyn) && !/<blockquote>/.test(ellyn));
+check('and it still has the same attribution line', /<figcaption>Ellyn Ito<\/figcaption>/.test(ellyn));
+
+/* ---- badges ---- */
+console.log('\nTO CONFIRM badges sit in the card corner, not in the sentence');
+check('badges are pinned to the top-right of the card',
+  /\.tcard>\.tbc\{position:absolute;top:\.5rem;right:\.55rem/.test(html));
+check('the card reserves a top strip for them, so they never cover text',
+  /\.tcard\{[^}]*padding:2\.15rem/.test(html));
+check('no badge is left inside a quote or an attribution',
+  !/<cite>[^<]*<span class="tbc"/.test(html)
+  && !/<figcaption>[^<]*<span class="tbc"/.test(html)
+  && !/<p class="tq">[^<]*<span class="tbc"/.test(html));
+check('each badged card opens with its badge, before the words',
+  (html.match(/<figure class="tcard">\s*<span class="tbc"/g) || []).length === 8,
+  (html.match(/<figure class="tcard">\s*<span class="tbc"/g) || []).length);
 
 /* =====================================================================
  * 16. Hero: one founder photo, no gaps.
