@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<script>document.documentElement.setAttribute("data-theme","light");</script>
+<meta name="robots" content="noindex, nofollow"/>
+  <meta charset="utf-8"/>
+  <!-- The Club home is the one portal page served from a directory address.
+       Every other page is a file (/club/curriculum is club/curriculum.html),
+       so its relative links resolve against /club/ whatever happens. This one
+       is club/index.html at /club, and a browser at /club -- before GitHub
+       Pages has redirected to /club/ -- resolves "portal.css" to /portal.css
+       and gets nothing. One base, and every relative link on the page is
+       right either way: the stylesheets, the scripts and the menu.
+
+       href, not the target="_top" this page used to carry: that was for the
+       iframe at /club, and there is no iframe now. -->
+  <base href="/club/"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <!-- Google tag (gtag.js). The library is fetched once the page is
+       interactive: it is the heaviest request here and nothing on screen
+       waits on it. The consent defaults below are set first, so the queue
+       it replays on arrival already respects them. -->
+  <script>
+    window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+    // Consent Mode v2. Region-specific default first, then the global fallback,
+    // which is the order Google's docs specify: the narrower region wins.
+    gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH']});
+    gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+    gtag('js',new Date());
+    gtag('config','G-CTZLQ4R388');
+
+    // The library, once the page has loaded and the main thread is free.
+    // requestIdleCallback's own timeout and the setTimeout fallback are both
+    // 2000ms, so it never waits longer than that on a busy page.
+    (function () {
+      var asked = false;
+      function loadGtag() {
+        if (asked) return;
+        asked = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-CTZLQ4R388';
+        document.head.appendChild(s);
+      }
+      function schedule() {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(loadGtag, { timeout: 2000 });
+        } else {
+          window.setTimeout(loadGtag, 2000);
+        }
+      }
+      if (document.readyState === 'complete') schedule();
+      else window.addEventListener('load', schedule);
+    })();
+  </script>
+
+  <title>Time Rich Club</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/rocketship-icon-32.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/rocketship-icon-180.png"/>
+  <link rel="canonical" href="https://timerich.ai/replay/club/" />
+  <meta name="description" content="Your weekly steps, prompts and session recordings for the Superhuman Accelerator." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Time Rich Club" />
+  <meta property="og:title" content="Time Rich Club" />
+  <meta property="og:description" content="Your weekly steps, prompts and session recordings for the Superhuman Accelerator." />
+  <meta property="og:url" content="https://timerich.ai/replay/club/" />
+  <meta property="og:image" content="https://timerich.ai/og-time-rich.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Time Rich Club" />
+  <meta name="twitter:description" content="Your weekly steps, prompts and session recordings for the Superhuman Accelerator." />
+  <meta name="twitter:image" content="https://timerich.ai/og-time-rich.png" />
+  <link rel="stylesheet" href="/club/portal.css"/>
+  <!-- The two faces, served from this repo. They used to come from Google
+       Fonts, which costs a DNS lookup, a stylesheet and only then the font
+       itself: three round trips before a heading could be drawn in the right
+       face, and a reflow when it finally was. Preloading the files directly
+       starts them with the stylesheet instead.
+
+       crossorigin is required on a font preload even for a same-origin file:
+       fonts are fetched in CORS mode, and a preload without it is fetched
+       twice. -->
+  <link rel="preload" href="/brand/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="stylesheet" href="/club/portal-content.css?v=20261109">
+  <link rel="stylesheet" href="/club/club.css?v=20261024">
+
+  
+
+
+  <!-- The session gate. Config first, then the library; both deferred so
+       the DOM is ready when the script mounts. No valid code redirects to
+       the sign-in page, because this page has no login form of its own. -->
+  <script src="/club/portal-live.js"></script>
+  <!-- The light/dark choice, shared by every portal page. The pre-paint
+       script in <head> sets the attribute; this keeps the controls in step
+       with it and writes a new choice back. -->
+
+  <!-- Warm the next page while the pointer is still travelling to the link.
+       "moderate" is roughly 200ms of hover, which is long enough that a
+       pointer crossing the nav does not fetch all six. Only portal pages are
+       listed: a prefetch rule that matched everything would also warm the
+       sign-out and the partner links.
+
+       Both address forms are matched. The nav links are extensionless now
+       (/club/resources), so a rule naming only the .html form would warm
+       nothing; the .html form stays because an old bookmark or an emailed
+       link can still be one. ":page" is a single segment, so it stops at the
+       pages themselves, and the images under /portal/assets are outside it
+       altogether. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap"/>
+<link rel="stylesheet" href="/replay/brand/brand.css"/>
+<script src="/replay/members.js"></script>
+</head>
+
+
+
+<body class="text-brand-deep font-sans min-h-screen flex flex-col selection:bg-brand-lime selection:text-brand-deep">
+
+  <!-- Noise Texture Overlay -->
+
+
+
+  <!-- MAIN
+       Styled by club.css, which only this page loads. Sections that rise in
+       on scroll carry data-tc-rise; the script at the foot of the page adds
+       the class that hides them, so without it everything simply shows. -->
+  <main class="tc flex-1">
+
+    <!-- ---- the letter ------------------------------------------------
+         Ella's letter, in her words, on the dark ground. The first line is
+         the headline; the turn ("breakdown to breakthrough") is pulled out
+         because it is the hinge of the story. -->
+    <section class="tc-letter" aria-labelledby="letter-heading">
+      <!-- The eyebrow sits above the grid, so the portrait's top edge lines
+           up with the headline's and its foot with the button's. The two
+           are wrapped together so that, on a laptop or desktop, they can be
+           sized to exactly one screen under the header. -->
+      <div class="tc-letter-screen">
+      <div class="tc-wrap tc-letter-top">
+        <img class="trc-script" style="margin:0" src="/replay/brand/script-cream.png" alt="Time Rich Club"/>
+      </div>
+      <div class="tc-wrap tc-letter-grid">
+        <div class="tc-letter-copy min-w-0">
+          <h1 id="letter-heading" class="tc-open">
+            If you&rsquo;re here, I have a feeling we&rsquo;re cut from the same
+            cloth: <em>ambitious as hell</em> and driven to create something big.
+          </h1>
+
+          <p class="tc-letter-lede">
+            And you&rsquo;re arriving just in time: it&rsquo;s the greatest
+            time in history to be ambitious while being Time Rich.
+          </p>
+
+          <!-- The rest of the letter opens over the page, so the opening
+               stays one screen. The overlay is the dialog at the foot of
+               this section. -->
+          <button type="button" class="tc-btn tc-btn-lime tc-letter-more" data-tc-story-open aria-haspopup="dialog">
+            Read the founding story <span aria-hidden="true">&rarr;</span>
+          </button>
+
+          <!-- Ella's socials at the top as well as the foot of the page
+               (Ella, 27 Oct), so new members can follow her straight away.
+               Same four links as "Let's meet in the virtual club". -->
+          <nav class="tc-letter-social" aria-label="Follow Ella">
+            <a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 10.5V17M7.5 7v.01M11.5 17v-3.75a2.25 2.25 0 0 1 4.5 0V17"/></svg>
+              LinkedIn
+            </a>
+            <a href="https://www.instagram.com/timerichmillionaire" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17 7v.01"/></svg>
+              Instagram
+            </a>
+            <a href="https://timerichclub.com" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 9.5h16M4 14h16v6l-8-4-8 4z"/></svg>
+              Substack
+            </a>
+            <a href="https://luma.com/timerich" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+              Events
+            </a>
+          </nav>
+        </div>
+
+        <figure class="tc-portrait">
+          <img src="/portal/assets/web/ella-vika.jpg" alt="Ella Molony Cook and ViKA Victoria" width="933" height="1400" decoding="async" fetchpriority="high"/>
+          <figcaption>Ella Molony Cook &amp; ViKA Victoria</figcaption>
+        <img class="wax" src="/replay/brand/stamp.png" alt="" width="310" height="320"/></figure>
+      </div>
+      </div>
+
+      <!-- A contact sheet rather than a row of matching frames: each picture
+           keeps its own shape and size, and they sit at different heights.
+           The modifier on each figure sets that; the order is what makes it
+           read as a spread. It drifts slowly left on its own (the script at
+           the foot of the page) and the arrow moves it on by a frame. -->
+      <div class="tc-film" aria-label="Highlights from Time Rich events">
+        <button type="button" class="tc-film-next" data-tc-film-next aria-label="Next photos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <div class="tc-rail" data-tc-drift>
+<figure class="tc-f tc-f-wide"><img src="/replay/reflection/photos/stage.jpg" alt="Ella Molony Cook on stage with other speakers" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-tall tc-f-low"><img src="/replay/reflection/photos/sofa.jpg" alt="Ella Molony Cook and a friend on a velvet sofa" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-sq"><img src="/replay/reflection/photos/ella.jpg" alt="Ella Molony Cook laughing at the bar" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-arch tc-f-low"><img src="/replay/reflection/photos/pair.jpg" alt="Ella Molony Cook and a guest at a Time Rich Club event" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-wide tc-f-mid"><img src="/replay/reflection/photos/party.jpg" alt="Guests at a Time Rich Club event" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-small"><img src="/replay/reflection/photos/chair.jpg" alt="Ella Molony Cook in an armchair" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-wide tc-f-low"><img src="/replay/reflection/photos/friends.jpg" alt="Friends at a Time Rich Club event" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-sq"><img src="/replay/reflection/photos/mic.jpg" alt="Ella Molony Cook on the podcast mic" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-wide"><img src="/portal/assets/events/web/0V6A6478.jpg" alt="A full room for a panel of women on stage" width="1600" height="1067" loading="lazy" decoding="async"/></figure>
+<figure class="tc-f tc-f-sq"><img src="/portal/assets/events/web/0V6A6055.jpg" alt="Two speakers in conversation on a sofa" width="1600" height="1067" loading="lazy" decoding="async"/><figcaption>Fireside, New York</figcaption></figure>
+<figure class="tc-f tc-f-sq tc-f-low"><img src="/portal/assets/events/web/CHERUBxZANT-INVESTORDINNER-54.jpg" alt="Ella Molony Cook speaking at a dinner table" width="1600" height="1067" loading="lazy" decoding="async"/><figcaption>Investor dinner</figcaption></figure>
+<figure class="tc-f tc-f-tall"><img src="/portal/assets/events/web/LEDEXforum-244_resized.jpg" alt="Ella Molony Cook speaking on stage" width="1600" height="1067" loading="lazy" decoding="async"/></figure>
+</div>
+      </div>
+
+      <!-- The founding story, the whole letter, opened by the button under
+           the headline. A native dialog: Esc closes it, and so does a click
+           on the backdrop (the script at the foot of the page). -->
+      <dialog class="tc-story" aria-labelledby="story-heading" data-tc-story>
+        <div class="tc-story-in">
+          <button type="button" class="tc-story-x" data-tc-story-close aria-label="Close the founding story">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <p class="tc-eyebrow">The founding story</p>
+          <h2 id="story-heading" class="tc-story-h">
+            If you&rsquo;re here, I have a feeling we&rsquo;re cut from the same
+            cloth: <em>ambitious as hell</em> and driven to create something big.
+          </h2>
+          <div class="tc-letter-body">
+            <p>
+              And you&rsquo;re arriving just in time: it&rsquo;s the greatest
+              time in history to be ambitious while being Time Rich.
+            </p>
+            <p>
+              I created the space I wish existed, because after I left my
+              VC-backed startup, I found myself on the verge of burnout, lonely,
+              and depressed in a NYC apartment in the dead of a freezing
+              winter, too proud to ask for help and too stressed to cope.
+            </p>
+            <p class="tc-turn">Ever had that breakdown to breakthrough moment?</p>
+            <p>
+              Time Rich Club was born a few months later, from a place of
+              wanting to gather the smartest people I know to build an ecosystem
+              of resources, community, and a safe space to show up and be
+              vulnerable.
+            </p>
+            <p>
+              It&rsquo;s a place where founders, creators, media leaders, and
+              investors invest in themselves, their relationships, and their
+              delegation system to become Time Rich.
+            </p>
+            <p>
+              The philosophy here is simple: <strong>real talk</strong> (lead
+              with vulnerability) and <strong>real contribution</strong> (give
+              first).
+            </p>
+          </div>
+
+          <!-- The name is set in Caveat, the same script the accelerator page
+               signs Ella's letter with. -->
+          <div class="tc-sign"><img class="wax" src="/replay/brand/stamp.png" alt="" width="310" height="320"/>
+            <p class="tc-sign-love">Much Love,</p>
+            <p class="tc-sign-name">Ella Molony Cook</p>
+            <p class="tc-sign-role">Chief Energy Officer, Time Rich Club</p>
+          </div>
+        </div>
+      </dialog>
+    </section>
+
+    <!-- ---- the five pillars ------------------------------------------ -->
+    <section class="tc-sec tc-ways" aria-labelledby="pillars-heading">
+      <div class="tc-wrap">
+        <p class="tc-eyebrow">The philosophy</p>
+        <h2 id="pillars-heading" class="tc-h2"><span>Five ways to become</span> <img src="/replay/brand/time-rich-script.png" width="670" height="200" alt="Time Rich"></h2>
+        <ol class="ways" tabindex="0" aria-label="Five ways to become Time Rich">
+          <li class="way"><span class="way-p"><img src="/replay/brand/1-training.jpg" width="560" height="640" alt="Ella Molony Cook training in a gym class" loading="lazy" decoding="async"><span class="way-n" aria-hidden="true">1</span></span><h3>Invest in YOU</h3><p>You&rsquo;re the asset. Your health, your skills and your energy come first.</p></li>
+          <li class="way"><span class="way-p"><img src="/replay/brand/2-stage.jpg" width="560" height="640" alt="A panel of women on stage at NY Tech Week" loading="lazy" decoding="async"><span class="way-n" aria-hidden="true">2</span></span><h3>Become visible + build authority</h3><p>They can&rsquo;t hire you if they can&rsquo;t find you.</p></li>
+          <li class="way"><span class="way-p"><img src="/replay/brand/3-talk.jpg" width="560" height="640" alt="Ella Molony Cook explaining a slide to a room of people" loading="lazy" decoding="async"><span class="way-n" aria-hidden="true">3</span></span><h3>Build the delegate system</h3><p>Explain the job once. Let your agent or your team take it from there.</p></li>
+          <li class="way"><span class="way-p"><img src="/replay/brand/4-dinner.jpg" width="560" height="640" alt="Guests around the table at a Time Rich dinner" loading="lazy" decoding="async"><span class="way-n" aria-hidden="true">4</span></span><h3>Building wealth</h3><p>Get paid for what you own, not only for the hours you work.</p></li>
+          <li class="way"><span class="way-p"><img src="/replay/brand/5-friends.jpg" width="560" height="640" alt="Ella Molony Cook laughing with 4 friends" loading="lazy" decoding="async"><span class="way-n" aria-hidden="true">5</span></span><h3>Enjoy the journey with people you love</h3><p>Or what was it all for?</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ---- post your 2027 --------------------------------------------- -->
+    <section class="tc-sec" aria-labelledby="post-heading">
+      <div class="tc-wrap tc-post">
+        <div>
+          <p class="tc-eyebrow">2027 Time Rich Reflection</p>
+          <h2 id="post-heading" class="tc-h2">Post your 2027 before it happens.</h2>
+          <p class="tc-post-d">Hang a few polaroids of the year you want. We turn them into a carousel for Instagram, LinkedIn or our private Slack. Tag me, Wispr Flow and Superhuman Founders, and invite Time Rich Club to collaborate.</p>
+          <p class="tc-post-win" data-win hidden><b>Post it and you could win a VIP seat in the accelerator,</b> with 2 1:1 calls with me. Closes Friday 22 January 2027, 11:59pm EST. Instagram and LinkedIn have nothing to do with this one.</p>
+          <a href="/replay/reflection/" class="tc-btn tc-btn-lime">Make my 2027 <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <div class="tc-fan" role="img" aria-label="3 slides from a 2027 carousel: the cover, a January polaroid and a September polaroid"><img src="/replay/brand/slide-2.jpg" alt="" width="520" height="650"><img src="/replay/brand/slide-1.jpg" alt="" width="520" height="650"><img src="/replay/brand/slide-3.jpg" alt="" width="520" height="650"></div>
+      </div>
+    </section>
+
+    <!-- ---- the community ---------------------------------------------
+         The eyebrow spans both columns, so the photo and the links start
+         on the same line and the links can run exactly as tall as it. -->
+    <section class="tc-sec" aria-labelledby="community-heading" data-tc-rise>
+      <div class="tc-wrap tc-community">
+        <p class="tc-eyebrow" id="community-heading">The community</p>
+        <!-- A moment from the stage, with the member count set small on a
+             card that overlaps the photo's foot. -->
+        <div>
+          <figure class="tc-moment">
+            <img src="/portal/assets/events/web/ella-ledex-algarve.jpg" alt="Ella Molony Cook speaking on stage at the LEDEX Forum in the Algarve" width="1600" height="1067" loading="lazy" decoding="async"/>
+            <figcaption class="tc-moment-cap">AI Content Machine | Algarve, Portugal</figcaption>
+            <div class="tc-stat-card">
+              <p class="tc-stat">63K</p>
+              <p class="tc-stat-l">Club of 63K ambitious legends&hellip;</p>
+            </div>
+          </figure>
+        </div>
+
+        <div class="tc-links">
+          <p class="tc-trouble">Let&rsquo;s get into good trouble!</p>
+
+          <div class="tc-doors">
+            <a class="tc-door" href="https://join.slack.com/t/timerichclub/shared_invite/zt-4dry4ppfn-yV~VNRrHW_z3K3AFtbnOJQ" target="_blank" rel="noopener noreferrer">
+              <span class="min-w-0">
+                <span class="tc-door-t">Join the TRC Slack</span>
+                <span class="tc-door-d">Members Only Slack</span>
+              </span>
+              <span class="tc-door-go">Join <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="tc-door" href="https://chat.whatsapp.com/H495V76Eewx2dFxDnfr6VF?mode=gi_t" target="_blank" rel="noopener noreferrer">
+              <span class="min-w-0">
+                <span class="tc-door-t">Time Rich Women</span>
+                <span class="tc-door-d">WhatsApp</span>
+              </span>
+              <span class="tc-door-go">Join <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="tc-door" href="https://chat.whatsapp.com/JARlXqDh2kd2JPs4vRvXbp?mode=gi_t" target="_blank" rel="noopener noreferrer">
+              <span class="min-w-0">
+                <span class="tc-door-t">NYC Founders, Creators &amp; Investors</span>
+                <span class="tc-door-d">WhatsApp</span>
+              </span>
+              <span class="tc-door-go">Join <span aria-hidden="true">&rarr;</span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- the two programmes ---------------------------------------- -->
+    
+
+    <!-- ---- trc mentors ------------------------------------------------
+         A photo, a name and a title on each card; the rest folds away. Open,
+         a card holds two sentences and a way to connect, nothing more.
+         ViKA and Indra have no LinkedIn link yet: add an a.tc-mentor-li under
+         their sentences, as on Ella's card, when the addresses arrive. -->
+    <section class="tc-sec" aria-labelledby="mentors-heading">
+      <div class="tc-wrap">
+        <div data-tc-rise>
+          <p class="tc-eyebrow">TRC Mentors</p>
+          <h2 id="mentors-heading" class="tc-h2">Different dance floors. Same beat.</h2>
+          <p class="tc-lede">
+            Every quarter the club has each mentor run a series on what they
+            know best. We bring in industry leaders to build alongside them,
+            and the conversation continues inside the TRC Slack channels.
+          </p>
+        </div>
+
+        <div class="tc-mentors">
+          <article class="tc-mentor" data-tc-rise>
+            <img class="tc-mentor-photo" src="/portal/assets/ella-portrait.jpg" alt="Ella Molony Cook" width="960" height="1200" loading="lazy" decoding="async"/>
+            <h3 class="tc-mentor-n">Ella Molony Cook</h3>
+            <p class="tc-mentor-role">Chief Energy Officer</p>
+            <details class="tc-mentor-more">
+              <summary>About Ella</summary>
+              <div class="tc-mentor-body">
+                <p>Four companies, one exit and an early investment in Anthropic.
+                  Ella helps founders build a delegation system where they and AI
+                  share the load, so the work stops running through them.</p>
+                <a class="tc-mentor-li" href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener noreferrer">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 10.5V17M7.5 7v.01M11.5 17v-3.75a2.25 2.25 0 0 1 4.5 0V17"/></svg>
+                  Connect on LinkedIn
+                </a>
+              </div>
+            </details>
+          </article>
+          <article class="tc-mentor" data-tc-rise>
+            <img class="tc-mentor-photo" src="/portal/assets/vika-victoria-square.jpg" alt="ViKA Victoria" width="600" height="600" loading="lazy" decoding="async"/>
+            <h3 class="tc-mentor-n">ViKA Victoria</h3>
+            <p class="tc-mentor-role">Chief Storytelling Officer</p>
+            <details class="tc-mentor-more">
+              <summary>About ViKA</summary>
+              <div class="tc-mentor-body">
+                <p>Two-time Moth StorySlam winner and trainer to leaders at Google,
+                  TED, BCG and the Tony Blair Institute. Through Brave New Story,
+                  ViKA teaches founders to tell the right story, in the right way,
+                  to the right audience.</p>
+              </div>
+            </details>
+          </article>
+          <article class="tc-mentor" data-tc-rise>
+            <img class="tc-mentor-photo" src="/portal/assets/cien-solon-crop.jpg" alt="Cien Solon" width="600" height="600" loading="lazy" decoding="async"/>
+            <h3 class="tc-mentor-n">Cien Solon</h3>
+            <p class="tc-mentor-role">Chief AI Officer</p>
+            <details class="tc-mentor-more">
+              <summary>About Cien</summary>
+              <div class="tc-mentor-body">
+                <p>Co-founder and CEO of LaunchLemonade, where businesses build and
+                  manage AI teammates securely. Cien helps founders find the AI uses
+                  that actually pay and build workflows they can trust.</p>
+                <a class="tc-mentor-li" href="https://www.linkedin.com/in/ciensolon/" target="_blank" rel="noopener noreferrer">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 10.5V17M7.5 7v.01M11.5 17v-3.75a2.25 2.25 0 0 1 4.5 0V17"/></svg>
+                  Connect on LinkedIn
+                </a>
+              </div>
+            </details>
+          </article>
+          <article class="tc-mentor" data-tc-rise>
+            <img class="tc-mentor-photo" src="/portal/assets/indra-klavins.jpg" alt="Indra Klavins" width="800" height="800" loading="lazy" decoding="async"/>
+            <h3 class="tc-mentor-n">Indra Klavins</h3>
+            <p class="tc-mentor-role">Chief Clarity Officer</p>
+            <details class="tc-mentor-more">
+              <summary>About Indra</summary>
+              <div class="tc-mentor-body">
+                <p>Organizational strategist, executive advisor and host of The Messy
+                  Middle Matters. Indra helps senior leaders see what is really
+                  happening and name what to do next.</p>
+              </div>
+            </details>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- upcoming events, and the Collection ----------------------- -->
+    <section class="tc-sec" aria-labelledby="events-heading" data-tc-rise>
+      <div class="tc-wrap">
+        <div class="tc-head">
+          <div>
+            <p class="tc-eyebrow">What&rsquo;s next</p>
+            <h2 id="events-heading" class="tc-h2">Upcoming events</h2>
+          </div>
+          <a class="tc-link" href="https://luma.com/timerich" target="_blank" rel="noopener noreferrer">
+            All events <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+
+        <div class="tc-events">
+          <a class="tc-event" href="https://luma.com/mv63t46x" target="_blank" rel="noopener noreferrer" data-ends="2026-11-19T19:00:00Z">
+            <img src="/brand/img/event-steal-my-setup.jpg" alt="" width="1200" height="1200" loading="lazy" decoding="async"/>
+            <span class="min-w-0">
+              <span class="tc-event-when">Nov 19</span>
+              <span class="tc-event-t">Steal my Superhuman Setup</span>
+              <span class="tc-event-d">Zoom, 12pm ET. Claudi and Ella show the 7 AI agents they run through Notion OS, live.</span>
+              <span class="sr-only">19 November, opens in a new tab</span>
+            </span>
+          </a>
+        </div>
+        <p class="tc-events-empty tc-event-d" hidden>New events coming soon. <a href="https://luma.com/timerich" target="_blank" rel="noopener noreferrer">See all events &rarr;</a></p>
+
+        <div class="tc-collection">
+          <div class="min-w-0">
+            <p class="tc-eyebrow">On demand</p>
+            <h3 class="tc-collection-t">Time Rich Collection</h3>
+            <p class="tc-collection-d">
+              Every workshop, on demand. Pick an episode, press play, and
+              download the transcript to keep or hand to your AI.
+            </p>
+          </div>
+          <a href="/replay/" class="tc-btn tc-btn-lime">
+            Watch the Collection <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- time rich experiences -------------------------------------- -->
+    <section class="tc-sec" aria-labelledby="experiences-heading">
+      <div class="tc-wrap" data-tc-rise>
+        <div class="tc-head">
+          <div>
+            <p class="tc-eyebrow">250+ hosted</p>
+            <h2 id="experiences-heading" class="tc-h2">Time Rich Experiences</h2>
+          </div>
+          <a class="tc-link" href="https://timerich.ai/eventportfolio" target="_blank" rel="noopener noreferrer">
+            See every event <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+        <p class="tc-lede">
+          We&rsquo;ve hosted and built 250+ experiences, and collectively our
+          team has been producing and speaking at events all around the world.
+          We work with world class brands to give Time Rich members the best
+          experiences.
+        </p>
+        <ul class="tc-tags" aria-label="What we run">
+          <li>Founders</li>
+          <li>Wealth</li>
+          <li>Women-focused</li>
+          <li>AI</li>
+          <li>Wellness &amp; Longevity</li>
+          <li>Pitch events</li>
+          <li>Storytelling</li>
+        </ul>
+      </div>
+
+      <div class="tc-exps" data-tc-rise>
+        <div class="tc-rail" role="list">
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/0V6A6672.jpg" alt="" width="1067" height="1600" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Pitch event &middot; May 2025</p>
+              <h3 class="tc-exp-t">Women in AI Pitch Tank</h3>
+              <p class="tc-exp-d">A reverse pitch. Three women in venture took the mic, and founders heard what they actually back.</p>
+            </div>
+          </article>
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/websummit.jpg" alt="" width="1600" height="1066" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Investors &middot; Jun 2025</p>
+              <h3 class="tc-exp-t">Founders, Angels &amp; VCs: The New Era of Direct Investing</h3>
+              <p class="tc-exp-d">Two days on fundraising, institutional access, and founder partnerships.</p>
+            </div>
+          </article>
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/CHERUBxZANT-INVESTORDINNER-31.jpg" alt="" width="1067" height="1600" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Investors &middot; Nov 2025 &middot; New York</p>
+              <h3 class="tc-exp-t">Private Markets Poker Night with Jamie Gold</h3>
+              <p class="tc-exp-d">Cards as the icebreaker for a room of allocators and Series A+ founders.</p>
+            </div>
+          </article>
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/CHERUBxZANT-INVESTORDINNER-48.jpg" alt="" width="1067" height="1600" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Investors &middot; Mar 2026 &middot; New York</p>
+              <h3 class="tc-exp-t">Creative Capital Family Office Dinner</h3>
+              <p class="tc-exp-d">A private table of family offices, built around one thesis for the night.</p>
+            </div>
+          </article>
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/event-54.jpg" alt="" width="1066" height="1600" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Wellness &amp; Longevity &middot; Feb 2025 &middot; Austin</p>
+              <h3 class="tc-exp-t">Investor Happy Hour with Upgrade Labs</h3>
+              <p class="tc-exp-d">A longevity lab and the Texas venture community in one room.</p>
+            </div>
+          </article>
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/0V6A6523.jpg" alt="" width="1067" height="1600" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Women &middot; Jul 2026</p>
+              <h3 class="tc-exp-t">AI Revenue Growth: Female Founder Circle</h3>
+              <p class="tc-exp-d">Ella on the founder journey across eight companies, and how to grow revenue with AI.</p>
+            </div>
+          </article>
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/event-56.jpg" alt="" width="1600" height="1066" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Women &middot; Aug 2026 &middot; New York</p>
+              <h3 class="tc-exp-t">Time Rich Summer: Picnic in Central Park</h3>
+              <p class="tc-exp-d">An afternoon on the grass for women and queer founders, investors and creators.</p>
+            </div>
+          </article>
+          <article class="tc-exp" role="listitem">
+            <img src="/portal/assets/events/web/CHERUBxZANT-INVESTORDINNER-78.jpg" alt="" width="1067" height="1600" loading="lazy" decoding="async"/>
+            <div class="tc-exp-body">
+              <p class="tc-exp-m">Founders &middot; Sep 2025 &middot; Brooklyn</p>
+              <h3 class="tc-exp-t">Founders &amp; Funders, Williamsburg Walk</h3>
+              <p class="tc-exp-d">A morning walk over the bridge. No badges, no pitch decks, just the conversation.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="tc-wrap">
+        <p class="tc-rail-hint" aria-hidden="true">Swipe for more &rarr;</p>
+        <p class="tc-partner">
+          <a class="tc-link" href="mailto:emc@timerich.ai">Want to partner on an event?</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ---- follow along ----------------------------------------------- -->
+    <section class="tc-sec tc-follow" aria-labelledby="follow-heading" data-tc-rise>
+      <div class="tc-wrap">
+        <h2 id="follow-heading" class="tc-h2">Let&rsquo;s meet in the virtual club..</h2>
+        <nav aria-label="Time Rich elsewhere">
+          <a href="https://timerichclub.com" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 9.5h16M4 14h16v6l-8-4-8 4z"/></svg>
+            Substack
+          </a>
+          <a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 10.5V17M7.5 7v.01M11.5 17v-3.75a2.25 2.25 0 0 1 4.5 0V17"/></svg>
+            LinkedIn
+          </a>
+          <a href="https://www.instagram.com/timerichmillionaire" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17 7v.01"/></svg>
+            Instagram
+          </a>
+          <a href="https://luma.com/timerich" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+            Events
+          </a>
+        </nav>
+      </div>
+    </section>
+
+  </main>
+
+  <section class="trc-sign"><img src="/replay/brand/script-cream.png" width="1000" alt="Time Rich Club."><nav aria-label="Follow Time Rich Club"><a href="https://www.instagram.com/timerichmillionaire" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener">LinkedIn</a><a href="https://timerichclub.com" target="_blank" rel="noopener">Substack</a></nav></section>
+<footer class="shrink-0 px-4 sm:px-6 lg:px-8 py-2 border-t border-brand-ink/10 text-[12px] text-brand-ink/70">
+    <!-- One quiet line. The second "Powered by Stanley" lockup that used to
+         sit under this is gone: the credit is in the header now, once per
+         page, which is the rule on every page inside.
+
+         The separators are their own elements so .trp-foot-sep can take all
+         of them out at once on a narrow screen, where the line wraps and a
+         separator would otherwise be left stranded at the head of the second
+         line. See .trp-foot in portal-tailwind-src.css. -->
+    <p class="trp-foot flex flex-wrap items-center justify-center text-center">
+      <span>&copy; 2026 Time Rich</span>
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <a href="/privacy/" class="trp-foot-link">Privacy</a>
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <a href="/terms/" class="trp-foot-link">Terms</a>
+      <!-- Href comes from the week 0 link item; hidden when there is none. -->
+      <span data-portal-community hidden class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <a data-portal-community hidden class="trp-foot-link">WhatsApp community</a>
+      <!-- Give feedback is accelerator content, so it is marked the same way
+           the three accelerator nav links are: portal-access.js takes it out
+           of the line for a Super Connector who has not bought a seat, and
+           the separator goes with it so no dot is left stranded. -->
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <span>Need help? <a href="mailto:emc@timerichclub.com" class="trp-foot-link">emc@timerichclub.com</a></span>
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <!-- The two sponsors, read as one credit: "Powered by" is said once over
+           the pair. Stanley is the presenting sponsor, Wispr Flow the official
+           voice partner. Both are the real marks in their own colours, at the
+           line's own height -- the script that used to swap in a cropped,
+           greyed-out Stanley is gone, and so is the bare Wispr tile that read
+           as a stray black square with nothing to name it.
+
+           Stanley ships two files because its wordmark is black and vanishes on
+           the dark theme; both sit in the markup and the theme picks, since an
+           img's src is not something CSS can swap. -->
+      <span class="trp-credits">
+        <span class="trp-powered-label">Powered by</span>
+        <a class="trp-powered trp-powered-foot" href="https://x.getstanley.ai/r/mz4y9g" target="_blank" rel="noopener sponsored">
+          <img class="trp-powered-pos" src="/brand/partners/stanley-logo.png" alt="Stanley" width="765" height="203" loading="lazy" decoding="async"/>
+          <img class="trp-powered-rev" src="/brand/partners/stanley-logo-dark.png" alt="Stanley" width="765" height="203" loading="lazy" decoding="async"/>
+        </a>
+        <span class="trp-credit-dot" aria-hidden="true">&middot;</span>
+        <a class="trp-credit" href="https://wisprflow.ai/timerich" target="_blank" rel="noopener sponsored">
+          <img class="trp-credit-tile" src="/os/img/wispr-flow.png" alt="" width="256" height="256" loading="lazy" decoding="async"/>
+          <span class="trp-credit-name">Wispr Flow</span>
+        </a>
+      </span>
+    </p>
+  </footer>
+
+
+  <script>
+    // The greeting and the Accelerator card's progress, both from the payload
+    // portal-access.js fetches. Nothing here owns any data: TRLive.userProgress
+    // is the same call the dashboard's own progress card makes, so the two can
+    // never disagree about where a member is.
+    (function () {
+      var greet = document.querySelector('[data-club-greet]');
+      var slot = document.querySelector('[data-club-progress]');
+
+      function name(data) {
+        var m = data && data.member;
+        var first = m && typeof m.first_name === 'string' ? m.first_name.trim() : '';
+        return first;
+      }
+
+      function fill(data) {
+        if (greet) {
+          var first = name(data);
+          // Built with textContent, never innerHTML: the name is member input.
+          greet.textContent = first ? 'Welcome back, ' + first + '.' : 'Welcome back.';
+        }
+
+        var L = window.TRLive;
+        if (!slot || !L || !L.userProgress) return;
+
+        var you = L.userProgress(data);
+        if (!you || !you.total) { slot.setAttribute('hidden', ''); return; }
+
+        while (slot.firstChild) slot.removeChild(slot.firstChild);
+
+        /* Before week 1 opens there is nothing to have got through, and a
+           bar pinned at zero reads as "you are behind" rather than "it has
+           not started yet". So until then this says where the cohort is and
+           when it begins, and the bar arrives with the first week.
+
+           weeksDone is the count of weeks that have unlocked, which is the
+           same flag the Curriculum and the dashboard's countdown read. */
+        var program = L.scheduleProgress ? L.scheduleProgress(data) : null;
+        var weeksTotal = (program && program.weeksTotal) || 4;
+        var weeksDone = program ? program.weeksDone : 0;
+
+        if (!weeksDone) {
+          var when = '';
+          var first = L.sessions(data)[0];
+          if (first && first.starts_at && L.etDate) when = L.etDate(first.starts_at);
+
+          var pre = document.createElement('p');
+          pre.className = 'trp-prog-line trp-prog-when';
+          pre.textContent = 'Week 0 of ' + weeksTotal +
+            (when ? ' · Starts ' + when : '');
+          slot.appendChild(pre);
+          slot.removeAttribute('hidden');
+          return;
+        }
+
+        var track = document.createElement('div');
+        track.className = 'trp-prog-track';
+        var fillBar = document.createElement('div');
+        fillBar.className = 'trp-prog-fill';
+        fillBar.style.width = Math.max(0, Math.min(100, you.percent)) + '%';
+        track.appendChild(fillBar);
+        track.setAttribute('role', 'progressbar');
+        track.setAttribute('aria-valuemin', '0');
+        track.setAttribute('aria-valuemax', String(you.total));
+        track.setAttribute('aria-valuenow', String(you.done));
+        track.setAttribute('aria-label', 'Your progress: ' + you.done + ' of ' + you.total + ' done');
+        slot.appendChild(track);
+
+        var line = document.createElement('p');
+        line.className = 'trp-prog-line';
+        line.textContent = 'Week ' + Math.min(weeksDone, weeksTotal) + ' of ' + weeksTotal +
+                           ' · ' + you.done + ' of ' + you.total + ' done';
+        slot.appendChild(line);
+
+        slot.removeAttribute('hidden');
+      }
+
+      document.addEventListener('trportal:data', function (e) { fill(e && e.detail); });
+      document.addEventListener('trportal:progress', function () { fill(window.TR_PORTAL_DATA); });
+
+      // The event may already have fired: portal-access.js leaves the payload
+      // behind for exactly this case.
+      if (window.TR_PORTAL_DATA) fill(window.TR_PORTAL_DATA);
+    })();
+  </script>
+
+
+  <script>
+    // The founding story overlay. showModal() keeps focus inside it and
+    // gives Esc for free; a click on the backdrop (the dialog itself, not
+    // the letter inside it) closes it too. The page behind does not scroll while
+    // it is open.
+    (function () {
+      var dlg = document.querySelector('[data-tc-story]');
+      var open = document.querySelector('[data-tc-story-open]');
+      if (!dlg || !open || typeof dlg.showModal !== 'function') return;
+      open.addEventListener('click', function () {
+        dlg.showModal();
+        document.documentElement.classList.add('tc-story-on');
+      });
+      dlg.addEventListener('close', function () {
+        document.documentElement.classList.remove('tc-story-on');
+        open.focus();
+      });
+      dlg.addEventListener('click', function (e) {
+        if (e.target === dlg || e.target.closest('[data-tc-story-close]')) dlg.close();
+      });
+    })();
+
+    // Each section rises in once as it reaches the screen. The tc-js class
+    // is what hides them first, so it goes on only when the observer exists;
+    // club.css leaves them alone entirely for reduced motion.
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var els = document.querySelectorAll('[data-tc-rise]');
+      if (!els.length) return;
+      document.documentElement.classList.add('tc-js');
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('is-in');
+          io.unobserve(e.target);
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+      els.forEach(function (el) { io.observe(el); });
+    })();
+
+    // The photo strip under the letter drifts slowly left, round and round.
+    // The frames are copied once onto the end, and when the copies reach
+    // the start the strip jumps back by exactly one set, so the loop has no
+    // seam. It holds still while a pointer is over it, a finger is on it,
+    // it has focus, or it is off screen, and not at all for reduced motion.
+    // The arrow moves it on by one frame either way.
+    (function () {
+      var rail = document.querySelector('[data-tc-drift]');
+      var next = document.querySelector('[data-tc-film-next]');
+      if (!rail) return;
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var SPEED = 0.025;            // px per ms: about 25px a second
+
+      var originals = Array.prototype.slice.call(rail.children);
+      originals.forEach(function (f) {
+        var copy = f.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        var img = copy.querySelector('img');
+        if (img) img.alt = '';
+        rail.appendChild(copy);
+      });
+
+      function loop() { return rail.children[originals.length].offsetLeft - originals[0].offsetLeft; }
+
+      var pos = rail.scrollLeft;
+      var holdUntil = 0;
+      var hovered = false, touching = false, focused = false, visible = true;
+
+      function wrap() {
+        var span = loop();
+        if (span > 0 && rail.scrollLeft >= span) { rail.scrollLeft -= span; pos = rail.scrollLeft; }
+      }
+
+      if (next) next.addEventListener('click', function () {
+        var frame = originals[0].getBoundingClientRect().width + 16;
+        holdUntil = performance.now() + 2500;
+        rail.scrollBy({ left: frame, behavior: still ? 'auto' : 'smooth' });
+      });
+      rail.addEventListener('scroll', function () { wrap(); });
+
+      if (still) return;
+      rail.classList.add('is-drifting');
+      rail.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hovered = true; });
+      rail.addEventListener('pointerleave', function () { hovered = false; });
+      rail.addEventListener('touchstart', function () { touching = true; }, { passive: true });
+      rail.addEventListener('touchend', function () { touching = false; holdUntil = performance.now() + 3000; }, { passive: true });
+      rail.addEventListener('focusin', function () { focused = true; });
+      rail.addEventListener('focusout', function () { focused = false; });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(rail);
+      }
+
+      var last = performance.now();
+      function tick(now) {
+        var dt = Math.min(now - last, 64);
+        last = now;
+        // A swipe or the arrow moved it: carry on from where it is now.
+        if (Math.abs(rail.scrollLeft - pos) > 2) pos = rail.scrollLeft;
+        if (!hovered && !touching && !focused && visible && !document.hidden && now > holdUntil) {
+          pos += SPEED * dt;
+          rail.scrollLeft = pos;
+          wrap();
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+
+    // The events that have been and gone. Each event card needs a data-ends
+    // date (UTC) so it disappears after the event; a card without one always
+    // shows. With nothing left on, the row goes and the note takes its place.
+    (function () {
+      var grid = document.querySelector('.tc-events');
+      if (!grid) return;
+      var live = 0;
+      grid.querySelectorAll('a.tc-event').forEach(function (card) {
+        var ends = Date.parse(card.getAttribute('data-ends'));
+        if (ends && Date.now() > ends) card.hidden = true;
+        if (!card.hidden) live++;
+      });
+      if (live) return;
+      grid.hidden = true;
+      var empty = document.querySelector('.tc-events-empty');
+      if (empty) empty.hidden = false;
+    })();
+  </script>
+
+</body>
+</html>

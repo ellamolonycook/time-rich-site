@@ -10,14 +10,13 @@
 <meta name="description" content="Every Time Rich workshop, on demand. Pick an episode, press play and download the transcript." />
 <link rel="canonical" href="https://timerich.ai/replay/" />
 <meta name="robots" content="noindex, nofollow" />
-<meta name="theme-color" content="#FFFDFB" />
+<meta name="theme-color" content="#fbf9f3" />
 <meta property="og:title" content="Time Rich Replay" />
 <meta property="og:description" content="Every Time Rich workshop, on demand. Pick an episode, press play and download the transcript." />
 <meta property="og:url" content="https://timerich.ai/replay/" />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="https://timerich.ai/og-time-rich.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preload" href="/brand/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/brand/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
 <style>
 @font-face { font-family: "Space Grotesk"; src: url("/brand/fonts/SpaceGrotesk-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
@@ -312,13 +311,22 @@ dialog.ep::backdrop { background: rgba(20, 22, 17, .78); backdrop-filter: blur(4
 .foot nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .foot nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 500; }
 .foot nav a:hover { border-color: var(--green); }
+.reflect { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); margin: 40px 0 8px; border-radius: 22px; overflow: hidden; background: #fbf9f3; color: #1d100e; border: 1px solid #cfc5b6; text-decoration: none; }
+.reflect > span { padding: clamp(24px, 4vw, 48px); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; justify-content: center; }
+.reflect b { color: #540d0c; font-family: var(--display); font-size: clamp(28px, 3.6vw, 42px); line-height: 1.05; letter-spacing: -.02em; }
+.reflect i { font-style: normal; background: #540d0c; color: #fbf9f3; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 999px; }
+.reflect img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 760px) { .reflect { grid-template-columns: 1fr; } }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap"/>
+<link rel="stylesheet" href="/replay/brand/brand.css"/>
+<script src="/replay/members.js"></script>
 </head>
 <body>
 
 <header class="mast">
   <div class="wrap">
-    <a class="mark" href="/">TIME RICH<span>.</span><small>Replay</small></a>
+    <a class="mark" href="/"><img src="/replay/brand/logo-cream.png" alt="Time Rich Club" width="900" height="79"/><small>Replay</small></a>
     <a class="pill is-green" href="https://timerichclub.com" target="_blank" rel="noopener">Join the Club</a>
   </div>
 </header>
@@ -329,9 +337,9 @@ dialog.ep::backdrop { background: rgba(20, 22, 17, .78); backdrop-filter: blur(4
 <section class="gate" aria-labelledby="gate-title" data-gate>
   <div class="wrap">
     <div class="gate-copy">
-      <span class="eyebrow">Time Rich Replay</span>
-      <h1 id="gate-title">The members&rsquo; screening room</h1>
-      <p>Time Rich Replay is for members of <a href="https://timerichclub.com" target="_blank" rel="noopener">timerichclub.com</a>. Enter your access code to watch every workshop, download each transcript and get a prompt to use it with your AI.</p>
+      <img class="trc-script" src="/replay/brand/script-cream.png" alt="Time Rich Club"/>
+      <h1 id="gate-title">Club Dance Floor Awaits...</h1>
+      <p>Time Rich Replay is for members of <a href="https://timerichclub.com" target="_blank" rel="noopener">timerichclub.com</a>. Pop your access code in and come through. Every workshop is in here, with the transcript and a prompt so your AI can do the homework. Pyjamas welcome.</p>
       <form data-gate-form novalidate>
         <label class="sr-only" for="gate-code">Access code</label>
         <input id="gate-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Access code" required />
@@ -340,18 +348,26 @@ dialog.ep::backdrop { background: rgba(20, 22, 17, .78); backdrop-filter: blur(4
       <p class="gate-err" role="alert" data-gate-err></p>
       <p class="gate-note">Not a member yet? <a href="https://timerichclub.com" target="_blank" rel="noopener">Join at timerichclub.com</a></p>
     </div>
+    <div class="trc-photos"><img class="p p1" src="/replay/reflection/photos/ella.jpg" alt="Ella Molony Cook laughing at the bar"/><img class="p p2" src="/replay/brand/group.jpg" alt="Ella Molony Cook with 5 women at a Time Rich Club event"/><img class="wax" src="/replay/brand/stamp.png" alt="" width="310" height="320"/></div>
     <div class="dvd-stack" aria-hidden="true" data-gate-stack></div>
   </div>
 </section>
 
 <main hidden data-main>
+  <section class="trc-banner"><div class="wrap"><div><img class="trc-script" src="/replay/brand/script-cream.png" alt="Time Rich Club"/><h1>You get 525,600 minutes in 2027. Spend a few in here.</h1><p>This is your corner of the club. Watch the workshops, steal the prompts, and write to the version of you who made time for all of it.</p><div class="acts"><a class="trc-btn is-full" href="#collection">Pick an episode</a><a class="trc-btn" href="/replay/reflection/">Start my Reflection</a></div></div><div class="trc-photos"><img class="p p1" src="/replay/reflection/photos/ella.jpg" alt="Ella Molony Cook laughing at the bar"/><img class="p p2" src="/replay/reflection/photos/vika.jpg" alt="Ella Molony Cook with ViKA Victoria"/><img class="wax" src="/replay/brand/stamp.png" alt="" width="310" height="320"/></div></div></section>
   <!-- Filled in from EPISODES below: the newest episode that can be played. -->
   <section class="now" aria-labelledby="now-title" data-now hidden></section>
 
   <div class="wrap">
-    <section class="intro">
-      <h1>The Time Rich Collection</h1>
-      <p>Every workshop, on demand. Pick an episode, press play, and download the transcript to keep or hand to your AI.</p>
+    <!-- 2027 Time Rich Reflection -->
+    <a class="reflect" href="/replay/reflection/">
+      <span><b>2027 Time Rich Reflection</b><span>Don&rsquo;t hang the car. Hang YOU, driving it.</span><span>2 polaroids a month, a 6 month pep talk, and a letter to your Time Rich self that stays sealed until 31 December 2027.</span><i>Start mine</i></span>
+      <img src="/replay/reflection/card.jpg" alt="A sealed Time Rich Club envelope with a photo strip" width="1200" height="870"/>
+    </a>
+
+    <section class="intro" id="collection">
+      <h2>The Time Rich Collection</h2>
+      <p>Every workshop, whenever you want it. Press play, then hand the transcript to your AI. You were never going to read your notes anyway.</p>
     </section>
     <!-- The series chips and the search box, built below. -->
     <div class="filters" data-filters></div>
@@ -359,8 +375,9 @@ dialog.ep::backdrop { background: rgba(20, 22, 17, .78); backdrop-filter: blur(4
     <noscript><p>Turn on JavaScript to browse and play the episodes.</p></noscript>
 
     <!-- The same two offers and codes as the content workshop page. -->
-    <section class="block" aria-labelledby="offers-title">
-      <div class="block-head"><h2 id="offers-title">Member offers</h2></div>
+    <section class="block" id="offers" aria-labelledby="offers-title">
+      <div class="block-head"><h2 id="offers-title">Member perks</h2></div>
+      <p class="block-sub">Free months of the tools we use in the club. Claim them before you pay for anything.</p>
       <div class="cards">
         <div class="offer">
           <div class="offer-head"><img src="/os/img/wispr-flow.png" alt="" width="36" height="36"/><div><h3>Wispr Flow</h3><p>6 months Pro free &middot; talk instead of type, in any app</p></div></div>
@@ -428,6 +445,7 @@ dialog.ep::backdrop { background: rgba(20, 22, 17, .78); backdrop-filter: blur(4
           <p>I believe it&rsquo;s the greatest time in history to be ambitious while being Time Rich! Being ambitious is lonely, and I want us to have an ecosystem of resources, community, and a safe space to show up and be vulnerable.</p>
           <p>I&rsquo;m asking you for 3 favors. They help us spread the word.</p>
           <p class="letter-sign">Much Love,<br/><a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener">Ella Molony Cook</a><br/>Founder, Time Rich</p>
+          <img class="letter-wax" src="/replay/brand/stamp.png" alt="" width="310" height="320"/>
         </div>
         <ol class="favours" aria-label="The 3 favors">
           <li class="favour">
@@ -460,14 +478,10 @@ dialog.ep::backdrop { background: rgba(20, 22, 17, .78); backdrop-filter: blur(4
   </section>
 </main>
 
+<section class="trc-sign"><img src="/replay/brand/script-cream.png" width="1000" alt="Time Rich Club."><nav aria-label="Follow Time Rich Club"><a href="https://www.instagram.com/timerichmillionaire" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener">LinkedIn</a><a href="https://timerichclub.com" target="_blank" rel="noopener">Substack</a></nav></section>
 <footer class="foot">
   <div class="wrap">
     <span>&copy; 2026 Time Rich &middot; <a href="mailto:emc@timerichclub.com">emc@timerichclub.com</a></span>
-    <nav aria-label="Follow Time Rich">
-      <a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener">LinkedIn</a>
-      <a href="https://www.instagram.com/timerichmillionaire" target="_blank" rel="noopener">Instagram</a>
-      <a href="https://substack.com/@timerichtalk" target="_blank" rel="noopener">Substack</a>
-    </nav>
   </div>
 </footer>
 
@@ -1235,6 +1249,8 @@ var SERIES = ['Accelerator: Cohort 1', 'AI Build Sessions', 'Leading with AI', '
     if (gate) gate.hidden = true;
     var main = document.querySelector('[data-main]');
     if (main) main.hidden = false;
+    if (window.TRMembersMenu) window.TRMembersMenu();
+    if (location.hash === '#downloads') location.replace('/replay/prompts/#downloads'); if (location.hash === '#offers') setTimeout(function () { document.getElementById('offers').scrollIntoView(); }, 50);
     renderNow();
     renderShelves();
     renderFilters();

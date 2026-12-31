@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2027 Time Rich Reflection</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="/replay/members.js"></script>
+<meta name="claude:search" content="2027 Time Rich Reflection. A monthly ritual: hang 1 personal and 1 professional polaroid on a string each month, write a 3 line reflection, then seal letters to yourself in an envelope with your photos and a wax stamp. One letter opens on 1 July as a 6 month pep talk, the other, Dear Time Rich Self, on 31 December 2027. Calendar reminders. Also called a vision board, letter to my future self, or photo washing line.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&family=Reenie+Beanie&family=VT323&display=swap">
+<style>
+/* Time Rich Club colours: #540d0c on #fbf9f3. No red backdrops, no pink. */
+:root{color-scheme:light;--ox:#540d0c;--deep:#540d0c;--bg:#fbf9f3;--cream:#fbf9f3;--white:#fbf9f3;--sand:#ece6db;--twine:#a98d63;--line:#cfc5b6;--ink:#1d100e;
+--hand:"Reenie Beanie","Bradley Hand",cursive;--digits:VT323,monospace;--gut:max(5vw,16px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",Arial,sans-serif;overflow-x:clip}
+h1,h2{margin:0;font-weight:800;text-transform:uppercase;letter-spacing:-.03em;word-spacing:.06em;line-height:1.02;text-wrap:balance;color:var(--ox)}
+h1{font-size:clamp(34px,6vw,60px)}h2{font-size:clamp(26px,3.6vw,38px)}p{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ox);outline-offset:3px}
+.btn{min-height:44px;padding:9px 18px;border-radius:4px;border:1.5px solid currentColor;background:none;font-weight:700;text-align:center}
+.btn{color:var(--ox)}.btn.full,#prompts .btn{background:var(--ox);border-color:var(--ox);color:var(--bg)}
+.btn:hover{text-decoration:underline;text-underline-offset:3px}
+
+header{padding:26px var(--gut) clamp(30px,4vw,56px)}
+header>img{display:block;width:200px;height:auto}
+.hero{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,7fr);gap:clamp(26px,4vw,64px);align-items:center;margin-top:clamp(20px,3vw,36px)}
+.hero p{margin-top:12px;max-width:56ch;font-size:17px}.hero .lead{text-wrap:balance;font-size:clamp(20px,2.4vw,27px);font-weight:700;line-height:1.2;color:var(--ox)}
+.hero .env,.hero .ph{cursor:default}
+.port figcaption{position:absolute;left:0;right:0;bottom:3%;text-align:center;color:#fbf9f3;font-weight:700;font-size:max(12px,2.1cqw);line-height:1.2;text-shadow:0 1px 4px #000}
+.port{margin:0}
+/* how it works */
+#how{padding:clamp(34px,5vw,64px) var(--gut);border-top:1px solid var(--line)}
+#how>p{margin-top:12px;max-width:62ch;font-size:17px}
+#how ol{list-style:none;margin:26px 0 0;padding:0;counter-reset:s}
+#how li{counter-increment:s;display:grid;grid-template-columns:56px minmax(0,4fr) minmax(0,7fr);gap:6px 22px;padding:20px 0;border-top:1px solid var(--line)}
+#how li::before{content:counter(s);font-weight:800;font-size:38px;line-height:1;color:var(--ox)}
+#how h3{margin:0;font-size:21px;line-height:1.2;color:var(--ox)}#how h3 small{display:block;font-size:15px;font-weight:500;color:var(--ink);margin-top:5px}
+#how li p{max-width:62ch}#how li p+p{margin-top:8px}
+#how a,#ask a{color:var(--ox);font-weight:700}
+.need{margin-top:8px;padding-top:20px;border-top:1px solid var(--line);max-width:none!important}
+.sec{padding:clamp(30px,4vw,48px) var(--gut) 18px;border-top:1px solid var(--line)}.sec p{margin-top:10px;max-width:66ch}
+/* questions */
+#ask{padding:clamp(34px,5vw,64px) var(--gut);border-top:1px solid var(--line)}
+#ask details{border-top:1px solid var(--line);max-width:860px}#ask details:last-child{border-bottom:1px solid var(--line)}#ask h2{margin-bottom:18px}
+#ask summary{cursor:pointer;font-weight:700;font-size:18px;padding:13px 0;min-height:44px;color:var(--ox)}#ask details p{padding:0 0 16px;max-width:66ch}
+.mins{margin-top:20px;font-size:15px;line-height:1.3;display:flex;gap:10px;align-items:center}
+.mins b{display:block;font:400 42px/1 var(--digits);color:var(--ox)}
+
+.bar{display:flex;gap:10px;align-items:center;padding:0 var(--gut)}
+#months{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+#months button{flex:1 0 auto;min-width:46px;min-height:44px;background:none;border:0;border-bottom:3px solid transparent;font-weight:700;padding:6px 8px;opacity:.8}
+#months button[aria-current]{border-color:var(--ox);opacity:1}
+#months i{display:block;height:5px;width:5px;border-radius:9px;background:var(--ox);margin:2px auto 0;visibility:hidden}
+#months .has i{visibility:visible}
+
+/* the washing line */
+#line{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--gut);padding:14px var(--gut) 26px;scrollbar-color:var(--line) transparent}
+.month{position:relative;flex:0 0 auto;scroll-snap-align:start;padding-top:52px}
+.month.over{background:#ece6db80}
+.month h3{position:absolute;left:8px;top:0;margin:0;background:var(--sand);color:var(--ink);font:400 27px/1 var(--hand);padding:7px 16px 5px;transform:rotate(-2deg);clip-path:polygon(0 0,3% 12%,0 25%,3% 38%,0 50%,3% 62%,0 75%,3% 88%,0 100%,100% 100%,97% 88%,100% 75%,97% 62%,100% 50%,97% 38%,100% 25%,97% 12%,100% 0)}
+.month.now h3{background:var(--ox);color:var(--bg)}
+.string{position:absolute;left:0;top:52px;width:100%;height:32px;overflow:visible;pointer-events:none}
+.string path{fill:none;stroke:var(--twine);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.row{display:flex;padding-inline:8px}
+.slot{flex:0 0 214px;padding:0 9px}
+.slot.s{flex-basis:158px}
+.pola,.add{position:relative;display:block;width:100%;transform-origin:50% 0;transform:rotate(var(--r));text-align:left}
+.pola{padding:11px 11px 0;border:0;background:var(--white);color:var(--ink);box-shadow:0 10px 18px #1d151238,0 1px 2px #1d151240;transition:transform .18s}
+.pola:hover{transform:rotate(0) translateY(3px)}
+.peg{position:absolute;left:50%;top:-17px;width:13px;height:42px;margin-left:-6px;border-radius:3px 3px 2px 2px;background:linear-gradient(90deg,#c9a368 0 44%,#7e5a2c 44% 54%,#dcb87e 54%);box-shadow:0 3px 4px #1d151238;z-index:2}
+.peg::after{content:"";position:absolute;left:-1px;right:-1px;top:15px;height:4px;background:#8f918f;border-radius:1px}
+.shot{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:linear-gradient(145deg,#4b423a,#1f1a17)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% var(--y,50%)}
+.film .shot img{filter:sepia(.28) contrast(.94) saturate(.86) brightness(1.04)}
+.film .shot:has(img)::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#0000 55%,#17100c66);pointer-events:none}
+.shot .none{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--sand);padding:14px;font-size:15px;line-height:1.35}
+.stampdate{position:absolute;right:9px;bottom:5px;z-index:1;font:400 21px/1 var(--digits);color:#ffa143;text-shadow:0 0 5px #d4380088}
+.dev{position:absolute;inset:0;z-index:1;background:#2c211a;animation:dev 5s ease-out forwards}
+@keyframes dev{0%,15%{opacity:1}to{opacity:0}}
+.cap{display:grid;align-items:center;min-height:62px;padding:5px 2px 7px;font:400 25px/.95 var(--hand);text-align:center;overflow-wrap:anywhere}
+.happened{position:absolute;left:50%;top:62%;z-index:2;transform:translate(-50%,-50%) rotate(-13deg);border:3px double var(--deep);background:#fbf9f3e0;color:var(--deep);font-weight:800;font-size:17px;line-height:1.1;text-transform:uppercase;white-space:nowrap;padding:7px 10px;border-radius:4px}
+.eg{position:absolute;left:0;top:0;z-index:1;background:var(--cream);color:var(--ink);font-size:13px;line-height:1;padding:5px 7px}
+.add{aspect-ratio:.84;background:none;border:2px dashed var(--ox);color:var(--ox);text-align:center;font-weight:700;padding:12px}
+.add b{display:block;font-size:40px;line-height:1;font-weight:400}
+.add:hover{background:var(--sand)}
+.egbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:0 var(--gut) 26px;font-size:15px}
+.egbar button{min-height:44px;border:0;background:none;padding:0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* the back of a polaroid, and the 2 notes to 2026 */
+.flip{display:block;margin:10px auto 0;min-height:44px;padding:4px 14px;border:0;background:none;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.backside{display:block;padding:13px 3px 12px;aspect-ratio:auto;min-height:252px}
+.backside span{display:block;font:400 23px/1 var(--hand);border-bottom:1px solid var(--line);padding:2px 0 5px;min-height:30px;overflow-wrap:anywhere}
+.backside b{display:block;font-size:13px;line-height:1.25;color:var(--ox);margin-top:9px}
+.turn{animation:turn .3s ease-out}@keyframes turn{from{scale:0 1}to{scale:1 1}}
+.note{position:relative;display:block;width:100%;min-height:148px;border:0;text-align:left;padding:36px 14px 12px;margin-bottom:26px;color:var(--ink);background:repeating-linear-gradient(#0000 0 27px,#b9a78c88 27px 28px) 0 34px,var(--cream);box-shadow:0 8px 14px #1d151238;transform:rotate(var(--r))}
+.note b{display:block;font-size:15px;line-height:1.25;color:var(--ox)}
+.note span{display:block;font:400 25px/28px var(--hand);margin-top:6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+
+/* talk it */
+#thanks{border-top:1px solid var(--line);padding:clamp(34px,5vw,64px) var(--gut);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(26px,5vw,70px);align-items:start}#thanks p{margin-top:14px;max-width:52ch}#thanks blockquote{margin:22px 0 24px;padding:0 0 0 20px;border-left:3px solid var(--ox)}#thanks blockquote p{margin:0;font-size:21px;font-weight:600;line-height:1.4}#thanks cite{display:block;margin-top:10px;font-style:normal;font-size:15px}.ty{margin-bottom:18px}.ty label{display:block;font-weight:700;font-size:18px;color:var(--ink)}.ty textarea{display:block;width:100%;min-height:76px;resize:vertical;margin-top:4px;padding:0 6px;border:0;border-radius:0;font:400 28px/38px var(--hand);background:repeating-linear-gradient(transparent 0 37px,var(--line) 37px 38px);background-attachment:local}@media(max-width:820px){#thanks{grid-template-columns:minmax(0,1fr)}}#talk{border-top:1px solid var(--line);padding:clamp(34px,5vw,64px) var(--gut);display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(26px,5vw,70px);align-items:start}
+#talk p{margin-top:14px;max-width:58ch}#talk .big{font-size:20px;font-weight:700;line-height:1.35}
+#talk h3{margin:0;font-size:21px;line-height:1.2}
+#talk ol{margin:12px 0 0;padding:0;list-style:none;counter-reset:n}
+#talk li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;padding:11px 0;border-top:1px solid var(--line)}#talk h3{color:var(--ox)}
+#talk li::before{content:counter(n);font:400 30px/1 var(--hand);color:var(--ox)}
+.wispr{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center;margin-top:20px}.wispr img{width:92px;height:auto}
+a.btn{display:inline-block;text-decoration:none}.wispr p{margin:0!important;font-size:15px;flex:1 1 220px}
+
+/* prompts, as index cards */
+#prompts{border-top:1px solid var(--line);padding:clamp(34px,5vw,64px) var(--gut)}
+#prompts h2{color:var(--ox)}#prompts>p{margin-top:12px;max-width:60ch}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:24px 0 18px}
+.card{background:var(--white);border:1px solid var(--line);padding:18px 20px 20px;box-shadow:0 6px 14px #1d151222;display:flex;flex-direction:column}
+.card h3{margin:0 0 10px;font:400 33px/1 var(--hand);border-bottom:2px solid var(--ox);padding-bottom:8px;color:var(--ox)}
+.card p{flex:1}.card small{display:block;font-size:15px;font-weight:700;margin-bottom:8px}.card .btn{margin-top:16px;align-self:start}
+#prompts :focus-visible{outline-color:var(--ox)}
+
+/* cream half */
+.paper{border-top:1px solid var(--line)}
+.paper :focus-visible{outline-color:var(--ox)}
+.paper h2{color:var(--ox)}
+/* the 2 letters: photo strip, envelope, portrait, wax */
+.letter{padding:clamp(34px,5vw,70px) var(--gut);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(26px,4vw,60px);align-items:center;overflow:clip}
+.letter{border-top:1px solid var(--line)}
+.letter p{margin-top:12px;max-width:52ch}
+.scene{position:relative;container-type:inline-size;aspect-ratio:1.42;width:100%}
+.strip{position:absolute;left:1%;top:0;width:18.5%;transform:rotate(-3deg);background:#ebebeb;padding:1.4cqw 1.4cqw 2.4cqw;display:grid;gap:1.4cqw;box-shadow:0 1cqw 2.4cqw #1d151238}
+.ph{position:relative;display:block;width:100%;padding:0;border:0;aspect-ratio:.86;background:#e4ddd0;color:var(--ox);overflow:hidden;font-size:max(12px,2.2cqw);line-height:1.15;font-weight:700}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.port{position:absolute;left:11%;bottom:0;width:33%;aspect-ratio:1.08;transform:rotate(-4deg);border:1.5cqw solid var(--ox);box-shadow:0 1cqw 3cqw #1d151250;z-index:2}
+.port .ph{aspect-ratio:auto;height:100%}
+.env{position:absolute;right:1%;top:4%;width:72%;aspect-ratio:1.5;border:0;padding:0;background:#f4f2e7;color:#6c2118;box-shadow:0 1.6cqw 3.6cqw #1d151240;transform:rotate(-5deg)}
+.env>svg{position:absolute;inset:0;width:100%;height:100%}
+.env>*{position:absolute;white-space:nowrap}
+.env .n1{left:12%;top:12%;width:74%;height:auto}
+.env .n2{left:12%;top:29%;font:400 6.4cqw/1 var(--hand)}
+.env .n3{left:27%;top:33%;width:68%;height:auto}
+.env .n4{right:5%;bottom:5%;font:400 max(17px,3.3cqw)/1 var(--hand)}
+.env .wax{left:44%;top:62%;width:17%;filter:drop-shadow(0 .5cqw .6cqw #1d151238)}
+.env .post{right:6%;bottom:15%;width:17%;aspect-ratio:1;border:.3cqw solid #540d0ccc;border-radius:50%;display:grid;place-content:center;text-align:center;font:400 max(11px,2.3cqw)/.95 var(--digits);color:#540d0c;transform:rotate(12deg);opacity:.8}
+.env.press .wax{animation:press .7s cubic-bezier(.2,.9,.3,1)}
+.env.press .post{animation:press .5s .5s backwards}
+@keyframes press{0%{scale:3;opacity:0}55%{scale:.88;opacity:1}to{scale:1}}
+.how{display:inline-flex;margin-top:16px;border:1.5px solid var(--ox);border-radius:4px;overflow:hidden}
+.how button{min-height:44px;border:0;background:none;padding:8px 16px;font-weight:700}
+.how button{color:var(--ox)}.how button[aria-pressed=true]{background:var(--ox);color:var(--bg)}
+.letter .ltext{display:block;margin-top:14px;min-height:230px;resize:vertical;font:400 27px/34px var(--hand);background:repeating-linear-gradient(var(--white) 0 33px,var(--sand) 33px 34px);background-attachment:local;padding:0 14px;border-color:var(--line)}
+.letter label{display:block;font-weight:700;margin:16px 0 5px}
+.letter .chip{color:var(--ink)}
+.tuck{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tuck button{position:relative;width:58px;height:58px;padding:0;border:2px solid var(--line);background:#e4ddd0;overflow:hidden}
+.tuck img{width:100%;height:100%;object-fit:cover;display:block}
+.tuck button::after{content:"\00d7";position:absolute;right:0;top:0;background:var(--ink);color:var(--white);font-size:16px;line-height:18px;width:18px}
+.tuck .btn{width:auto;height:58px;border:2px dashed var(--ox);background:none;padding:0 14px}.tuck .btn::after{content:none}
+#dates{border-top:1px solid var(--line);padding:clamp(34px,5vw,56px) var(--gut);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px clamp(26px,5vw,70px)}
+#dates h2{color:var(--ox)}#dates p{margin-top:12px}#dates :focus-visible{outline-color:var(--ox)}
+#dates dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0 18px}#dates dt,#dates dd{margin:0;padding:9px 0;border-top:1px solid var(--line)}#dates dt{font-weight:700}#dates a{color:var(--ox)}
+/* the envelope opens: flap lifts, the wax stays whole on the envelope, letter slides out, then it fills the screen */
+#rd{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;background:var(--bg);border-radius:0;box-shadow:none;overflow-x:hidden}
+#rd::backdrop{background:var(--bg)}
+#rd .sheet{width:min(760px,calc(100vw - 28px));margin:clamp(14px,5vh,60px) auto 40px;box-shadow:0 20px 50px -18px #1d151260;transform-origin:0 0;position:relative;z-index:2}
+#rd.playing{overflow:hidden}#rd.playing .sheet{visibility:hidden}
+.stage{position:fixed;inset:0;display:grid;place-items:center;perspective:1600px}.stage[hidden]{display:none}
+#skip{position:absolute;right:18px;bottom:18px;z-index:9}
+.ev{position:relative;width:min(560px,84vw);aspect-ratio:1.5;container-type:inline-size;margin-top:22vh;filter:drop-shadow(0 22px 30px #1d151240);transform-style:preserve-3d}
+.ev>*{position:absolute}.ev-back{inset:0;background:#dcd6c4}
+.ev-let{left:5%;right:5%;top:6%;height:88%;background:#fbf9f3;padding:7cqw 6cqw;box-shadow:0 0 0 1px #ece6db,0 4px 14px #1d151220}
+.ev-let b{display:block;font:400 7.4cqw/1 var(--hand);color:var(--ox)}.ev-let i{display:block;height:1px;background:#cfc5b6;margin-top:6cqw}
+.ev>svg{inset:0;width:100%;height:100%}
+.ev-flap{inset:0 0 auto 0;height:66%;transform-origin:50% 0;transform-style:preserve-3d}
+.ev-flap>*{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,53% 96%,50% 100%,47% 96%);backface-visibility:hidden}
+.ev-out{background:linear-gradient(#fbf9f0,#ebe7d7)}.ev-flap .ev-in{background:linear-gradient(#ddd6c4,#cbc3ad);transform:rotateX(180deg);clip-path:polygon(0 100%,100% 100%,53% 4%,50% 0,47% 4%)}
+.ev-out img{position:absolute}.ev-out .a{width:52%;left:24%;top:11%}.ev-out .b{width:44%;left:28%;top:27%}
+.ev-w{width:20%;left:40%;top:50%}
+#henv{cursor:pointer}#henv:hover{transform:rotate(-3deg) scale(1.02)}.env{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.tap{display:block;margin:10px 1% 0 0;text-align:right;font:400 24px/1 var(--hand);color:var(--ox)}
+#rd .sheet{padding:26px;background:repeating-linear-gradient(#0000 0 35px,#e2d6b8 35px 36px) 0 14px,var(--white)}
+#rd .pics{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}#rd .pics img{width:120px;aspect-ratio:1;object-fit:cover;padding:7px 7px 24px;background:#fbf9f3;box-shadow:0 4px 10px #1d151230;aspect-ratio:auto;height:145px}
+#rd h2{text-transform:none;font-size:34px}
+#rt{white-space:pre-wrap;font:400 29px/36px var(--hand);overflow-wrap:anywhere}
+.kind{position:absolute;right:0;top:0;z-index:1;background:var(--cream);color:var(--ink);font-size:13px;line-height:1;padding:5px 7px;font-weight:700}
+.refl{margin:0;min-height:236px}.refl b{margin-top:8px}.refl b:first-of-type{margin-top:0}.refl span{font-size:23px;line-height:26px;margin-top:0;-webkit-line-clamp:2}
+.starts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--white);padding:7px 13px;font-size:15px;text-align:left}
+.chip:hover{border-color:var(--ox)}
+textarea,input[type=text],select{width:100%;border:1px solid var(--line);border-radius:4px;background:var(--white);color:var(--ink);padding:10px 12px;font-size:16px;min-height:44px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.keep{padding:clamp(34px,5vw,56px) var(--gut);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px clamp(26px,5vw,70px)}
+.keep p+p{margin-top:12px}
+.keep label{display:flex;gap:10px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ox);flex:none}
+
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(900px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;box-shadow:0 20px 60px #1d151270;border-radius:4px}
+.bkbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 var(--gut) 26px;padding:14px 18px;background:#ece6db;border-left:4px solid var(--ox);font-size:16px}.bkbar[hidden]{display:none}.bkbar span{flex:1 1 300px}
+#car{width:min(1040px,calc(100vw - 20px))}
+.slides{display:flex;gap:12px;overflow-x:auto;padding:4px 26px 16px;scroll-snap-type:x proximity;background:none}
+.slides figure{flex:none;width:min(248px,62vw);margin:0;scroll-snap-align:start;scroll-margin-left:26px}.slides img{display:block;width:100%;aspect-ratio:4/5;background:#ece6db;box-shadow:0 8px 20px -8px #1d151270}
+.carg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 34px;padding:8px 26px 26px}
+.carg h3{font-size:20px;margin:0 0 8px}.carg label{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0;font-size:16px;line-height:1.4}.carg input[type=checkbox]{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:#540d0c}
+#cpick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#cpick button{width:62px;height:62px;padding:0;border:3px solid transparent;background:#ece6db center/cover;opacity:.45}#cpick button[aria-pressed=true]{border-color:var(--ox);opacity:1}
+.ctabs{display:flex;gap:10px;margin-bottom:14px}.ctabs .btn{flex:1}.ctabs .btn[aria-pressed=true]{background:var(--ox);color:#fbf9f3}
+#chk{margin-top:8px}#chk .chip{text-align:left;white-space:normal}#cown1{width:100%;margin-top:8px;padding:12px;border:1px solid #cfc5b6;background:#fbf9f3;color:inherit;font:inherit;font-size:16px}
+#cid .chip[aria-pressed=true],#chk .chip[aria-pressed=true]{background:var(--ox);color:#fbf9f3;border-color:var(--ox)}#cid{margin-top:8px}
+#ccap{min-height:230px;width:100%;margin-top:12px}.carg ol{margin:12px 0 0;padding-left:20px}.carg ol li{margin:5px 0}
+@media(max-width:760px){.carg{grid-template-columns:1fr;padding-inline:16px}.slides{padding-inline:16px}}
+dialog #toast{top:14px;bottom:auto}
+dialog::backdrop{background:#1d1512b8}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;padding:26px}
+.ed .pola{transform:none;transition:none;align-self:start;padding:16px 16px 0;box-shadow:0 8px 18px #1d151230}
+#pick{width:100%;padding:0;border:0;cursor:pointer}
+#cap{border:0;background:none;font:400 32px/1 var(--hand);text-align:center;min-height:84px;padding:14px 4px;resize:none;display:block}
+.f{margin-bottom:15px}.f label,.f .l{display:block;font-weight:700;margin-bottom:5px}
+.f small{display:block;font-size:14px;margin-top:4px}
+.f textarea{min-height:68px;resize:vertical;display:block}
+.bk{margin:20px 0 10px;font:400 31px/1 var(--hand);color:var(--ox)}.chk{font-weight:700;margin-bottom:15px}
+.two{display:flex;flex-wrap:wrap;gap:10px}.two .btn{flex:1 1 130px;padding-inline:10px}
+.stamped{background:var(--deep);color:var(--white);border-color:var(--deep)}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}.ideas .chip{font-size:14px;padding:5px 10px}
+.foot{position:sticky;bottom:0;z-index:4;background:var(--sand);display:flex;justify-content:space-between;gap:10px;padding:10px 26px}
+.msg{padding:26px}.msg h2{color:var(--ox)}.msg p{margin-top:10px}.msg img{display:block;width:100%;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--white);padding:9px 10px 9px 18px;border-radius:4px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);box-shadow:0 6px 20px #0006}
+#toast button{min-height:40px;border:0;background:none;color:#ffe08a;font-weight:700}
+#warn{background:var(--sand);color:var(--ink);padding:10px var(--gut)}
+@media(max-width:720px){#how li{grid-template-columns:40px 1fr}#how li>div:last-child{grid-column:2}#how li::before{font-size:30px}.mins b{font-size:36px}.slot{flex-basis:196px}.slot.s{flex-basis:150px}
+.hero,.letter,#dates,.keep,#talk,.cards{grid-template-columns:1fr}.ed{grid-template-columns:1fr;padding:16px;gap:20px}.foot{padding:10px 16px}}
+@media(prefers-reduced-motion:reduce){.dev,.env *{animation:none!important}.dev{opacity:0}.turn{animation:none}.pola{transition:none}}
+.wf{display:flex;gap:10px;align-items:flex-start;margin:12px 0;padding:10px 12px;background:#ece6db;border-left:3px solid var(--ox);font-size:15px;line-height:1.45;text-align:left;color:#1d100e}.wf svg{flex:none;width:20px;height:20px;margin-top:1px;fill:none;stroke:#540d0c;stroke-width:2;stroke-linecap:round}.wf a{color:#540d0c;white-space:nowrap}
+.pola.frm{aspect-ratio:800/1008;padding:0!important;background:#ece8df;container-type:inline-size}
+.frm::after{content:"";position:absolute;inset:0;background:url(frame.webp) center/100% 100%;pointer-events:none}
+.frm .shot,.ed .frm #pick{position:absolute;left:20%;top:12.5%;width:60%;height:67.5%;aspect-ratio:auto}
+.frm .cap,.ed .frm #cap{position:absolute;z-index:1;left:20%;width:60%;top:85%;height:11.5%;min-height:0;padding:0;font-size:9.2cqw;line-height:.86}
+.ed .frm{width:100%}.frm .eg,.frm .kind{left:0;right:auto;top:22px}.frm .eg~.kind{top:46px}.frm .cap{text-wrap:balance}.frm.long .cap,.ed .frm.long #cap{font-size:7cqw}.frm.xl .cap,.ed .frm.xl #cap{font-size:5.6cqw;line-height:.9}.frm .happened{z-index:3}
+.peg.pin{width:18px;height:18px;margin-left:-9px;top:6px;border-radius:50%;z-index:3;background:radial-gradient(circle at 34% 30%,#c25a52,#7a1815 45%,#3d0706);box-shadow:2px 4px 5px #1d151280}.peg.pin::after{display:none}
+h1,h2,#how h3,#talk h3,#prompts h2,#dates h2,.paper h2,.msg h2,.hero .lead,#ask summary{color:#111!important}
+.trc-sign{background:#5f211c url(cloth.jpg) center/cover;padding:64px 24px 56px;text-align:center}.trc-sign img{display:block;width:min(420px,78vw);height:auto;margin:0 auto 26px}.trc-sign nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 30px}.trc-sign a{display:flex;align-items:center;min-height:44px;color:#fbf9f3;font-weight:600;font-size:17px;text-underline-offset:5px}input{background-color:#fbf9f3}.trc-sign a:focus-visible{outline:2px solid #fbf9f3;outline-offset:2px}
+.glow{background:#8f3a1f url(glow.jpg) right center/cover;padding:clamp(18px,4.5%,34px) clamp(16px,4%,30px);border-radius:3px;min-width:0}.glow .tap{color:#fbf9f3}
+</style>
+</head>
+<body class="film">
+<p id="warn" hidden>This browser won't save your board. Private windows do that. Open the page in a normal window first.</p>
+<header>
+  <img src="logo.png" width="900" height="79" alt="Time Rich Club.">
+  <div class="hero"><div><h1>2027 Time Rich Reflection</h1>
+  <p class="lead" style="margin-top:14px">Don't hang the car. Hang YOU, driving it.</p>
+  <p>This is your year in polaroids. Hang photos of the life you want in 2027, stop once a month to see what happened, then write 2 letters to yourself and seal them with wax. Yes, wax. We're not animals.</p>
+  <p>It's not a vision board. A vision board shows you what you want to own. This one shows you who you were being when you got it.</p>
+  <div class="acts"><a class="btn full" href="#year">Start with 2026</a><a class="btn" href="#how">How it works</a></div>
+  <div class="mins"><b id="mins">525,600</b><span id="minsl">minutes to spend in 2027</span></div></div>
+  <div class="glow"><div class="scene"><div class="strip"><span class="ph"><img src="photos/sofa.jpg" alt="Ella and a friend on a velvet sofa" style="object-position:50% 62%"></span><span class="ph"><img src="photos/panel.jpg" alt="Ella on stage with 2 other speakers" style="object-position:42% 50%"></span><span class="ph"><img src="photos/pair.jpg" alt="Ella and a guest at a Time Rich Club event" style="object-position:50% 30%"></span></div>
+  <figure class="port"><span class="ph"><img src="photos/ella.jpg" alt="Ella Molony Cook laughing at the bar" style="object-position:50% 32%"></span><figcaption>Founder, Ella Molony Cook</figcaption></figure>
+  <button class="env" id="henv" aria-label="Open the envelope"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200 128 100h44L300 200z" fill="#f1efe2"/><path d="M0 200 128 100M300 200 172 100" stroke="#fbf9f3" stroke-width="1.5"/><path d="M0 8 148 126q5 4 10 0L300 8V0H0z" fill="#d8d3c0"/><path d="M0 6 146 122q5 4 10 0L300 6V0H0z" fill="#f7f5eb"/></svg>
+  <img class="n1" src="logo.png" alt=""><span class="n2">2028</span><img class="n3" src="dear.png" alt="Dear Time Rich Self"><img class="wax" src="seal.png" alt=""></button></div><span class="tap" aria-hidden="true">Go on, open it</span></div></div>
+</header>
+<section id="how"><h2>How it works</h2>
+  <p>Give it about 30 min to set up, then 5 min at the end of each month. Do it in this order.</p>
+  <ol>
+  <li><div><h3>Clear out 2026<small>2 min, today</small></h3></div><div><p>Write 2 notes: your biggest lesson from 2026, and what you're no longer putting energy into in 2027. They hang first on the line, because you can't plan a new year with last year still taking up the room.</p><p><b>Before you start:</b> turn on Wispr Flow. Everywhere there's a box on this page, talk instead of typing.</p></div></li>
+  <li><div><h3>Hang your 2027<small>20 min, today</small></h3></div><div><p>Pick a month and hang 2 polaroids: 1 personal, 1 professional. You're in both of them. Write the caption like it already happened, such as "Me, laptop shut, 4pm".</p><p>Hang it as a polaroid on a peg, or in an embossed frame with a pin. Then flip it. On the back you write what you've stopped, what you now say yes to, and a 10 minute version you can do this week. The front is the dream. The back is the work. You don't have to fill all 12 months today: start with 3.</p></div></li>
+  <li><div><h3>Reflect every month<small>5 min, last day of the month</small></h3></div><div><p>Write 3 lines: the personal moment you're keeping, the professional one, and what you're leaving behind. If a polaroid came true, stamp it "It happened" and swap in the real photo.</p></div></li>
+  <li><div><h3>Write your 6 month pep talk<small>5 min, opens 1 July 2027</small></h3></div><div><p>By July you'll be tired or behind on something. Write what you'd want to hear on that day, from the version of you who still remembers why you started.</p></div></li>
+  <li><div><h3>Seal Dear Time Rich Self<small>10 min, opens 31 December 2027</small></h3></div><div><p>This is the letter to who you'll be at the end of the year. Your photos go in the envelope with it: old ones, new ones, the ones you made up. Press "Seal it" and the wax goes on with today's date. Then add the dates to your calendar, so you get a nudge to open it.</p><p>You can write both letters here or on paper. If it's on paper, tell the page where you hid it.</p></div></li>
+  </ol>
+  <p class="need"><b>Have these ready:</b> 1 clear photo of you, a few photos from your camera roll, and somewhere quiet. No photo of the life you want yet? <a href="#prompts">Use the prompts</a> to make 1 with your own face in it. Rather do it on paper? <a href="/replay/prompts/#downloads">Get the 2027 workbook</a>.</p>
+</section>
+<div class="sec" id="year"><h2>Your year on a string</h2><p>Scroll sideways, or tap a month. Tap a + to hang a photo, tap a polaroid to change it, and tap "Flip it" to see the back. On a computer you can drag a polaroid to another month.</p></div>
+<nav class="bar" aria-label="Months"><div id="months"></div></nav>
+<main>
+<div id="line" tabindex="0" aria-label="Your year, January to December"></div>
+<div class="bkbar" id="bkbar" hidden><span><b>Not backed up yet.</b> This only lives on this device, and an iPhone or Safari can wipe it if you stay away for a week.</span><button class="btn full" id="bknow">Save a backup</button></div>
+<div class="sec" style="padding-top:0"><button class="btn full" data-car>Post my 2027</button><p style="margin-top:10px">Turns your polaroids into a carousel for Instagram, LinkedIn or our private Slack. You choose what goes in.</p><p style="margin-top:14px"><b>Not ready for the internet?</b> Show the Club first. We'll hold you to it, nicely.</p><p class="wf" data-win hidden style="margin-top:16px"><span><b>Post it and you could win a VIP seat in the accelerator,</b> with 2 1:1 calls with me. Post it on Instagram or LinkedIn, tag me, Wispr Flow and Superhuman Founders, and invite Time Rich Club to collaborate. Closes Friday 22 January 2027, 11:59pm EST. Instagram and LinkedIn have nothing to do with this one.</span></p><p style="margin-top:10px"><button class="btn" data-car="sl">Share it in our Slack</button></p></div>
+<div class="egbar" id="egbar" hidden><span>The photos marked Example are there to show you how it looks.</span><button id="clear">Take the examples down</button></div>
+
+<section id="thanks">
+  <div><h2>Say thank you before it happens</h2>
+    <blockquote><p>"One of the most powerful uses of gratitude can be incorporated in the Creative Process to <span style="white-space:nowrap">turbo-charge</span> what you want."</p><cite>Rhonda Byrne, The Secret</cite></blockquote>
+    <p>So thank 2027 now, like it's already yours. Begin each sentence with the same words and fill in the rest. The line is Bob Proctor's, from the same book.</p>
+    <p>Then read all 3 out loud before you get out of bed tomorrow.</p></div>
+  <div><div class="ty"><label for="ty0">I am so happy and grateful now that...</label><textarea id="ty0" rows="2" maxlength="200" placeholder="my Fridays are mine"></textarea></div><div class="ty"><label for="ty1">I am so happy and grateful now that...</label><textarea id="ty1" rows="2" maxlength="200" placeholder="the work runs without me in every meeting"></textarea></div><div class="ty"><label for="ty2">I am so happy and grateful now that...</label><textarea id="ty2" rows="2" maxlength="200" placeholder="I'm home for dinner with my people"></textarea></div>
+    <p class="wf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span><b>Say it, don't type it.</b> Click on a line, turn on Wispr Flow and say the whole sentence out loud.</span></p>
+    <div class="acts"><button class="btn full" id="tyl">Put them in my letter</button><button class="btn" id="tyc">Copy them</button></div></div>
+</section>
+<section class="letter" id="Lpep" aria-label="The 6 month pep talk">
+  <div class="glow"><div class="scene"><div class="strip" data-strip></div><div class="port" data-port></div>
+  <button class="env"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200 128 100h44L300 200z" fill="#f1efe2"/><path d="M0 200 128 100M300 200 172 100" stroke="#fbf9f3" stroke-width="1.5"/><path d="M0 8 148 126q5 4 10 0L300 8V0H0z" fill="#d8d3c0"/><path d="M0 6 146 122q5 4 10 0L300 6V0H0z" fill="#f7f5eb"/></svg>
+  <img class="n1" src="logo.png" alt="Time Rich Club."><span class="n2">July 2027</span><img class="n3" src="dear.png" alt="Dear Time Rich Self"><img class="wax" src="seal.png" alt=""><span class="post"></span><span class="n4"></span></button></div></div>
+  <div data-side></div>
+</section>
+<section class="letter" id="Lend" aria-label="Dear Time Rich Self">
+  <div class="glow"><div class="scene"><div class="strip" data-strip></div><div class="port" data-port></div>
+  <button class="env"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200 128 100h44L300 200z" fill="#f1efe2"/><path d="M0 200 128 100M300 200 172 100" stroke="#fbf9f3" stroke-width="1.5"/><path d="M0 8 148 126q5 4 10 0L300 8V0H0z" fill="#d8d3c0"/><path d="M0 6 146 122q5 4 10 0L300 6V0H0z" fill="#f7f5eb"/></svg>
+  <img class="n1" src="logo.png" alt="Time Rich Club."><span class="n2">2028</span><img class="n3" src="dear.png" alt="Dear Time Rich Self"><img class="wax" src="seal.png" alt=""><span class="post"></span><span class="n4"></span></button></div></div>
+  <div data-side></div>
+</section>
+<section id="dates">
+  <div><h2>Get a nudge to open them</h2><p>1 file puts all 14 dates in your calendar: a reflection on the last day of every month, your pep talk on 1 July and your letter on 31 December. Your calendar nudges you at 9am, even if you wrote the letter on paper.</p>
+  <div class="acts"><button class="btn full" id="ics">Put the dates in my calendar</button></div></div>
+  <div><dl id="gl"></dl></div>
+</section>
+<section id="talk">
+  <div><h2>Wispr it with conviction</h2>
+    <p>You'll type "get better at sales". Out loud, you'd tell me about the client, the number and what you're doing with your Friday when it lands.</p>
+    <p class="big">So don't type your 2027. TALK it.</p>
+    <p>This is why we love Wispr Flow. You talk, and tidy text turns up wherever you're working: your notes, Notion, your AI. It's 4x faster than typing and works in 100+ languages.</p>
+    <p>You'll tell your AI far more than you'd ever bother to type, so what comes back sounds like you. And you hear yourself say it. Speak with conviction, because the first person you're convincing is you.</p>
+    <div class="wispr"><img src="wispr.png" width="424" height="275" alt="Wispr Flow"><a class="btn full" href="/replay/#offers">See your member offer</a><p>Your Wispr Flow offer is on the Replay page. Wispr Flow is our Official Voice Partner.</p></div>
+  </div>
+  <div><h3>Try it now, 2 min</h3>
+    <ol><li>Put your phone on the table and stand up.</li><li>Open the back of your polaroid, turn on Wispr Flow and start talking.</li><li>Begin each sentence with: "I am so happy and grateful now that..."</li><li>No "hopefully". No "I'd love to". If you hear one, say the line again.</li><li>Hang it up.</li></ol>
+    <h3 style="margin-top:26px">Then talk to delegate</h3>
+    <p style="margin-top:8px">Typing a proper brief takes so long that you end up doing the job yourself. Say it the way you would to someone sitting next to you. Explain the job once, and let your agent or your team take it from there.</p>
+  </div>
+</section>
+
+<section id="prompts">
+  <h2>No photo of it yet? Make one</h2>
+  <p>4 prompts. Start with your voice, finish with your face in the frame.</p>
+  <div class="cards" id="cards"></div>
+  <p>Turn off model training in your AI's data settings before you upload your face. Ask before you add anyone else's. If you post one, say it's AI.</p>
+</section>
+
+<section id="ask"><h2>Before you ask</h2>
+  <details><summary>Who can see what I write?</summary><p>Nobody but you. Your photos, reflections and letters stay in this browser on this device. Time Rich Club can't see them.</p></details>
+  <details><summary>What if I change phones or clear my browser?</summary><p>It won't follow you, and clearing the browser wipes it. An iPhone or Safari can also wipe it by itself if you don't come back for a week. So press "Save a backup" every time you finish and email the file to yourself. "Load a backup" puts it all back.</p></details>
+  <details><summary>What if I miss a month?</summary><p>Skip it and do the next one. An empty month tells you something too.</p></details>
+  <details><summary>What goes in personal and what goes in professional?</summary><p>Personal is who you're with and how you feel when you're not working. Professional is the work only you can do. If you can't tell which one it is, pick the side you usually neglect.</p></details>
+  <details><summary>What if I change my mind about a photo?</summary><p>Good. Take it down and hang a better one. It's a reflection, not a contract.</p></details>
+  <details><summary>Can I open a letter early?</summary><p>Yes, but you'll have to seal it again.</p></details>
+</section>
+</main>
+<section class="keep paper">
+  <div><h2>Keep it somewhere you'll see it</h2>
+    <label style="margin-top:12px"><input type="checkbox" id="film" checked> Old film look on my photos</label>
+    <h3 style="margin:22px 0 4px;font-size:21px">Say it in public</h3><p>It's harder to quietly drop a year you've posted. Make the carousel, then tag me, Wispr Flow and Superhuman Founders. Invite Time Rich Club to collaborate too, so our people see it.</p><div class="acts"><button class="btn full" data-car>Post my 2027</button><button class="btn" data-car="sl">Show the Club first</button></div></div>
+  <div>
+    <div class="acts" style="margin:0"><button class="btn" id="pic">Make 1 picture of my year</button><button class="btn" id="ai">Copy my year for my AI</button><button class="btn" id="back">Save a backup</button><button class="btn" id="rest">Load a backup</button></div>
+    <p style="margin-top:16px">Your photos, reflections and letters stay in this browser on this device. Nobody at Time Rich Club can see them. That also means they won't follow you to another phone, and clearing your browser wipes them. An iPhone or Safari can wipe them if you stay away for a week. Save a backup every time.</p>
+  </div>
+</section>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="bfile" accept=".json,application/json" hidden>
+
+<section class="trc-sign"><img src="script-cream.png" width="1000" alt="Time Rich Club."><nav aria-label="Follow Time Rich Club"><a href="https://www.instagram.com/timerichmillionaire" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener">LinkedIn</a><a href="https://timerichclub.com" target="_blank" rel="noopener">Substack</a></nav></section>
+<dialog id="ed" aria-label="Edit this polaroid">
+  <div class="ed">
+    <div class="pola"><button id="pick" class="shot" aria-label="Choose a photo"></button>
+      <textarea id="cap" maxlength="70" rows="2" aria-label="Caption" placeholder="Write it like it already happened"></textarea></div>
+    <div>
+      <div class="f"><span class="l">Which side of your life?</span><div class="two"><button class="btn" data-k="p">Personal</button><button class="btn" data-k="w">Professional</button></div></div>
+      <div class="f"><div class="two"><button class="btn full" id="choose">Choose a photo</button><button class="btn" id="aip">No photo? Copy the AI prompt</button></div>
+      <small id="aih">You, in the moment. Not the house, not the logo, not the plane.</small></div>
+      <div class="f"><span class="l">How do you want it to look?</span><div class="two"><button class="btn" data-fr="0">Polaroid, on a peg</button><button class="btn" data-fr="1">Framed, with a pin</button></div></div>
+      <div class="f" id="posf" hidden><label for="pos">Move the photo up or down</label><input type="range" id="pos" min="0" max="100" style="width:100%;height:32px;accent-color:#540d0c"></div>
+      <div class="f" id="ideaf"><span class="l">Stuck on what to hang? Tap 1</span><div class="ideas" id="ideas"></div></div>
+      <div class="f"><label for="mon">When is this photo taken?</label><select id="mon"></select></div>
+      <h3 class="bk">On the back</h3><p class="wf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span><b>Say it, don't type it.</b> Click in a box, turn on Wispr Flow and finish the sentence out loud. Speak like it already happened. <a href="/replay/#offers" target="_blank" rel="noopener">Get Wispr Flow</a></span></p>
+      <div class="f"><label for="stop">In this photo, I've stopped...</label><textarea id="stop" maxlength="200" placeholder="Answering email before breakfast"></textarea></div>
+      <div class="f"><label for="yes">I now say yes to...</label><textarea id="yes" maxlength="200" placeholder="Dinner with my people on a Wednesday"></textarea></div>
+      <div class="f"><label for="step">The 10 minute version, this week</label><textarea id="step" maxlength="300" placeholder="Message 3 past clients on Monday"></textarea><small>So small you'd know what to do without asking.</small></div>
+      <p class="chk">Would you still want this if nobody could see it?</p>
+      <div class="two"><button class="btn" id="did" aria-pressed="false">It happened. Stamp it</button><button class="btn" id="post">Make a picture to post</button></div>
+    </div>
+  </div>
+  <div class="foot"><button class="btn" id="del">Take it down</button><button class="btn full" id="done">Hang it up</button></div>
+</dialog>
+<dialog id="car" aria-labelledby="carh"><div class="msg" style="padding-bottom:14px"><h2 id="carh">Post my 2027</h2><p id="cnote"></p></div>
+  <div class="slides" id="slides" tabindex="0" aria-label="Your slides"></div>
+  <div class="carg"><div><h3>Your first line</h3><div class="ideas" id="chk"></div><input id="cown1" maxlength="60" placeholder="Or say it your way" aria-label="Write your own first line"><h3 style="margin-top:22px">What goes in</h3><div id="cpick"></div>
+    <label><input type="checkbox" id="cstop"> <span>Show what I've stopped, from the back of each polaroid</span></label>
+    <label id="cal"><input type="checkbox" id="cles"> <span>My biggest lesson from 2026</span></label>
+    <label id="cbl"><input type="checkbox" id="cno"> <span>What I'm no longer putting energy into in 2027</span></label>
+    <label><input type="checkbox" id="cenv" checked> <span>My sealed envelope. The outside only, never a word of the letter</span></label>
+    <label><input type="checkbox" id="cai"> <span>Some of these photos are AI. Say so on the last slide</span></label></div>
+  <div><p class="wf" data-win hidden style="margin-bottom:18px"><span><b>Post it and you could win a VIP seat in the accelerator,</b> with 2 1:1 calls with me. Post it on Instagram or LinkedIn, tag me, Wispr Flow and Superhuman Founders, and invite Time Rich Club to collaborate. Closes Friday 22 January 2027, 11:59pm EST. Instagram and LinkedIn have nothing to do with this one.</span></p><h3>Where are you posting?</h3><div class="ctabs"><button class="btn" data-to="ig" aria-pressed="true">Instagram</button><button class="btn" data-to="li" aria-pressed="false">LinkedIn</button><button class="btn" data-to="sl" aria-pressed="false">Our Slack</button></div>
+    <button class="btn full" id="csave" style="width:100%"></button><ol id="chow"></ol><p id="cslk" hidden><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://timerichclub.slack.com/archives/C0CAQ0AU2GK" target="_blank" rel="noopener">Open #time-rich-club</a></p>
+    <h3 style="margin-top:22px">What do you want to say?</h3><div class="ideas" id="cid"></div><p class="wf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span><b>Say it, don't type it.</b> Pick a start above, click in the box, turn on Wispr Flow and add the part only you would say. <a href="/replay/#offers" target="_blank" rel="noopener">Get Wispr Flow</a></span></p>
+    <textarea id="ccap" aria-label="Your caption"></textarea><div class="acts"><button class="btn" id="ccopy">Copy the caption</button><button class="btn" id="cask">Interview me for it</button><button class="btn" id="cx">Close</button></div><p style="margin-top:10px;font-size:15px">"Interview me for it" copies a prompt. Paste it into Claude or ChatGPT, turn on Wispr Flow, answer 3 questions out loud, and it writes the caption in your words.</p></div></div>
+</dialog>
+<dialog id="nd" aria-label="2 notes to 2026"><div class="msg"><h2>2 notes to 2026 first</h2><p>2 min. Nobody else reads them.</p><p class="wf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span><b>Say it, don't type it.</b> Turn on Wispr Flow and tell 2026 what it taught you, like you're telling a friend over dinner. <a href="/replay/#offers" target="_blank" rel="noopener">Get Wispr Flow</a></span></p>
+  <div class="f" style="margin-top:18px"><label for="n1">My biggest lesson from 2026</label><textarea id="n1" maxlength="400" placeholder="The one that cost you something"></textarea></div>
+  <div class="f"><label for="n2">What I'm no longer putting energy into in 2027</label><textarea id="n2" maxlength="400" placeholder="A habit, a client, a meeting, a story you tell about yourself"></textarea></div>
+  <div class="acts"><button class="btn full" id="nok">Peg them up</button></div></div></dialog>
+<dialog id="rf" aria-labelledby="rfh"><div class="msg"><h2 id="rfh"></h2><p>1 line each is plenty.</p><p class="wf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span><b>Say it, don't type it.</b> Turn on Wispr Flow and talk for 1 min. What happened, who was there, how did it feel? <a href="/replay/#offers" target="_blank" rel="noopener">Get Wispr Flow</a></span></p>
+  <div class="f" style="margin-top:18px"><label for="r1">Personally, the moment I'm keeping</label><textarea id="r1" maxlength="400" placeholder="The one you'd show your best friend"></textarea></div>
+  <div class="f"><label for="r2">Professionally, the moment I'm keeping</label><textarea id="r2" maxlength="400" placeholder="The one that made the work worth it"></textarea></div>
+  <div class="f"><label for="r3" id="r3l"></label><textarea id="r3" maxlength="400" placeholder="A yes you regret, a worry, a meeting"></textarea></div>
+  <div class="acts"><button class="btn full" id="rok">Peg it up</button></div></div></dialog>
+<dialog id="rd" aria-labelledby="rh"><div class="stage" id="stage" hidden>
+  <div class="ev"><div class="ev-back"></div>
+   <div class="ev-let"><b>Dear Time Rich Self,</b><i></i><i></i><i></i><i></i></div>
+   <svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 0 200 134 104z" fill="#efecdd"/><path d="M300 0 300 200 166 104z" fill="#efecdd"/><path d="M0 200 128 96q22-15 44 0L300 200z" fill="#f6f4e9"/><path d="M0 200 128 96q22-15 44 0L300 200" fill="none" stroke="#d8d3c0" stroke-width="1"/></svg>
+   <div class="ev-flap"><div class="ev-in"></div><div class="ev-out"><img class="a" src="logo.png" alt=""><img class="b" src="dear.png" alt=""></div></div>
+   <img class="ev-w" src="seal.png" alt=""></div>
+  <button class="btn" id="skip">Skip</button></div><div class="sheet"><div class="pics" id="rp"></div><h2 id="rh">Dear Time Rich Self,</h2><p id="rt"></p><div class="acts" style="margin-top:26px"><button class="btn full" id="rgo" hidden>Write mine</button><button class="btn" id="rx">Close</button></div></div></dialog>
+<input type="file" id="lfile" accept="image/*" multiple hidden>
+<dialog id="pop"><div class="msg"><h2 id="ph"></h2><p id="pt"></p><img id="pimg" alt="Your 2027 Time Rich Reflection" hidden><textarea id="ptext" readonly hidden style="min-height:220px;margin-top:14px" aria-label="Text to copy"></textarea><div class="acts"><button class="btn full" id="pok">Close</button><button class="btn" id="palt" hidden></button></div></div></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tb" hidden>Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), M='January February March April May June July August September October November December'.split(' ');
+const YEAR=2027, OPEN=new Date(YEAR,11,31);
+const IDEAS=['Me at 10am on a normal Tuesday','Me on stage, no notes','Me, laptop shut, 4pm','Me with the people who got the leftovers in 2026','Me saying no and meaning it',"Me somewhere I've put off going",'Me the day my team ran it without me','Me, December 2027'];
+const BACK=[['stop',"In this photo, I've stopped..."],['yes','I now say yes to...'],['step','The 10 minute version, this week']];
+const KIND={p:'Personal',w:'Professional'}, RQ=[['p',"Personally, the moment I'm keeping"],['w',"Professionally, the moment I'm keeping"],['l',"What I'm leaving behind"]];
+const LET={
+ pep:{open:new Date(YEAR,6,1),on:'1 July 2027',h:'The 6 month pep talk',p:"By July, January's you will feel like a stranger. Write what you'll need to hear when you're tired, behind, or pretending you're not. Stuck? Tap a starter line under the page. Then add up to 4 photos and seal it. It opens on 1 July 2027.",starts:["I am so happy and grateful now that...","You're allowed to change your mind about...","Don't you dare drop...",'You got through worse when...','If you went quiet, start again with...','This week, book...']},
+ end:{open:OPEN,on:'31 December 2027',h:'Dear Time Rich Self',p:"This goes to the person in your December photo. Be kind. They had a big year. Tell them what you're scared of today, what you hope they kept and who you hope is still beside them. Add up to 4 photos and seal it. It opens on 31 December 2027.",starts:["I am so happy and grateful now that...","Right now, I'm scared that...",'I hope you stopped...','I hope you kept...','Please tell me you finally...','The person I hope is still beside you...']}};
+const SAMPLE=[
+ {id:'eg2',m:0,fr:1,cap:'Me, robe on, calls off',stop:'Saying "quick call?"',yes:'A morning that belongs to me',step:'Block 1 morning this week. Tell 1 person why.',src:'photos/robe.jpg',y:30,k:'p',eg:1},
+ {id:'eg1',m:0,t:1,cap:'Me in the studio with ViKA',stop:"Waiting until I'm ready to hit record",yes:'Conversations I want to have anyway',step:'Message 1 guest today.',src:'photos/studio.jpg',y:50,k:'w',eg:1},
+ {id:'eg9',m:1,cap:'Me, out of office',stop:'Taking my laptop on holiday',yes:'Salt water before email',step:'Pick 3 days off. Block them now.',src:'photos/beach.jpg',y:50,k:'p',eg:1},
+ {id:'eg3',m:4,cap:'Me, out on a Wednesday',stop:'Cancelling because work ran late',yes:'Staying for 1 more',step:'Text 1 friend 2 dates.',src:'photos/cipriani.jpg',y:50,k:'p',eg:1},
+ {id:'eg4',m:1,t:1,cap:'Me on the mic, no script',stop:'Rewriting the intro 6 times',yes:'Saying it how I say it',step:'Record 1 voice note and send it.',src:'photos/selfie.jpg',y:50,k:'w',eg:1},
+ {id:'eg6',m:2,cap:'New friends, not new contacts',stop:'Working the room',yes:'1 long chat',step:'Invite 1 person I met last month.',src:'photos/rooftop.jpg',y:50,k:'p',eg:1},
+ {id:'eg7',m:2,t:1,cap:'Me on stage, no notes',stop:'Hiding behind slides',yes:'The mic',step:'Pitch 1 event.',src:'photos/talk.jpg',k:'w',eg:1},
+ {id:'eg8',m:3,cap:'The people I make time for',stop:'"We should catch up"',yes:'A date in the calendar',step:'Book it now.',src:'photos/dinner.jpg',y:50,k:'p',eg:1},
+ {id:'eg5',m:11,cap:'Me, December 2027',src:'',eg:1}];
+let cards=[], letters={pep:{text:'',sealed:0},end:{text:'',sealed:0}}, refl={}, notes={a:'',b:''}, flipped=new Set(), cur=null, developing=null, dl=null, undo=null, tt;
+const uid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const tilt=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%997;return (h%70)/10-3.5};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+
+/* ---- saving: one record per polaroid, in this browser only ---- */
+let dbp;
+const open=()=>dbp||=new Promise((ok,no)=>{const r=indexedDB.open('time-rich-polaroids',1);r.onupgradeneeded=()=>{r.result.createObjectStore('cards',{keyPath:'id'});r.result.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(s,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction(s,'readwrite'),q=f(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const fail=()=>{$('warn').hidden=false};
+const meta=(k,v)=>{if(MINE.includes(k))stale();return tx('meta',s=>s.put(v,k)).catch(fail)}, save=c=>{if(!c.eg)stale();return tx('cards',s=>s.put(c)).catch(fail)}, drop=id=>tx('cards',s=>s.delete(id)).catch(fail);
+const MINE=['letter','pep','refl','notes','ty'];let old=0;
+function stale(){if(!old){old=1;meta('stale',1)}bkui()}
+function bkui(){$('bkbar').hidden=!old||!any()}
+const any=()=>cards.some(c=>!c.eg)||has(letters.pep)||has(letters.end)||!!notes.a||!!notes.b||tys().length>0||Object.keys(refl).length>0;
+
+/* ---- drawing the line ---- */
+function face(c,big){
+  const s=document.createDocumentFragment();
+  if(c.src){const i=el('img');i.src=c.src;i.alt=c.cap||'Photo';i.draggable=false;s.append(i);
+    s.append(el('span','stampdate',"'27 "+String(c.m+1).padStart(2,'0')))}
+  else s.append(el('span','none',big?'Tap to add your photo':'Your photo goes here'));
+  if(developing===c.id&&c.src)s.append(el('span','dev'));
+  return s;
+}
+const LN=t=>(t||'').length>46?' xl':(t||'').length>24?' long':'';
+function pola(c){
+  const b=el('button','pola'+(c.fr&&!flipped.has(c.id)?' frm'+LN(c.cap):''));b.dataset.id=c.id;b.draggable=true;b.style.setProperty('--r',tilt(c.id)+'deg');b.style.setProperty('--y',(c.y??50)+'%');
+  b.setAttribute('aria-label',(c.cap||'Polaroid')+', '+M[c.m]+(c.did?', it happened':'')+'. Edit');
+  b.append(el('span','peg'+(c.fr?' pin':'')));
+  if(flipped.has(c.id)){const k=el('span','backside');BACK.forEach(([f,q])=>k.append(el('b','',q),el('span','',c[f]||'')));b.append(k)}
+  else{const s=el('span','shot');s.append(face(c));if(c.eg)s.append(el('span','eg','Example'));if(KIND[c.k])s.append(el('span','kind',KIND[c.k]));
+    b.append(s,el('span','cap',c.cap||''));if(c.did)b.append(el('span','happened','It happened'))}
+  b.onclick=()=>edit(c);
+  b.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.id);e.dataTransfer.effectAllowed='move'};
+  return b;
+}
+function hang(c){const w=el('div'),f=el('button','flip',flipped.has(c.id)?'See the photo':'Flip it');f.setAttribute('aria-label',f.textContent+': '+(c.cap||'polaroid'));
+  f.onclick=()=>{flipped.has(c.id)?flipped.delete(c.id):flipped.add(c.id);const n=hang(c);n.firstChild.classList.add('turn');w.replaceWith(n);n.lastChild.focus()};w.append(pola(c),f);return w}
+function notesCell(){const s=el('section','month');s.id='m-1';s.append(el('h3','','2026, first'));
+  s.insertAdjacentHTML('beforeend','<svg class="string" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q50 62 100 2"/></svg>');
+  const w=el('div','slot');w.style.paddingTop='43px';[['a','My biggest lesson from 2026','The one that cost you something'],['b',"What I'm no longer putting energy into in 2027",'A habit, a client, a meeting']].forEach(([k,q,h],i)=>{
+    const b=el('button','note');b.style.setProperty('--r',(i?1.2:-1.5)+'deg');if(!i)b.append(el('span','peg'));b.append(el('b','',q));const t=el('span','',notes[k]||h);if(!notes[k])t.style.opacity=.65;b.append(t);b.onclick=()=>openN(i);w.append(b)});
+  const r=el('div','row');r.append(w);s.append(r);return s}
+const now=new Date(), nowM=now.getFullYear()===YEAR?now.getMonth():-1;
+function month(i){
+  const list=cards.filter(c=>c.m===i).sort((a,b)=>(a.t||0)-(b.t||0)), need=['p','w'].filter(k=>!list.some(c=>c.k===k)), s=el('section','month'+(i===nowM?' now':''));
+  if(!need.length)need.push('');const n=list.length+need.length+1;s.id='m'+i;s.append(el('h3','',M[i]+(i===nowM?', now':'')));
+  s.insertAdjacentHTML('beforeend','<svg class="string" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q50 62 100 2"/></svg>');
+  const r=el('div','row');
+  const put=(node,k)=>{const w=el('div','slot'),t=(k+.5)/n;w.style.paddingTop=2+120*t*(1-t)+11+'px';w.append(node);r.append(w)};
+  list.forEach((c,k)=>put(hang(c),k));
+  need.forEach((k,j)=>{const a=el('button','add');a.style.setProperty('--r',((i+j)%2?1.6:-1.4)+'deg');a.setAttribute('aria-label','Hang '+(k?KIND[k].toLowerCase():'another')+' in '+M[i]);a.append(el('span','peg'),el('b','','+'),document.createTextNode(k?KIND[k]:'1 more'));a.onclick=()=>add(i,k);put(a,list.length+j);r.lastChild.classList.add('s')});
+  const f=refl[i]||{},b=el('button','note refl');b.style.setProperty('--r',(i%2?-1:1.3)+'deg');b.append(el('span','peg'));const any=RQ.some(([k])=>f[k]);
+  RQ.forEach(([k,q])=>{b.append(el('b','',q));const t=el('span','',f[k]||'');t.style.minHeight='26px';b.append(t)});b.setAttribute('aria-label',(any?'Edit':'Write')+' my '+M[i]+' reflection');b.onclick=()=>openR(i);put(b,n-1);
+  s.append(r);
+  s.ondragover=e=>{e.preventDefault();s.classList.add('over')};s.ondragleave=e=>{if(!s.contains(e.relatedTarget))s.classList.remove('over')};
+  s.ondrop=async e=>{e.preventDefault();s.classList.remove('over');const f=e.dataTransfer.files[0];
+    if(f){const c=add(i);return photo(f,c)}
+    const c=cards.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(c&&c.m!==i){c.m=i;c.t=Date.now();save(c);draw();toast('Moved to '+M[i]+'.')}};
+  return s;
+}
+function draw(){
+  const L=$('line'),x=L.scrollLeft;L.replaceChildren(notesCell(),...M.map((_,i)=>month(i)));L.scrollLeft=x;
+  [...$('months').children].forEach((b,i)=>b.classList.toggle('has',i?(cards.some(c=>c.m===i-1)||RQ.some(([k])=>refl[i-1]?.[k])):!!(notes.a||notes.b)));
+  $('egbar').hidden=!cards.some(c=>c.eg);
+}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const go=(i,quick)=>{const L=$('line'),s=$('m'+i);L.scrollTo({left:s.offsetLeft-L.offsetLeft-parseFloat(getComputedStyle(L).paddingLeft),behavior:quick||calm?'auto':'smooth'})};
+['2026',...M].forEach((m,j)=>{const i=j-1,b=el('button','',i<0?m:m.slice(0,3));b.setAttribute('aria-label',i<0?'2 notes to 2026':m);b.append(el('i'));b.onclick=()=>go(i);$('months').append(b)});
+let at=-2;
+function where(){const L=$('line'),x=L.scrollLeft+L.clientWidth*.3+L.offsetLeft;let k=-1;M.forEach((_,i)=>{if($('m'+i)?.offsetLeft<=x)k=i});
+  if(L.scrollLeft+L.clientWidth>=L.scrollWidth-4&&L.scrollLeft>0)k=11;if(L.scrollLeft<8)k=-1;
+  if(k!==at){at=k;const B=$('months');[...B.children].forEach((b,i)=>i===k+1?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const b=B.children[k+1];B.scrollTo({left:b.offsetLeft-B.offsetLeft-B.clientWidth/2+20,behavior:calm?'auto':'smooth'})}}
+$('line').addEventListener('scroll',where,{passive:true});
+$('line').addEventListener('keydown',e=>{if(e.target===$('line')&&/Arrow(Left|Right)/.test(e.key)){e.preventDefault();go(Math.max(-1,Math.min(11,at+(e.key==='ArrowRight'?1:-1))))}});
+
+/* ---- 2 notes to 2026 ---- */
+function openN(i){$('n1').value=notes.a;$('n2').value=notes.b;$('nd').showModal();$(i?'n2':'n1').focus()}
+const keepN=()=>{notes={a:$('n1').value,b:$('n2').value};meta('notes',{...notes})};let nt;
+$('n1').oninput=$('n2').oninput=()=>{clearTimeout(nt);nt=setTimeout(keepN,300)};
+$('nd').addEventListener('close',()=>{clearTimeout(nt);keepN();draw()});
+$('nok').onclick=()=>{$('nd').close();if(notes.a.trim()||notes.b.trim())toast("Good. That's the space you needed.")};
+
+/* ---- end of month reflection ---- */
+let ri=0,rt0;const RF=['r1','r2','r3'];
+function openR(i){ri=i;$('rfh').textContent=M[i]+', looking back';$('r3l').textContent="What I'm leaving behind in "+M[i];RQ.forEach(([k],j)=>$(RF[j]).value=refl[i]?.[k]||'');$('rf').showModal();$('r1').focus()}
+const keepR=()=>{refl[ri]=Object.fromEntries(RQ.map(([k],j)=>[k,$(RF[j]).value]));meta('refl',{...refl})};
+RF.forEach(x=>$(x).oninput=()=>{clearTimeout(rt0);rt0=setTimeout(keepR,300)});
+$('rf').addEventListener('close',()=>{clearTimeout(rt0);keepR();draw()});
+$('rok').onclick=()=>{keepR();$('rf').close();if(RQ.some(([k])=>refl[ri][k].trim()))toast(M[ri]+' is done. Go outside.')};
+
+/* ---- one polaroid ---- */
+M.forEach((m,i)=>{const o=el('option','',m+' '+YEAR);o.value=i;$('mon').append(o)});
+IDEAS.forEach(t=>{const b=el('button','chip',t);b.onclick=()=>{cur.cap=$('cap').value=t;touch()};$('ideas').append(b)});
+function add(i,k=''){const c={id:uid(),m:i,k,cap:'',stop:'',yes:'',step:'',src:'',y:50,t:Date.now()};cards.push(c);edit(c);return c}
+function edit(c){cur=c;$('cap').value=c.cap;BACK.forEach(([f])=>$(f).value=c[f]||'');$('mon').value=c.m;fill();if(!$('ed').open)$('ed').showModal();$('ed').scrollTop=0}
+function fill(){const c=cur;capsize();$('pick').parentNode.classList.toggle('frm',!!c.fr);document.querySelectorAll('[data-fr]').forEach(b=>{const on=!!c.fr===(b.dataset.fr==='1');b.setAttribute('aria-pressed',on);b.classList.toggle('stamped',on)});$('pick').replaceChildren(face(c,1));$('pick').style.setProperty('--y',(c.y??50)+'%');$('posf').hidden=!c.src;$('pos').value=c.y??50;
+  $('ideaf').hidden=!!c.cap;document.querySelectorAll('[data-k]').forEach(b=>{const on=b.dataset.k===c.k;b.setAttribute('aria-pressed',on);b.classList.toggle('stamped',on)});$('choose').textContent=c.did?'Swap in the real photo':c.src?'Change the photo':'Choose a photo';
+  $('did').textContent=c.did?'Stamped: it happened':'It happened. Stamp it';$('did').setAttribute('aria-pressed',!!c.did);$('did').classList.toggle('stamped',!!c.did);$('post').hidden=!c.src}
+let st;const touch=()=>{if(cur.eg)delete cur.eg;clearTimeout(st);const c=cur;st=setTimeout(()=>save(c),300)};
+const capsize=()=>{const p=$('pick').parentNode,l=LN($('cap').value);p.classList.toggle('long',l===' long');p.classList.toggle('xl',l===' xl')};
+$('cap').oninput=e=>{capsize();cur.cap=e.target.value.replace(/\n/g,' ');touch()};
+BACK.forEach(([f])=>$(f).oninput=e=>{cur[f]=e.target.value;touch()});
+$('mon').onchange=e=>{cur.m=+e.target.value;cur.t=Date.now();touch();developing=null;fill()};
+$('pos').oninput=e=>{cur.y=+e.target.value;$('pick').style.setProperty('--y',cur.y+'%');touch()};
+$('did').onclick=()=>{cur.did=cur.did?0:1;touch();developing=null;fill();if(cur.did)toast('Go on then. Swap in the real photo.')};
+$('pick').onclick=$('choose').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)photo(f,cur)};
+$('ed').ondragover=e=>e.preventDefault();$('ed').ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)photo(f,cur)};
+document.addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f&&$('ed').open){e.preventDefault();photo(f,cur)}});
+document.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>{cur.fr=b.dataset.fr==='1'?1:0;touch();developing=null;fill()});
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{cur.k=cur.k===b.dataset.k?'':b.dataset.k;touch();developing=null;fill()});
+$('done').onclick=()=>$('ed').close();$('post').hidden=true;
+$('ed').addEventListener('close',()=>{const c=cur;cur=null;clearTimeout(st);if(!c)return;
+  if(!c.src&&!c.cap.trim()&&!BACK.some(([f])=>(c[f]||'').trim())&&!c.eg){cards=cards.filter(x=>x!==c);drop(c.id)}else save(c);
+  draw();showL();go(c.m);setTimeout(()=>developing=null,100)});
+$('ed').onclick=e=>{if(e.target===$('ed'))$('ed').close()};
+$('del').onclick=()=>{const c=cur;cur=null;clearTimeout(st);$('ed').close();cards=cards.filter(x=>x!==c);drop(c.id);draw();showL();toast('Taken down.',()=>{cards.push(c);save(c);draw();showL()})};
+const load=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
+async function shrink(f){const u=URL.createObjectURL(f);try{const i=await load(u),k=Math.min(1,1100/Math.max(i.width,i.height)),v=el('canvas');v.width=Math.round(i.width*k);v.height=Math.round(i.height*k);
+    const g=v.getContext('2d');g.fillStyle='#fbf9f3';g.fillRect(0,0,v.width,v.height);g.drawImage(i,0,0,v.width,v.height);return v.toDataURL('image/jpeg',.84)}finally{URL.revokeObjectURL(u)}}
+async function photo(f,c){
+  try{c.src=await shrink(f);c.y=50;delete c.eg;developing=c.id;await save(c);if(cur===c)fill();else draw();
+    navigator.storage?.persist?.().catch(()=>{});
+  }catch{toast("That file didn't open. Try a JPG or PNG, or a screenshot of it.")}
+}
+
+/* ---- words out ---- */
+async function copy(t,done){try{await navigator.clipboard.writeText(t);toast(done)}catch{pop('Copy this','Select it all, then copy.',{text:t})}}
+const faceP=t=>`Use the attached photo of me. Keep my face, age, skin, hair and body exactly as they are. Don't slim me, smooth me or make me look younger. Put me in this scene: ${t||'[paste 1 scene]'}. Make it look like a friend caught it on an old instant camera: soft flash, slightly faded colour, a bit of grain, nobody posing. No text and no white border. Square, 1:1.`;
+const live=()=>cards.filter(c=>!c.eg&&(c.cap||c.step||c.src)).sort((a,b)=>a.m-b.m||(a.t||0)-(b.t||0));
+const mine=()=>live().map(c=>`${M[c.m]}${KIND[c.k]?', '+KIND[c.k].toLowerCase():''}: ${c.cap||'(no caption)'}${c.did?' [IT HAPPENED]':''}${BACK.map(([f,q])=>c[f]?`\n   ${q} ${c[f]}`:'').join('')}`).join('\n')+M.map((m,i)=>RQ.some(([k])=>refl[i]?.[k])?`\n\n${m}, looking back${RQ.map(([k,q])=>refl[i][k]?`\n   ${q}: ${refl[i][k]}`:'').join('')}`:'').join('');
+const workP=t=>`Here are my polaroids for 2027 with what I wrote on the back:\n\n${t}\n\nPick the 1 I'm most likely to avoid and tell me why you think so. Then give me 1 action for this week that takes 10 minutes, 1 job to hand to my AI or my team, and a brief I can paste to hand it over. Push back on me where my thinking is weak.`;
+const PROMPTS=[
+ ['Interview me out loud','Talk your answers with Wispr Flow.',()=>`I'm making photos of myself in December 2027. Interview me out loud, 1 question at a time, 6 questions max. Start with this: it's 10am on an ordinary Tuesday, where am I? Then ask who's there, what I'm wearing, what I'm not doing anymore and who runs the work I used to do. If I'm vague or I say "hopefully", stop me and ask again. Then write 5 scenes in the present tense, 2 sentences each, using my own words. I'm in every scene. No mansions, jets or piles of money unless I said them.`],
+ ['Put my face in it','Attach 1 clear photo of you, facing the camera, in good light.',()=>faceP()],
+ ["That's not me","For when it gives you someone else's nose.",()=>"That's not my face. Go back to my photo and match my eyes, nose, jaw and smile. Keep the scene the same and change nothing else."],
+ ['Now give me the work','Your own polaroids get pasted in when you copy it.',c=>workP(c&&mine()||'[your polaroids go here]')]];
+PROMPTS.forEach(([h,n,f])=>{const d=el('article','card'),b=el('button','btn','Copy this prompt');b.setAttribute('aria-label','Copy the prompt: '+h);b.onclick=()=>copy(f(1),'Copied. Paste it into your AI.');d.append(el('h3','',h),el('small','',n),el('p','',f()),b);$('cards').append(d)});
+$('aip').onclick=()=>copy(faceP(cur.cap.trim()),cur.cap.trim()?'Copied. Paste it into ChatGPT or Grok with 1 clear photo of you.':'Copied. Write your scene where the brackets are.');
+$('ai').onclick=()=>live().length?copy(workP(mine())+`\n\nThen put them into my 2027 Time Rich Game Plan Dashboard as dated milestones. If I don't have one yet, make a simple month by month plan.`,'Copied. Paste it into your AI.'):toast('Hang 1 photo of your own first.');
+
+/* ---- the 2 letters ---- */
+const TY='I am so happy and grateful now that',tyv=()=>[0,1,2].map(i=>$('ty'+i).value),tyset=a=>Array.isArray(a)&&a.slice(0,3).forEach((x,i)=>$('ty'+i).value=String(x||'').slice(0,200)),keepT=()=>meta('ty',tyv());
+/* typed or spoken with the opening words? don't say them twice */
+const tys=()=>tyv().map(x=>x.trim().replace(/^i(?:['\u2019]| a)m so happy and grateful now that[\s.,\u2026]*/i,'').trim()).filter(Boolean).map(x=>TY+' '+x+(/[.!?]$/.test(x)?'':'.'));
+let tyt;[0,1,2].forEach(i=>$('ty'+i).oninput=()=>{clearTimeout(tyt);tyt=setTimeout(keepT,300)});
+$('tyc').onclick=()=>tys().length?copy(tys().join('\n\n'),'Copied. Now read them out loud.'):toast('Fill in 1 line first.');
+$('tyl').onclick=()=>{const a=tys(),l=letters.end;if(!a.length)return toast('Fill in 1 line first.');
+  if(l.sealed)return toast("Your letter is already sealed. Copy these and keep them by your bed.",()=>$('tyc').click(),'Copy them');
+  const was=l.text||'',how=l.how,n=a.filter(x=>!was.includes(x));if(!n.length)return toast("They're already in your letter.");
+  l.text=(was.trim()?was.replace(/\s*$/,'\n\n'):'Dear Time Rich Self,\n\n')+n.join('\n\n');l.how='here';keepL('end');showL();$('Lend').scrollIntoView({behavior:calm?'auto':'smooth'});
+  toast("They're in your letter.",()=>{l.text=was;l.how=how;keepL('end');showL()})};
+const S={},today=()=>new Date(),daf=d=>new Date(d).toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'});
+const keepL=k=>meta(k==='end'?'letter':'pep',{...letters[k]});
+const pics=k=>letters[k].ph||cards.filter(c=>c.src&&!c.eg).sort((a,b)=>(b.m===(k==='end'?11:6))-(a.m===(k==='end'?11:6))||(b.t||0)-(a.t||0)).slice(0,4).map(c=>c.src);
+const has=l=>l.how==='paper'||!!(l.text||'').trim();
+let lk='end';
+Object.entries(LET).forEach(([k,d])=>{
+  const box=$('L'+k),side=box.querySelector('[data-side]'),o=S[k]={env:box.querySelector('.env')};
+  side.innerHTML=`<div data-w><h2></h2><p></p><div class="how" role="group" aria-label="How to write it"><button data-h="here">Write it here</button><button data-h="paper">Write it on paper</button></div>
+   <div data-here><p class="wf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span><b>Say it, don't type it.</b> Turn on Wispr Flow and talk to yourself like someone you love. Speak with conviction. You're the one who has to believe it. <a href="/replay/#offers" target="_blank" rel="noopener">Get Wispr Flow</a></span></p><textarea class="ltext" aria-label="Your letter" placeholder="Dear Time Rich Self,"></textarea><div class="starts"></div></div>
+   <div data-paper><p>Write it by hand, put it in an envelope and write "Open ${d.on}" on the front.</p><label for="wh${k}">Where are you hiding it?</label><input type="text" id="wh${k}" maxlength="120" placeholder="Inside my passport"></div>
+   <label>Photos to seal in, past or future</label><div class="tuck"></div>
+   <div class="acts"><button class="btn full" data-seal>Seal it</button></div></div>
+   <div data-s hidden><h2></h2><p></p><div class="acts"><button class="btn full" data-open></button></div></div>`;
+  const q=x=>side.querySelector(x);Object.assign(o,{w:q('[data-w]'),s:q('[data-s]'),t:q('textarea'),where:q('input'),tuck:q('.tuck'),open:q('[data-open]'),here:q('[data-here]'),paper:q('[data-paper]'),box});
+  q('h2').textContent=d.h;q('p').textContent=d.p;
+  d.starts.forEach(t=>{const b=el('button','chip',t);b.onclick=()=>{const a=o.t;a.value=(a.value?a.value.replace(/\s*$/,'\n\n'):'Dear Time Rich Self,\n\n')+t.replace('...',' ');a.focus();a.setSelectionRange(a.value.length,a.value.length);letters[k].text=a.value;keepL(k)};q('.starts').append(b)});
+  let lt;o.t.oninput=()=>{letters[k].text=o.t.value;clearTimeout(lt);lt=setTimeout(()=>keepL(k),300)};
+  o.where.oninput=()=>{letters[k].where=o.where.value;clearTimeout(lt);lt=setTimeout(()=>keepL(k),300)};
+  side.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{letters[k].how=b.dataset.h;keepL(k);showL()});
+  q('[data-seal]').onclick=async()=>{const l=letters[k];if(!has(l))return toast('Write 1 line first.');l.ph=pics(k);l.sealed=Date.now();keepL(k);navigator.storage?.persist?.().catch(()=>{});await sealEnv();showL();
+    o.env.classList.add('press');setTimeout(()=>o.env.classList.remove('press'),1400);o.box.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});if(l.how==='paper')toast('Sealed. Now put the date in your calendar.',()=>$('dates').scrollIntoView({behavior:calm?'auto':'smooth'}),'Show me');else pop('Sealed. Now keep it safe','This letter only lives on this device, and an iPhone or Safari can wipe it if you stay away for a week. Save a backup and email it to yourself. If the page is ever empty, load the backup and your letter comes back, still sealed.',{alt:'Save a backup',ok:'Later',go:()=>$('back').click()})};
+  o.open.onclick=o.env.onclick=()=>{const l=letters[k];if(!l.sealed)return l.how==='paper'?o.where.focus():o.t.focus();
+    if(today()>=d.open)return read(k);
+    pop('Open it early?',"You sealed it for "+d.on+". Open it now and you'll have to seal it again.",{alt:'Open it anyway',go:()=>{read(k);l.sealed=0;keepL(k);showL()},ok:'Leave it sealed'})};
+});
+$('lfile').onchange=async e=>{const F=[...e.target.files],k=lk;e.target.value='';const l=letters[k];for(const f of F)try{l.ph=[await shrink(f),...pics(k)].slice(0,4)}catch{toast("That file didn't open. Try a JPG or PNG, or a screenshot of it.")}keepL(k);showL()};
+const addP=k=>{lk=k;$('lfile').click()};
+const ease='cubic-bezier(.3,.7,.2,1)',an=(e,f,d,o={})=>e.animate(f,{duration:d,easing:ease,fill:'both',...o});
+const EV$=()=>{const q=x=>document.querySelector('#stage '+x);return{ev:q('.ev'),let:q('.ev-let'),flap:q('.ev-flap'),w:q('.ev-w'),front:q('.ev>svg')}};
+let run=[],skipped=0;
+const reset=()=>{run.forEach(a=>a.cancel());run=[];skipped=0;const v=EV$();v.flap.style.zIndex=3;v.let.style.zIndex=1;v.front.style.zIndex=2;v.w.style.zIndex=4;return v};
+const step=async(...a)=>{run.push(...a);if(skipped)a.forEach(x=>x.finish());await Promise.all(a.map(x=>x.finished.catch(()=>{})))};
+$('skip').onclick=()=>{skipped=1;run.forEach(a=>{try{a.finish()}catch{}})};
+/* open: the letter comes out of the envelope */
+async function openEnv(){const d=$('rd'),st=$('stage'),sh=d.querySelector('.sheet');d.showModal();d.scrollTop=0;if(calm)return;
+  const v=reset();d.classList.add('playing');st.hidden=false;
+  await step(an(v.ev,[{transform:'translateY(60px) rotate(-5deg)',opacity:0},{transform:'none',opacity:1}],650));
+  const f=an(v.flap,[{transform:'rotateX(0)'},{transform:'rotateX(180deg)'}],850);await step(f);v.flap.style.zIndex=0;
+  await step(an(v.let,[{transform:'none'},{transform:'translateY(-72%)'}],1000));
+  v.let.style.zIndex=5;
+  const a=v.let.getBoundingClientRect();d.classList.remove('playing');const b=sh.getBoundingClientRect();v.let.style.opacity=0;
+  await step(an(sh,[{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transform:'none'}],800),an(v.ev,[{transform:'none',opacity:1},{transform:'translateY(50vh)',opacity:0}],700));
+  st.hidden=true;v.let.style.opacity='';reset()}
+/* seal: the letter goes back in, the flap closes, the wax goes on */
+async function sealEnv(){if(calm)return;const d=$('rd'),st=$('stage'),v=reset();d.classList.add('playing');st.hidden=false;d.showModal();
+  v.flap.style.zIndex=0;run.push(an(v.flap,[{transform:'rotateX(180deg)'},{transform:'rotateX(180deg)'}],1),an(v.w,[{opacity:0},{opacity:0}],1));
+  await step(an(v.let,[{transform:'translateY(-72%)'},{transform:'none'}],1000));v.flap.style.zIndex=3;
+  await step(an(v.flap,[{transform:'rotateX(180deg)'},{transform:'rotateX(0)'}],750));
+  const w=[{transform:'scale(3)',opacity:0},{transform:'scale(.88)',opacity:1,offset:.6},{transform:'none',opacity:1}];
+  await step(an(v.w,w,600));await step(an(v.ev,[{},{}],450));
+  d.close();st.hidden=true;d.classList.remove('playing');reset()}
+$('rd').addEventListener('close',()=>{skipped=1;run.forEach(a=>{try{a.finish()}catch{}});$('stage').hidden=true;$('rd').classList.remove('playing')});
+$('henv').onclick=()=>{$('rp').replaceChildren();$('rgo').hidden=false;
+  $('rt').textContent="This is where yours goes.\n\nTell the you of 31 December 2027 what you're scared of today, what you hope you kept, and who you hope is still beside you.\n\nThen seal it. No peeking.";openEnv()};
+$('rgo').onclick=()=>{$('rd').close();$('Lend').scrollIntoView({behavior:calm?'auto':'smooth'});S.end.t.focus({preventScroll:true})};
+function read(k){const l=letters[k];$('rp').replaceChildren(...pics(k).map(u=>{const i=el('img');i.src=u;i.alt='';return i}));
+  const did=cards.filter(c=>c.did).length;
+  $('rt').textContent=(l.how==='paper'?'Yours is on paper. Go and get it.'+(l.where?'\nYou hid it here: '+l.where:''):l.text.replace(/^\s*dear time rich self,?\s*/i,''))+(k==='pep'&&did?`\n\nP.S. ${did} ${did===1?'polaroid has':'polaroids have'} happened already.`:'');$('rgo').hidden=true;openEnv()}
+$('rx').onclick=()=>$('rd').close();
+function showL(){Object.entries(LET).forEach(([k,d])=>{const l=letters[k],o=S[k],s=!!l.sealed,due=today()>=d.open,P=pics(k),paper=l.how==='paper';
+  o.w.hidden=s;o.s.hidden=!s;o.here.hidden=paper;o.paper.hidden=!paper;o.w.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.h==='paper')===paper));
+  if(document.activeElement!==o.t)o.t.value=s?'':l.text||'';if(document.activeElement!==o.where)o.where.value=l.where||'';
+  const slot=u=>{const b=el('button','ph');if(u){const i=el('img');i.src=u;i.alt='';b.append(i);b.setAttribute('aria-label','Your photo')}else b.textContent=s?'':'+ photo';b.disabled=s;b.onclick=()=>addP(k);return b};
+  o.box.querySelector('[data-port]').replaceChildren(slot(P[0]));o.box.querySelector('[data-strip]').replaceChildren(slot(P[1]),slot(P[2]),slot(P[3]));
+  o.tuck.replaceChildren(...P.map((u,i)=>{const b=el('button'),m=el('img');m.src=u;m.alt='';b.append(m);b.setAttribute('aria-label','Take photo '+(i+1)+' out');b.onclick=()=>{l.ph=P.filter((_,j)=>j!==i);keepL(k);showL()};return b}));
+  if(P.length<4){const b=el('button','btn',P.length?'Add 1 more':'Add a photo');b.onclick=()=>addP(k);o.tuck.append(b)}
+  const e=o.env;e.querySelector('.wax').hidden=e.querySelector('.post').hidden=!s;e.querySelector('.n4').textContent=s?'Open '+d.on:'Not sealed yet';e.setAttribute('aria-label',(s?'Sealed letter. Open '+d.on:'Your letter, not sealed yet'));
+  if(s){const n=new Date(l.sealed);e.querySelector('.post').innerText='SEALED\n'+n.getDate()+' '+M[n.getMonth()].slice(0,3).toUpperCase()+'\n'+n.getFullYear();
+    const g=Math.max(0,Math.ceil((d.open-today())/864e5));o.s.querySelector('h2').textContent=due?"It's time. Open it":'Sealed. No peeking';
+    o.s.querySelector('p').textContent=(due?'':`${g} days to go. `)+'You sealed it on '+daf(l.sealed)+'.'+(paper&&l.where?' Yours is on paper: '+l.where+'.':'');o.open.textContent=due?'Open my letter':'Open it early'}
+})}
+
+/* ---- calendar: 12 month ends, the pep talk, the letter ---- */
+const pad=n=>String(n).padStart(2,'0'),stamp=(d,h)=>''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(h)+(h===9?'0000':'3000');
+const EV=[['Every month end','Time Rich Reflection: hang 2 polaroids, write 3 lines',new Date(YEAR,0,31),'RRULE:FREQ=MONTHLY;BYMONTHDAY=-1;COUNT=12',"1 personal, 1 professional. Then what you're keeping and what you're leaving behind. Turn on Wispr Flow and say it out loud."],
+ ['1 July 2027','Open your 6 month pep talk',LET.pep.open,'',"You wrote this one for today. Open it where you wrote it, or go and get the envelope."],
+ ['31 December 2027','Open your letter: Dear Time Rich Self',OPEN,'',"You wrote this one for today. Open it where you wrote it, or go and get the envelope. Page empty? Load the backup you emailed yourself. Then look at your 2027 polaroids, stamp the ones that happened and hang 2028."]];
+EV.forEach(([w,t,d,rr,x])=>{const a=el('a','','Add to Google Calendar'),D=el('dd','',t.replace(/^Time Rich Reflection: /,'')[0].toUpperCase()+t.replace(/^Time Rich Reflection: /,'').slice(1)+'. ');a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&'+new URLSearchParams({text:t,details:x,dates:stamp(d,9)+'/'+stamp(d,9).replace('0000','3000'),...(rr?{recur:rr}:{})});a.target='_blank';a.rel='noopener';D.append(a);$('gl').append(el('dt','',w),D)});
+const esc=t=>t.replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
+$('ics').onclick=async()=>{const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Time Rich Club//2027 Reflection//EN'];
+  EV.forEach(([w,t,d,rr,x],i)=>L.push('BEGIN:VEVENT','UID:time-rich-2027-'+i+'@timerich.ai','DTSTAMP:20261230T000000Z','DTSTART:'+stamp(d,9),'DURATION:PT30M',...(rr?[rr]:[]),'SUMMARY:'+esc(t),'DESCRIPTION:'+esc(x),'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0M','DESCRIPTION:'+esc(t),'END:VALARM','END:VEVENT'));
+  L.push('END:VCALENDAR');const r=await give('2027-time-rich-reflection.ics',new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar'}));
+  if(r)toast('Saved. Open the file and your calendar does the rest.');else if(r===null)toast('This preview can\'t save files. Use the Google links instead.')};
+
+/* ---- pictures and backups ---- */
+function pop(h,t,o={}){$('ph').textContent=h;$('pt').textContent=t;$('pimg').hidden=!o.img;if(o.img)$('pimg').src=o.img;$('ptext').hidden=!o.text;$('ptext').value=o.text||'';
+  $('pok').textContent=o.ok||'Close';$('palt').hidden=!o.alt;$('palt').textContent=o.alt||'';$('palt').onclick=()=>{if(!o.stay)$('pop').close();o.go()};$('pop').showModal();if(o.text)$('ptext').select()}
+$('pok').onclick=()=>$('pop').close();
+const framed=self!==top;
+async function give(name,data){ // true when the browser took the file
+  if(dl){try{await dl.save({filename:name,data});return true}catch{return false}}
+  if(framed)return null;
+  const a=el('a'),u=URL.createObjectURL(data);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return true}
+function wrap(g,t,w,n){const L=[];let l='';for(const x of t.split(/\s+/)){if(l&&g.measureText(l+' '+x).width>w){L.push(l);l=x}else l=l?l+' '+x:x}if(l)L.push(l);if(L.length>n){L.length=n;L[n-1]+='...'}return L}
+const fonts=()=>Promise.all(['40px "Reenie Beanie"','20px VT323','800 90px "Inter Tight"'].map(f=>document.fonts.load(f).catch(()=>{})));
+async function drawF(g,c,x,y,z,film){const F=await load('frame.webp');g.save();g.translate(x,y);g.rotate(tilt(c.id)*Math.PI/180);
+  g.shadowColor='#1d151255';g.shadowBlur=z*.06;g.shadowOffsetY=z*.03;g.fillStyle='#ece8df';g.fillRect(-z/2,0,z,z*1.26);g.shadowColor='transparent';
+  const X=-z*.3,Y=z*.1575,w=z*.6,h=z*.85;g.fillStyle='#352c26';g.fillRect(X,Y,w,h);
+  if(c.src)try{const m=await load(c.src),k=Math.max(w/m.width,h/m.height),sw=w/k,sh=h/k;if(film&&'filter'in g)g.filter='sepia(.28) contrast(.94) saturate(.86) brightness(1.04)';g.drawImage(m,(m.width-sw)/2,(m.height-sh)*(c.y??50)/100,sw,sh,X,Y,w,h);if('filter'in g)g.filter='none'}catch{}
+  g.drawImage(F,-z/2,0,z,z*1.26);g.textAlign='center';g.fillStyle='#17100c';let fs,T;const F$=(a,b,n)=>{fs=a;do{fs-=z*.004;g.font=fs+'px "Reenie Beanie",cursive';T=wrap(g,c.cap||'',z*.6,9)}while(T.length>n&&fs>b);return T.length<=n};F$(z*.1,z*.076,1)||F$(z*.094,z*.042,2);T=wrap(g,c.cap||'',z*.6,2);T.forEach((t,j)=>g.fillText(t,0,z*(T.length>1?1.125:1.16)+j*fs*.82));
+  if(c.did){g.translate(0,z*.86);g.rotate(-.22);g.font='800 '+z*.085+'px "Inter Tight",Arial';const w=g.measureText('IT HAPPENED').width+z*.1;g.fillStyle='#fbf9f3e6';g.fillRect(-w/2,-z*.09,w,z*.14);g.strokeStyle='#540d0c';g.lineWidth=z*.012;g.strokeRect(-w/2,-z*.09,w,z*.14);g.fillStyle='#540d0c';g.fillText('IT HAPPENED',0,z*.013)}
+  g.restore();const R=z*.03,G=g.createRadialGradient(x-R*.35,y+z*.035-R*.4,R*.1,x,y+z*.035,R);G.addColorStop(0,'#c25a52');G.addColorStop(.45,'#7a1815');G.addColorStop(1,'#3d0706');g.save();g.shadowColor='#1d151280';g.shadowBlur=z*.014;g.shadowOffsetX=z*.008;g.shadowOffsetY=z*.014;g.fillStyle=G;g.beginPath();g.arc(x,y+z*.035,R,0,7);g.fill();g.restore()}
+async function drawP(g,c,x,y,z,film){if(c.fr)return drawF(g,c,x,y,z,film);
+  g.save();g.translate(x,y);g.rotate(tilt(c.id)*Math.PI/180);g.shadowColor='#1d151255';g.shadowBlur=z*.06;g.shadowOffsetY=z*.03;g.fillStyle='#fbf9f3';const p=z*.055,q=z-2*p;g.fillRect(-z/2,0,z,z*1.26);g.shadowColor='transparent';
+  g.fillStyle='#352c26';g.fillRect(-q/2,p,q,q);
+  if(c.src)try{const m=await load(c.src),e=Math.min(m.width,m.height),r=(c.y??50)/100;if(film&&'filter'in g)g.filter='sepia(.28) contrast(.94) saturate(.86) brightness(1.04)';g.drawImage(m,(m.width-e)/2,(m.height-e)*r,e,e,-q/2,p,q,q);if('filter'in g)g.filter='none';
+    g.fillStyle='#ffa143';g.font=z*.095+'px VT323,monospace';g.textAlign='right';g.fillText("'27 "+String(c.m+1).padStart(2,'0'),q/2-z*.025,p+q-z*.03)}catch{}
+  g.textAlign='center';g.fillStyle='#17100c';let fs=z*.122,T;do{fs-=z*.007;g.font=fs+'px "Reenie Beanie",cursive';T=wrap(g,c.cap||'',q,9)}while(T.length>2&&fs>z*.07);T=wrap(g,c.cap||'',q,2);T.forEach((t,j)=>g.fillText(t,0,p+q+z*.115+j*fs*.86-(T.length>1?z*.012:-z*.03)));
+  if(c.did){g.translate(0,z*.8);g.rotate(-.22);g.font='800 '+z*.085+'px "Inter Tight",Arial';const w=g.measureText('IT HAPPENED').width+z*.1;g.fillStyle='#fbf9f3e6';g.fillRect(-w/2,-z*.09,w,z*.14);g.strokeStyle='#540d0c';g.lineWidth=z*.012;g.strokeRect(-w/2,-z*.09,w,z*.14);g.fillStyle='#540d0c';g.fillText('IT HAPPENED',0,z*.013)}
+  g.restore();g.fillStyle='#c9a368';g.fillRect(x-z*.022,y-z*.06,z*.044,z*.15);g.fillStyle='#8f918f';g.fillRect(x-z*.027,y,z*.054,z*.015)}
+const mark=async(g,x,y,w)=>{try{const m=await load('logo.png');g.drawImage(m,x,y,w,w*m.height/m.width)}catch{}};
+async function single(c){await fonts();const v=el('canvas'),W=v.width=1080,H=v.height=1350,g=v.getContext('2d');
+  g.fillStyle='#fbf9f3';g.fillRect(0,0,W,H);
+  g.fillStyle='#540d0c';g.textAlign='center';g.font='800 64px "Inter Tight",Arial';g.fillText('2027 TIME RICH REFLECTION',W/2,130);
+  g.strokeStyle='#a98d63';g.lineWidth=5;g.beginPath();g.moveTo(0,196);g.quadraticCurveTo(W/2,276,W,196);g.stroke();
+  await drawP(g,c,W/2,250,760,$('film').checked);
+  g.fillStyle='#540d0c';g.textAlign='center';await mark(g,W/2-170,1270,340);return v}
+async function poster(){
+  await fonts();
+  const l=live(),use=l.length?l:cards,v=el('canvas'),W=v.width=2400,H=v.height=2700,g=v.getContext('2d');
+  g.fillStyle='#fbf9f3';g.fillRect(0,0,W,H);g.fillStyle='#540d0c';g.textBaseline='alphabetic';g.font='800 104px "Inter Tight",Arial';g.fillText('2027 TIME RICH REFLECTION',100,200);
+  await mark(g,W-520,162,420);
+  const cw=550,ch=790,film=$('film').checked;
+  for(let i=0;i<12;i++){const x=100+(i%4)*cw,y=290+(i/4|0)*ch;
+    g.strokeStyle='#a98d63';g.lineWidth=5;if(i%4===0){g.beginPath();g.moveTo(0,y+92);for(let k=0;k<4;k++)g.quadraticCurveTo(100+k*cw+cw/2-20,y+140,100+(k+1)*cw-(k===3?-100:0),y+92);g.stroke()}
+    g.textAlign='left';g.fillStyle='#540d0c';g.font='64px "Reenie Beanie",cursive';g.fillText(M[i],x,y+58);
+    const a=use.filter(c=>c.m===i),s=a.slice(0,3),n=s.length;
+    for(let k=n-1;k>=0;k--){const c=s[k],z=n===1?430:n===2?370:330,ox=n===1?35:k*(cw-60-z)/(n-1)+5,oy=n>1?(k%2)*170:0;
+      await drawP(g,c,x+ox+z/2,y+112+oy,z,film)}
+    if(a.length>3){g.textAlign='left';g.fillStyle='#540d0c';g.font='54px "Reenie Beanie",cursive';g.fillText('+ '+(a.length-3)+' more',x+250,y+58)}}
+  return v}
+const show=(v,h,name,say)=>{$('toast').hidden=true;const can=dl||!framed;pop(h,can?say:'Press and hold the picture to save it. On a computer, right click.',{img:v.toDataURL('image/jpeg',.9),alt:can?'Save the picture':'',stay:1,go:async()=>{const b=await new Promise(r=>v.toBlob(r,'image/jpeg',.9));if(await give(name,b))toast('Saved.')}})};
+$('pic').onclick=async()=>{toast('Developing...');show(await poster(),'Your year, 1 picture','2027-time-rich-reflection.jpg','Save it, print it, or make it your lock screen.')};
+$('post').onclick=async()=>{const c=cur;toast('Developing...');show(await single(c),'Ready to post','my-2027-polaroid.jpg',"Only the front is in it. The back stays yours. If the photo is AI, say so.")};
+
+/* ---- Post my 2027: a carousel from the member's own polaroids. Runs in the browser, nothing is uploaded. ---- */
+const HOOKS=['My 2027 Wrapped|(12 months early)...','2027 already happened.|I have photos.','Screenshot this.|Check on me in December.'];const flat=t=>t.replace('|',' ');let chook=HOOKS[0];const hookNow=()=>$('cown1').value.trim()||chook;
+const WIN=+(window.TR_WIN||0); /* the switch is in /replay/members.js */
+document.querySelectorAll('[data-win]').forEach(e=>e.hidden=!WIN);
+const CMAX=10;let cto='ig',csel=null,cjpg=[],crun=0,ctm,cown=false,cedited=false;
+const cload=u=>load(u).catch(()=>null);
+const slide=()=>{const v=el('canvas');v.width=1080;v.height=1350;return[v,v.getContext('2d')]};
+const lines=(g,t,x,y,w,lh,n=9)=>{const L=wrap(g,t,w,n);L.forEach((l,i)=>g.fillText(l,x,y+i*lh));return y+L.length*lh};
+const put=(g,m,x,y,w,rot=0)=>{if(!m)return;const h=w*m.height/m.width;g.save();g.translate(x+w/2,y+h/2);g.rotate(rot);g.drawImage(m,-w/2,-h/2,w,h);g.restore()};
+const drop$=(g,on)=>{g.shadowColor=on?'#00000080':'transparent';g.shadowBlur=on?26:0;g.shadowOffsetY=on?14:0};
+function red(g,A){g.fillStyle='#540d0c';g.fillRect(0,0,1080,1350);if(A.cloth){const m=A.cloth,k=Math.max(1080/m.width,1350/m.height);g.drawImage(m,(1080-m.width*k)/2,(1350-m.height*k)/2,m.width*k,m.height*k)}}
+function light(g,A){g.fillStyle='#fbf9f3';g.fillRect(0,0,1080,1350);put(g,A.logo,390,1262,300)}
+const H=(g,z,c='#111111')=>{g.fillStyle=c;g.textAlign='left';g.font='800 '+z+'px "Inter Tight",Arial';if('letterSpacing'in g)g.letterSpacing=-z*.022+'px'},B=(g,z,c)=>{g.fillStyle=c;g.font='500 '+z+'px Inter,Arial';if('letterSpacing'in g)g.letterSpacing='0px'};
+const NS=()=>{};
+async function clean(g,c,x,y,z,film){if('letterSpacing'in g)g.letterSpacing='0px';await drawP(g,c,x,y,z,film);if('letterSpacing'in g)g.letterSpacing='0px'}
+async function slidesOf(list,o){
+  await fonts();await document.fonts.load('500 30px Inter').catch(NS);
+  const [cloth,logo,script,wax,dear,lc]=await Promise.all(['cloth.jpg','logo.png','script-cream.png','seal.png','dear.png','logo-cream.png'].map(cload)),A={cloth,logo,script,wax,dear,lc},film=$('film').checked,out=[];
+  {const [v,g]=slide();red(g,A);put(g,script,80,70,400);let z=170,L;const P=o.hook.split('|');for(;P[1]&&z>=94;z-=2){H(g,z,'#fbf9f3');if(P.every(l=>g.measureText(l).width<=930))break}
+   if(!P[1]||z<94)z=170;for(;z>60;z-=2){H(g,z,'#fbf9f3');L=o.hook.split('|').flatMap(p=>wrap(g,p,930,99));if(z*(.8+(L.length-1)*1.02)<=320&&L.every(l=>g.measureText(l).width<=930))break}
+   L.forEach((l,i)=>g.fillText(l,80,240+z*(.8+i*1.02)));B(g,42,'#fbf9f3');g.fillText(yet(list),80,240+z*(.8+(L.length-1)*1.02)+66);
+   const c=[...list].reverse().find(c=>c.src)||list[0];if(c)await clean(g,{...c,id:'cover',cap:'',did:0},590,680,520,film);drop$(g,1);put(g,wax,790,1100,190,-.15);drop$(g,0);
+   B(g,34,'#fbf9f3');g.fillText('Swipe',80,1270);g.strokeStyle='#fbf9f3';g.lineWidth=4;g.beginPath();g.moveTo(192,1259);g.lineTo(262,1259);g.moveTo(246,1245);g.lineTo(262,1259);g.lineTo(246,1273);g.stroke();out.push(v)}
+  if(o.hook===HOOKS[0]){const [v,g]=slide(),st=list.filter(c=>c.stop).length,n=list.length,R=[['525,600','minutes to spend'],[n,n>1?"photos I'm in":"photo I'm in"]];if(st)R.push([st,st>1?"habits I've stopped":"habit I've stopped"]);if(o.env)R.push(['1','letter, sealed until December']);
+   light(g,A);H(g,84);g.fillText('My 2027 in numbers',80,170);const h=960/R.length;R.forEach(([a,b],i)=>{const y=250+h*i;g.fillStyle='#cfc5b6';g.fillRect(80,y,920,2);H(g,150);g.fillText(a,80,y+h/2+30);B(g,42,'#1d100e');g.fillText(b,80,y+h/2+88)});out.push(v)}
+  const note=(q,t)=>{const [v,g]=slide();light(g,A);H(g,60);let y=lines(g,q,90,190,900,66,3)+60;g.strokeStyle='#cfc5b6';g.lineWidth=2;let z=158,L;do{z-=8;g.font=z+'px "Reenie Beanie",cursive';if('letterSpacing'in g)g.letterSpacing='0px';L=wrap(g,t,900,99)}while(L.length*z*1.05>1180-y&&z>48);g.fillStyle='#1d100e';L.forEach((l,i)=>{g.fillText(l,90,y+(i+.7)*z*1.05);g.beginPath();g.moveTo(90,y+(i+.92)*z*1.05);g.lineTo(990,y+(i+.92)*z*1.05);g.stroke()});out.push(v)};
+  if(o.les&&notes.a)note('My biggest lesson from 2026',notes.a);
+  if(o.no&&notes.b)note("What I'm no longer putting energy into in 2027",notes.b);
+  for(const c of list){const [v,g]=slide(),st=o.stop&&c.stop;light(g,A);H(g,76);g.fillText(M[c.m],80,140);
+   g.strokeStyle='#a98d63';g.lineWidth=5;g.beginPath();g.moveTo(0,212);g.quadraticCurveTo(540,272,1080,212);g.stroke();
+   await clean(g,c,540,250,st?640:760,film);
+   if(st){g.textAlign='center';B(g,30,'#54443f');g.fillText("In this photo, I've stopped",540,1130);H(g,42);g.textAlign='center';lines(g,c.stop,540,1186,900,48,2)}out.push(v)}
+  if(o.env){const [v,g]=slide();light(g,A);H(g,84);lines(g,"There's a letter to go with it.",80,170,920,90,2);
+   g.save();g.translate(540,720);g.rotate(-.05);drop$(g,1);g.fillStyle='#f6f4e9';g.fillRect(-430,-285,860,570);drop$(g,0);g.strokeStyle='#d8d3c0';g.lineWidth=3;g.beginPath();g.moveTo(-430,285);g.lineTo(-60,0);g.moveTo(430,285);g.lineTo(60,0);g.stroke();
+   g.shadowColor='#1d151240';g.shadowBlur=14;g.shadowOffsetY=6;g.fillStyle='#fbf9f0';g.beginPath();g.moveTo(-430,-285);g.lineTo(-24,66);g.quadraticCurveTo(0,84,24,66);g.lineTo(430,-285);g.fill();drop$(g,0);put(g,logo,-190,-245,380);put(g,dear,-180,-165,360);drop$(g,1);put(g,wax,-95,-20,190,-.12);drop$(g,0);g.restore();
+   B(g,42,'#1d100e');g.textAlign='center';g.fillText('Sealed until 31 December 2027.',540,1130);out.push(v)}
+  {const [v,g]=slide();red(g,A);H(g,116,'#fbf9f3');lines(g,"What's in your December 2027 photo?",80,190,920,118,4);B(g,42,'#fbf9f3');lines(g,'Tell me in the comments. 1 line. Write it like it already happened.',80,590,820,58,3);
+   drop$(g,1);put(g,wax,820,700,180,-.15);drop$(g,0);put(g,script,80,860,640);const D='#fbf9f3';g.fillStyle=D;g.fillRect(80,1105,920,2);B(g,34,D);g.fillText('Instagram  @timerichmillionaire',80,1165);g.fillText('LinkedIn  Ella Molony Cook',80,1215);g.fillText('Substack  timerichclub.com',80,1265);if(o.ai){B(g,26,D);g.fillText('Some of these photos are made with AI.',80,1318)}out.push(v)}
+  return out}
+const yet=L=>L.some(c=>c.did)?'Some of it has already happened.':'None of it has happened yet.';
+const jpg=v=>new Promise(r=>v.toBlob(r,'image/jpeg',.92));
+/* a PDF with 1 picture per page: that is what LinkedIn turns into a swipe post */
+async function pdfOf(J){const E=new TextEncoder(),P=[],off=[];let n=0;const w=x=>{const b=typeof x==='string'?E.encode(x):x;P.push(b);n+=b.length},ob=(i,f)=>{off[i]=n;w(i+' 0 obj\n');f();w('\nendobj\n')};
+  w('%PDF-1.4\n');ob(1,()=>w('<</Type/Catalog/Pages 2 0 R>>'));ob(2,()=>w('<</Type/Pages/Count '+J.length+'/Kids['+J.map((_,i)=>3+i*3+' 0 R').join(' ')+']>>'));
+  for(let i=0;i<J.length;i++){const k=3+i*3,d=new Uint8Array(await J[i].arrayBuffer()),c='q 1080 0 0 1350 0 0 cm /I Do Q';
+    ob(k,()=>w(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 1080 1350]/Resources<</XObject<</I ${k+1} 0 R>>>>/Contents ${k+2} 0 R>>`));
+    ob(k+1,()=>{w(`<</Type/XObject/Subtype/Image/Width 1080/Height 1350/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>stream\n`);w(d);w('\nendstream')});
+    ob(k+2,()=>w(`<</Length ${c.length}>>stream\n${c}\nendstream`))}
+  const x=n,N=3+J.length*3;w(`xref\n0 ${N}\n0000000000 65535 f \n`);for(let i=1;i<N;i++)w(String(off[i]).padStart(10,'0')+' 00000 n \n');w(`trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(P,{type:'application/pdf'})}
+/* a plain zip, so a computer gets 1 download instead of 12 */
+async function zipOf(F){const E=new TextEncoder(),T=Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=i&1?0xedb88320^i>>>1:i>>>1;return i>>>0}),P=[],C=[];let o=0;
+  const hd=(sig,f,ex)=>{const b=new DataView(new ArrayBuffer(ex?46:30));let p=0;const u2=v=>{b.setUint16(p,v,true);p+=2},u4=v=>{b.setUint32(p,v,true);p+=4};u4(sig);if(ex)u2(20);u2(20);u2(0);u2(0);u2(0);u2(0x5a21);u4(f.crc);u4(f.d.length);u4(f.d.length);u2(f.n.length);u2(0);if(ex){u2(0);u2(0);u2(0);u4(0);u4(f.o)}return new Uint8Array(b.buffer)};
+  for(const x of F){const d=new Uint8Array(await x.arrayBuffer());let c=~0;for(const b of d)c=T[(c^b)&255]^c>>>8;const f={d,n:E.encode(x.name),crc:~c>>>0,o};const h=hd(0x04034b50,f);P.push(h,f.n,d);o+=h.length+f.n.length+d.length;C.push(hd(0x02014b50,f,1),f.n)}
+  const z=C.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,F.length,true);e.setUint16(10,F.length,true);e.setUint32(12,z,true);e.setUint32(16,o,true);return new Blob([...P,...C,new Uint8Array(e.buffer)],{type:'application/zip'})}
+const own=()=>cards.filter(c=>!c.eg&&(c.src||c.cap)).sort((a,b)=>a.m-b.m||(a.t||0)-(b.t||0));
+const cpool=()=>cown?own():cards.filter(c=>c.eg&&c.src);
+const cchosen=()=>cpool().filter(c=>csel.has(c.id));
+const phone=()=>matchMedia('(pointer:coarse)').matches;
+let cway='year';
+const WAYS=[['year','My whole year'],['dec','My December photo'],['stop',"What I've stopped"],['dare','I dare you to do it too']];
+const capt=()=>{const L=cchosen().filter(c=>c.cap),ig=cto==='ig',D=L[L.length-1],q=D?'"'+D.cap+'"':'',m=D?M[D.m]:'December',st=cchosen().filter(c=>c.stop),
+  letter=$('cenv').checked?"There's a letter to go with it. It stays sealed until 31 December 2027.":'',ai=$('cai').checked?'Some of these photos are made with AI.':'',ask="What's in your December 2027 photo? 1 line below 👇",by=ig?'Made in Time Rich Club with @timerichmillionaire, @wisprflow and Superhuman Founders':'Made in Time Rich Club with Ella Molony Cook, Wispr Flow and Superhuman Founders';
+  const T={year:[(hookNow()===HOOKS[0]?"My 2027 Wrapped (12 months early)... ":"This is my 2027. ")+yet(L),"I put myself in every photo, because a picture of someone else's beach never got me anywhere.",L.map(c=>M[c.m]+': '+c.cap).join('\n'),letter],
+   dec:[(D&&D.did?'This was a made up photo once: ':m+' 2027: ')+q,D&&D.did?'It happened.':"It hasn't happened yet. I'm posting it so I can't quietly drop it in March.",'The rest of my year is in the slides.',letter],
+   stop:["Everyone posts what they're starting. This is what I've stopped, so 2027 has room in it:",st.map(c=>'❌ '+c.stop).join('\n'),"The photos are what I'm doing instead.",letter],
+   dare:["I'm going first.",'My '+m+' 2027 photo: '+q,"Yours can be small. Mine's a photo, not a business plan.","Write it like it already happened."]};
+  if(cto==='sl')return[...(cway==='year'?["My 2027, 12 months early. You lot get to see it first.",L.map(c=>M[c.m]+': '+c.cap).join('\n')]:cway==='dare'?["I'm going first.",'My '+m+' 2027 photo: '+q]:T[cway].slice(0,cway==='dec'?2:3)),ai,{year:'Hold me to 1 of these. Which one? Reply with the month 👇',dec:"Who's checking on me in June? Reply with ME 👇",stop:'What have you stopped? 1 line below 👇',dare:"Your turn. What's in your December 2027 photo? 1 line below 👇"}[cway]].filter(Boolean).join('\n\n');
+  if(WIN)T[cway][0]+=' #TimeRichContest';
+  return[...T[cway],ai,ask,by].filter(Boolean).join('\n\n')};
+const askP=()=>`I'm posting a carousel about my 2027 on ${cto==='sl'?'the private Slack for my founder club':cto==='ig'?'Instagram':'LinkedIn'}. Each slide is a photo of me in the year I want, with a caption written like it already happened.\n\nMy slides:\n${cchosen().map(c=>'- '+M[c.m]+': '+(c.cap||'(no caption)')+($('cstop').checked&&c.stop?' (what I stopped: '+c.stop+')':'')).join('\n')}\n\nInterview me before you write anything. Ask me 3 questions, 1 at a time, and wait for each answer:\n1. Which photo scares you the most, and why?\n2. What happened in 2026 that made you want this?\n3. What would you be embarrassed to still be doing in December 2027?\n\nI'm talking with Wispr Flow, so I'll ramble. Use the good bits. If I'm vague, ask me again.\n\nThen write 3 captions from my answers: 1 honest, 1 funny, 1 short. Use my words and my stories. Don't invent anything I didn't say. Plain words, short lines, no hype. Each one opens with a line that makes people swipe, and ends with ${cto==='sl'?'1 question they can answer in 1 word':`this question: What's in your December 2027 photo? 1 line below 👇\n\nThe last line of each is: ${cto==='ig'?'Made in Time Rich Club with @timerichmillionaire, @wisprflow and Superhuman Founders':'Made in Time Rich Club with Ella Molony Cook, Wispr Flow and Superhuman Founders'}`}${$('cai').checked?"\nSay that some of the photos are made with AI.":''}`;
+function cui(){document.querySelectorAll('[data-to]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.to===cto));const sl=cto==='sl',ig=cto!=='li',ph=phone();$('cslk').hidden=!sl;
+  $('csave').textContent=ig?(ph?'Save the pictures to my phone':'Save the pictures'):'Save the PDF';
+  $('chow').replaceChildren(...(sl?[ph?'Save the pictures. Pick "Save images" if your phone asks.':'Save the pictures, then open the zip.','Copy the caption below.','Open #time-rich-club, add your pictures, paste the caption and post it. Members only.']:ig?[ph?'Save the pictures. Pick "Save images" if your phone asks.':'Save the pictures, then open the zip.','In Instagram, start a new post and choose all of them, in order.','Paste the caption.','Tap "Tag people". Tag @timerichmillionaire, @wisprflow and Superhuman Founders.','Tap "Invite collaborator" and add Time Rich Club. Then post it.']:[ph?'Save the PDF to your files.':'Save the PDF.','In LinkedIn, start a post and add a document. Choose the PDF and give it a title: My 2027.','Paste the caption. Type @ in front of Ella Molony Cook, Wispr Flow and Superhuman Founders, and pick each one from the list so the tag works.','Got "Add collaborators" at the top? Invite Time Rich Club. Not everyone has it yet. Then post it.']).map(t=>el('li','',t)));
+  $('chk').replaceChildren(...HOOKS.map(t=>{const b=el('button','chip',flat(t));b.setAttribute('aria-pressed',hookNow()===t);b.onclick=()=>{chook=t;$('cown1').value='';$('slides').scrollLeft=0;cask()};return b}));
+  $('cid').replaceChildren(...WAYS.map(([k,t])=>{const b=el('button','chip',t);b.setAttribute('aria-pressed',cway===k);b.onclick=()=>{
+    if(k==='stop'){if(!cchosen().some(c=>c.stop))return toast("Write what you've stopped on the back of a polaroid first.");if(!$('cstop').checked){$('cstop').checked=true;toast("What you've stopped is on the slides now too.");cask()}}
+    cway=k;cedited=false;cui()};return b}));
+  if(cway==='stop'&&!($('cstop').checked&&cchosen().some(c=>c.stop)))cway='year',$('cid').firstChild.setAttribute('aria-pressed',true);
+  if(!cedited)$('ccap').value=capt()}
+async function cdraw(){const me=++crun;cui();const L=cchosen(),J=[];$('csave').disabled=true;
+  $('cpick').replaceChildren(...cpool().map(c=>{const b=el('button');if(c.src)b.style.backgroundImage=`url("${c.src}")`;b.setAttribute('aria-pressed',csel.has(c.id));b.setAttribute('aria-label',M[c.m]+': '+(c.cap||'polaroid'));b.onclick=()=>{if(csel.has(c.id))csel.delete(c.id);else if(csel.size>=CMAX)return toast(CMAX+' is the most. Take 1 out first.');else csel.add(c.id);b.setAttribute('aria-pressed',csel.has(c.id));cask()};return b}));
+  const V=await slidesOf(L,{hook:hookNow(),stop:$('cstop').checked,les:$('cles').checked,no:$('cno').checked,env:$('cenv').checked,ai:$('cai').checked});if(me!==crun)return;
+  for(const v of V)J.push(await jpg(v));if(me!==crun)return;cjpg=J;
+  const x=$('slides').scrollLeft;$('slides').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));$('slides').replaceChildren(...J.map((b,i)=>{const f=el('figure'),m=el('img');m.src=URL.createObjectURL(b);m.alt='Slide '+(i+1)+' of '+J.length;f.append(m);return f}));$('slides').scrollLeft=x;$('csave').disabled=!L.length}
+const cask=()=>{clearTimeout(ctm);$('csave').disabled=true;ctm=setTimeout(cdraw,250)};
+$('cask').onclick=()=>copy(askP(),'Copied. Paste it into Claude or ChatGPT.');
+function openCar(){cway='year';cown=own().length>0;csel=new Set(cpool().slice(0,CMAX).map(c=>c.id));cedited=false;
+  $('cnote').textContent=cown?'Swipe through it first. Tap a photo below to take it out. Your letters and monthly reflections are never in here.':"These are the example photos, so you can see how it looks. Hang 1 of your own and it's your year in here instead.";
+  $('cal').hidden=!notes.a;$('cbl').hidden=!notes.b;['cles','cno','cstop','cai'].forEach(i=>$(i).checked=false);$('cenv').checked=true;
+  if($('ed').open)$('ed').close();$('car').showModal();$('car').scrollTop=0;$('slides').scrollLeft=0;cdraw()}
+document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{cto=b.dataset.car||(cto==='sl'?'ig':cto);cedited=false;return openCar()});
+document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{cto=b.dataset.to;cedited=false;cui()});
+['cstop','cles','cno','cenv','cai'].forEach(i=>$(i).onchange=cask);
+$('cown1').oninput=()=>{$('slides').scrollLeft=0;cask()};$('ccap').oninput=()=>cedited=true;$('ccopy').onclick=()=>copy($('ccap').value,'Caption copied.');$('cx').onclick=()=>$('car').close();
+const nudge=()=>toast('Saved. Post it, then show the Club too.',()=>{cto='sl';cedited=false;cui()},'Share in Slack');
+$('csave').onclick=async()=>{if(!cown)return toast('Hang 1 polaroid of your own first. These are just the examples.');
+  const F=cjpg.map((b,i)=>new File([b],'my-2027-'+pad(i+1)+'.jpg',{type:'image/jpeg'})),sl=cto==='sl',ig=cto!=='li';
+  if(ig&&phone()&&navigator.canShare?.({files:F})){try{await navigator.share({files:F});sl||nudge();return}catch(e){if(e.name==='AbortError')return}}
+  toast('Packing it up...');const r=await give(sl?'my-2027-slack.zip':ig?'my-2027-instagram.zip':'my-2027-linkedin.pdf',ig?await zipOf(F):await pdfOf(cjpg));
+  if(r&&!sl)return nudge();toast(r?'Saved. Now open Slack and post it.':"It didn't save. Press and hold a slide to save it, or right click on a computer.")};
+$('back').onclick=async()=>{const l=cards.filter(c=>!c.eg);if(!l.length&&!has(letters.pep)&&!has(letters.end)&&!notes.a&&!notes.b&&!tys().length&&!Object.keys(refl).length)return toast('Nothing of yours to back up yet.');
+  const b=new Blob([JSON.stringify({app:'time-rich-polaroids',v:1,cards:l,letter:letters.end,pep:letters.pep,refl,notes,ty:tyv()})],{type:'application/json'}),r=await give('2027-time-rich-reflection-backup.json',b);
+  if(r){old=0;meta('stale',0);bkui();toast('Backed up. Now email it to yourself.')}else if(r===false)toast("It didn't save. Try again.");else if(r===null)pop('Backups work inside the Club','This preview link can\'t save files. Make the picture of your year in the meantime.')};
+$('bknow').onclick=()=>$('back').click();
+$('rest').onclick=()=>$('bfile').click();
+$('bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='time-rich-polaroids'||!Array.isArray(d.cards))throw 0;let n=0;
+    for(const c of d.cards){if(typeof c.id!=='string'||!(c.m>=0&&c.m<12))continue;const src=/^data:image\/(jpeg|png|webp);base64,/.test(c.src)?c.src:'';const k={id:c.id.slice(0,40),m:c.m|0,cap:String(c.cap||'').slice(0,70),step:String(c.step||'').slice(0,300),stop:String(c.stop||'').slice(0,200),yes:String(c.yes||'').slice(0,200),src,y:Math.max(0,Math.min(100,+c.y||0)),t:+c.t||0,did:c.did?1:0,fr:c.fr?1:0,k:KIND[c.k]?c.k:''};cards=cards.filter(x=>x.id!==k.id&&!x.eg);cards.push(k);await save(k);n++}
+    meta('eg',1);for(const [k,x] of [['end',d.letter],['pep',d.pep]])if(x&&typeof x==='object'&&!has(letters[k])){const l=letters[k]={text:String(x.text||''),sealed:+x.sealed||0,how:x.how==='paper'?'paper':'here',where:String(x.where||'').slice(0,120)};if(Array.isArray(x.ph))l.ph=x.ph.filter(u=>/^data:image\/(jpeg|png|webp);base64,/.test(u)).slice(0,4);keepL(k)}
+    if(d.refl&&typeof d.refl==='object'){for(let i=0;i<12;i++)if(d.refl[i]&&!RQ.some(([k])=>refl[i]?.[k]))refl[i]=Object.fromEntries(RQ.map(([k])=>[k,String(d.refl[i][k]||'').slice(0,400)]));meta('refl',{...refl})}showL();
+    if(Array.isArray(d.ty)&&!tys().length){tyset(d.ty);keepT()}
+    if(d.notes&&!notes.a&&!notes.b){notes={a:String(d.notes.a||'').slice(0,400),b:String(d.notes.b||'').slice(0,400)};meta('notes',{...notes})}
+    draw();toast(n+(n===1?' polaroid':' polaroids')+' back on the line.')}catch{toast("That isn't a backup from this page.")}};
+$('film').onchange=e=>{document.body.classList.toggle('film',e.target.checked);meta('film',e.target.checked)};
+$('clear').onclick=()=>{const eg=cards.filter(c=>c.eg);cards=cards.filter(c=>!c.eg);meta('eg',1);draw();toast('The line is yours.',()=>{cards.push(...eg);meta('eg',0);draw()})};
+function toast(t,u,w='Undo'){clearTimeout(tt);$('tt').textContent=t;undo=u;$('tb').hidden=!u;$('tb').textContent=w;const T=$('toast');(document.querySelector('dialog[open]')||document.body).append(T);T.hidden=false;tt=setTimeout(()=>T.hidden=true,u?8000:4500)}
+$('tb').onclick=()=>{$('toast').hidden=true;undo?.()};
+
+function mins(){const a=new Date(YEAR,0,1),z=new Date(YEAR+1,0,1),n=new Date();const m=n<a?525600:Math.max(0,Math.floor((z-n)/6e4));$('mins').textContent=m.toLocaleString('en-AU');$('minsl').textContent=n<a?'minutes to spend in 2027':'minutes left in 2027'}
+mins();setInterval(mins,3e4);
+
+async function start(){
+  let gone=0;
+  try{const d=await open();const read=(s,f)=>new Promise((ok,no)=>{const q=f(d.transaction(s).objectStore(s));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+    cards=await read('cards',s=>s.getAll());letters.end=await read('meta',s=>s.get('letter'))||letters.end;letters.pep=await read('meta',s=>s.get('pep'))||letters.pep;refl=await read('meta',s=>s.get('refl'))||{};notes=await read('meta',s=>s.get('notes'))||notes;tyset(await read('meta',s=>s.get('ty')));gone=await read('meta',s=>s.get('eg'));old=await read('meta',s=>s.get('stale'))||0;
+    const f=await read('meta',s=>s.get('film'));if(f===false){$('film').checked=false;document.body.classList.remove('film')}
+  }catch{fail()}
+  if(!gone&&!cards.length)cards=SAMPLE.map(c=>({y:50,t:0,...c}));
+  draw();showL();bkui();if(nowM>0)go(nowM,1);where();
+}
+start();
+window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+}
+</script>
+</body>
+</html>
