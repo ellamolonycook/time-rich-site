@@ -1301,7 +1301,8 @@ var SERIES = ['Accelerator: Cohort 1', 'AI Build Sessions', 'Leading with AI', '
         err.textContent = '';
         start();
         var title = document.getElementById('now-title');
-        if (title) { title.tabIndex = -1; title.focus(); }
+        window.scrollTo(0, 0);
+        if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
       }, function () {
         err.textContent = 'Something went wrong. Refresh the page and try again.';
       });
