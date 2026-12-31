@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<script>document.documentElement.setAttribute("data-theme","light");</script>
+<meta name="robots" content="noindex, nofollow"/>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <!-- Google tag (gtag.js). The library is fetched once the page is
+       interactive: it is the heaviest request here and nothing on screen
+       waits on it. The consent defaults below are set first, so the queue
+       it replays on arrival already respects them. -->
+  <script>
+    window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+    // Consent Mode v2. Region-specific default first, then the global fallback,
+    // which is the order Google's docs specify: the narrower region wins.
+    gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH']});
+    gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+    gtag('js',new Date());
+    gtag('config','G-CTZLQ4R388');
+
+    // The library, once the page has loaded and the main thread is free.
+    // requestIdleCallback's own timeout and the setTimeout fallback are both
+    // 2000ms, so it never waits longer than that on a busy page.
+    (function () {
+      var asked = false;
+      function loadGtag() {
+        if (asked) return;
+        asked = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-CTZLQ4R388';
+        document.head.appendChild(s);
+      }
+      function schedule() {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(loadGtag, { timeout: 2000 });
+        } else {
+          window.setTimeout(loadGtag, 2000);
+        }
+      }
+      if (document.readyState === 'complete') schedule();
+      else window.addEventListener('load', schedule);
+    })();
+  </script>
+
+  <title>Prompts | Time Rich Club</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/rocketship-icon-32.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/rocketship-icon-180.png"/>
+  <link rel="canonical" href="https://timerich.ai/replay/prompts/" />
+  <meta name="description" content="Your weekly steps, prompts and session recordings for the Superhuman Accelerator." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Time Rich Club" />
+  <meta property="og:title" content="Prompts | Time Rich Club" />
+  <meta property="og:description" content="Your weekly steps, prompts and session recordings for the Superhuman Accelerator." />
+  <meta property="og:url" content="https://timerich.ai/replay/prompts/" />
+  <meta property="og:image" content="https://timerich.ai/og-time-rich.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Prompts | Time Rich Club" />
+  <meta name="twitter:description" content="Your weekly steps, prompts and session recordings for the Superhuman Accelerator." />
+  <meta name="twitter:image" content="https://timerich.ai/og-time-rich.png" />
+  <link rel="stylesheet" href="/club/portal.css"/>
+  <!-- The two faces, served from this repo. They used to come from Google
+       Fonts, which costs a DNS lookup, a stylesheet and only then the font
+       itself: three round trips before a heading could be drawn in the right
+       face, and a reflow when it finally was. Preloading the files directly
+       starts them with the stylesheet instead.
+
+       crossorigin is required on a font preload even for a same-origin file:
+       fonts are fetched in CORS mode, and a preload without it is fetched
+       twice. -->
+  <link rel="preload" href="/brand/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="stylesheet" href="/club/portal-content.css?v=20261109">
+  <!-- The session gate. Config first, then the library; both deferred so
+       the DOM is ready when the script mounts. No valid code redirects to
+       the sign-in page, because this page has no login form of its own. -->
+  <script src="/club/portal-live.js"></script>
+  <!-- The instructions inside each skill pack, so "Open in your AI" can hand
+       a whole skill to a member who has not installed it. Generated from the
+       packs themselves by scripts/build-skill-instructions.mjs; deferred, and
+       ordered before the renderer that reads it. -->
+  <script src="/club/skill-instructions.js" defer></script>
+  <script src="/club/portal-prompts.js" defer></script>
+
+  <!-- Warm the next page while the pointer is still travelling to the link.
+       "moderate" is roughly 200ms of hover, which is long enough that a
+       pointer crossing the nav does not fetch all six. Only portal pages are
+       listed: a rule that matched everything would also warm sign-out and
+       the partner links.
+
+       Both address forms are matched. The nav links are extensionless now
+       (/club/resources), so a rule naming only the .html form would warm
+       nothing; the .html form stays because an old bookmark or an emailed
+       link can still be one. ":page" is a single segment, so it stops at the
+       pages themselves, and the images under /portal/assets are outside it
+       altogether. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap"/>
+<link rel="stylesheet" href="/replay/brand/brand.css"/>
+<script src="/replay/members.js"></script>
+</head>
+
+
+
+<body class="text-brand-deep font-sans min-h-screen flex flex-col selection:bg-brand-lime selection:text-brand-deep">
+
+  <!-- Noise Texture Overlay -->
+
+
+
+  <!-- MAIN APP AREA -->
+  <div class="flex-1 flex">
+    
+    <!-- LEFT SIDEBAR -->
+    
+    <!-- CENTER SCROLLABLE CONTENT -->
+    <main class="flex-1 relative bg-transparent">
+        <div class="relative z-10 px-3 sm:px-6 lg:px-12 py-8 lg:py-12 flex justify-center w-full">
+          <div class="w-full space-y-16 max-w-[1200px]">
+          
+    <header class="trp-page-head">
+              <div class="space-y-4">
+                <img class="trc-script" src="/replay/brand/script-cream.png" alt="Time Rich Club"/>
+                <h1 class="trp-title">Steal these prompts<span class="trp-stop">.</span></h1>
+                <p class="trp-lede">Pick the job you keep putting off. 1 click opens it in your AI with the prompt already written, so you can go and have lunch.</p>
+              </div>
+              <!-- The shape lives at the foot of the page, where it cannot push
+                   the library down. This is only the way to it, parked in the
+                   space beside the title that was empty anyway. -->
+              <span class="own-links"><a class="trp-own-link" href="#write-your-own">Write your own prompt</a><a class="trp-own-link" href="#downloads">Get the downloads</a></span>
+            <img class="wax" src="/replay/brand/stamp.png" alt="" width="310" height="320"/></header>
+
+            <section class="space-y-10 mt-6" aria-labelledby="prompt-cards-heading">
+              <div class="space-y-3">
+                <h2 id="prompt-cards-heading" class="trp-section-title">Your prompts</h2>
+                <p class="trp-lede">Choose where your prompts open once, and every card below follows it. Nothing to set up.</p>
+              </div>
+
+              <!-- Which AI the Open buttons point at. Chosen once, remembered
+                   on this device, and applied to all sixteen cards, so the
+                   page carries one button each instead of three. -->
+              <!-- The picker is built by the script, so its row is held open
+                   here. Empty, it was 114px of nothing that pushed the whole
+                   grid down the moment the script ran. -->
+              <div id="prompt-ai-picker">
+                <div class="trp-skel" aria-hidden="true">
+                  <div class="trp-picker">
+                    <span class="trp-tag trp-picker-label"><span class="trp-bar">Open prompts in</span></span>
+                    <div class="trp-picker-opts">
+                      <span class="trp-picker-opt"><span class="trp-bar">Claude</span></span>
+                      <span class="trp-picker-opt"><span class="trp-bar">ChatGPT</span></span>
+                      <span class="trp-picker-opt"><span class="trp-bar">Grok</span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- portal-prompts.js fills this on load. It needs nothing from
+                   the payload: every card carries its own prompt. -->
+              <!-- data-portal-message lets the shared gate replace the loading
+                   line with a reason when the payload never arrives. Without it
+                   this page waits on "Loading" with nothing to say. -->
+              <div id="prompt-cards" data-portal-message class="trp-sched">
+                <div class="trp-skel" aria-hidden="true">
+                <div class="trp-group-head">
+                  <h3 class="trp-group-title"><span class="trp-bar">Set up your AI</span></h3>
+                  <p class="trp-group-lede"><span class="trp-bar">Do these once. They give every other prompt something to read.</span></p>
+                </div>
+                <ul class="trp-pcards">
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Build my context</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Builds your Business COMPASS from your own calls, docs, email and Notion, then shows where your time goes.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Lock down my AI</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Walks you through three privacy settings in your AI before you connect anything, and reports back what changed.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Build my story bank</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Pulls the stories you already tell out of your own transcripts and banks them in one place.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                </ul>
+                <div class="trp-group-head">
+                  <h3 class="trp-group-title"><span class="trp-bar">LinkedIn</span></h3>
+                  <p class="trp-group-lede"><span class="trp-bar">Write it, post it, and keep up with what comes back.</span></p>
+                </div>
+                <ul class="trp-pcards">
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Audit my LinkedIn</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Scores your LinkedIn profile against one 90 day goal and one ideal client, then gives you ranked fixes with drafts.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Optimise my profile</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Rewrites your whole LinkedIn profile, from the headline to the recommendations.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Plan my week</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Builds a seven day LinkedIn plan with a pillar, a format and a hook for each day.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Write a post</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Writes a LinkedIn post from scratch using a proven hook, then takes the AI tells out of it.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Break down a hook</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Takes a post that worked and tells you which hook formula it used, and why.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Humanise a draft</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Takes the AI tells out of a draft, and audits a post before you publish it.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Repurpose something</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Rebuilds a tweet, video, blog or newsletter as a native LinkedIn post.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Interview me</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Interviews you for the raw material your posts are made of.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Comment on a post</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Drafts a comment on someone else’s post, in your voice.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Clear my comments</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Drafts a reply to one comment, or sweeps a whole post and replies to every comment worth answering.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Find my warm threads</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Tracks which of your comments got a reply, and flags the ones worth following up now.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Who engaged</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Pulls everyone who liked or commented on a post and sorts them by how well they fit your ideal client.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                  <li class="glass-card is-static trp-pcard">
+                    <div class="trp-pcard-head"><h3 class="trp-pcard-name"><span class="trp-bar">Get the team posting</span></h3></div>
+                    <p class="trp-pcard-one"><span class="trp-bar">Sets up and runs a LinkedIn program for your team, from the launch plan to the numbers.</span></p>
+                    <div class="trp-actions"><span class="trp-bar is-btn"></span><span class="trp-bar is-btn"></span></div>
+                    <div class="trp-pcard-more"><span class="trp-bar">More ways to use this</span></div>
+                  </li>
+                </ul>
+                </div>
+                <p class="trp-skel-say" role="status">Loading the prompt library&hellip;</p>
+              </div>
+            </section>
+
+            <section class="space-y-6" aria-labelledby="guides-heading" data-prompt-guides hidden>
+              <div class="space-y-3">
+                <h2 id="guides-heading" class="trp-section-title">Guides</h2>
+                <p class="trp-lede">Longer reads in your workbook, for when you want the thinking behind a skill.</p>
+              </div>
+              <div id="prompt-guides"></div>
+            </section>
+
+    <!-- DOWNLOADS. The workbook buttons switch on by themselves on Monday 4 January 2027, 9am EST.
+         Add the 2 workbook PDFs to /replay/downloads/ only once Ella says yes. -->
+    <section class="space-y-6" id="downloads" aria-labelledby="dl-title">
+      <h2 id="dl-title" class="trp-section-title">Take it off the screen</h2>
+      <p class="trp-lede">Print it, scribble on it, spill your coffee on it. That counts as using it.</p>
+      <div class="dls">
+        <div class="dl is-main"><img src="/replay/downloads/game-plan-cover.jpg" alt="The cover of the 2027 Game Plan workbook"/><div><h3>Time Rich Millionaire: Your 2027 Game Plan</h3>
+          <p>The 25 page workbook. Look back at 2026, put your whole 2027 on 1 page, pick 1 ritual and cut what you never wanted to do in the first place. Print it or copy it into a journal.</p>
+          <p class="soon" data-soon>It lands here on Monday 4 January.</p>
+          <div class="acts" data-from="2027-01-04T09:00:00-05:00" hidden><a class="pill is-green" href="/replay/downloads/2027-game-plan-us-letter.pdf" download>US Letter</a><a class="pill is-green" href="/replay/downloads/2027-game-plan-a4.pdf" download>A4</a></div></div></div>
+        <div class="dl"><img src="/replay/downloads/agent-cover.jpg" alt="The Build your next agent sheet"/><div><h3>Build your next agent</h3><p>1 page. The prompt interviews you, then writes the brief for the job you want off your plate.</p><div class="acts"><a class="pill is-soft" href="/replay/downloads/build-your-next-agent-us-letter.pdf" download>US Letter</a><a class="pill is-soft" href="/replay/downloads/build-your-next-agent-a4.pdf" download>A4</a></div></div></div>
+        <div class="dl"><img src="/replay/reflection/photos/ella.jpg" alt="Ella Molony Cook laughing at the bar"/><div><h3>Put your face in it</h3><p>4 prompts for polaroids of the life you want, with your real face in them. Paste them into ChatGPT or Grok.</p><div class="acts"><a class="pill is-soft" href="/replay/downloads/put-your-face-in-it-prompts.txt" download>Get the prompts</a></div></div></div>
+      </div>
+    </section>
+
+
+</div>
+      </div>
+    
+        </div>
+      </main> <!-- CLOSE main -->
+    </div> <!-- CLOSE h-screen container -->
+
+  <section class="trc-sign"><img src="/replay/brand/script-cream.png" width="1000" alt="Time Rich Club."><nav aria-label="Follow Time Rich Club"><a href="https://www.instagram.com/timerichmillionaire" target="_blank" rel="noopener">Instagram</a><a href="https://www.linkedin.com/in/ellamolonycook/" target="_blank" rel="noopener">LinkedIn</a><a href="https://timerichclub.com" target="_blank" rel="noopener">Substack</a></nav></section>
+<footer class="shrink-0 px-4 sm:px-6 lg:px-8 py-2 border-t border-brand-ink/10 text-[12px] text-brand-ink/70">
+    <!-- One quiet line. The second "Powered by Stanley" lockup that used to
+         sit under this is gone: the credit is in the header now, once per
+         page, which is the rule on every page inside.
+
+         The separators are their own elements so .trp-foot-sep can take all
+         of them out at once on a narrow screen, where the line wraps and a
+         separator would otherwise be left stranded at the head of the second
+         line. See .trp-foot in portal-tailwind-src.css. -->
+    <p class="trp-foot flex flex-wrap items-center justify-center text-center">
+      <span>&copy; 2026 Time Rich</span>
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <a href="/privacy/" class="trp-foot-link">Privacy</a>
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <a href="/terms/" class="trp-foot-link">Terms</a>
+      <!-- Href comes from the week 0 link item; hidden when there is none. -->
+      <span data-portal-community hidden class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <a data-portal-community hidden class="trp-foot-link">WhatsApp community</a>
+      <!-- Give feedback is accelerator content, so it is marked the same way
+           the three accelerator nav links are: portal-access.js takes it out
+           of the line for a Super Connector who has not bought a seat, and
+           the separator goes with it so no dot is left stranded. -->
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <span>Need help? <a href="mailto:emc@timerichclub.com" class="trp-foot-link">emc@timerichclub.com</a></span>
+      <span class="trp-foot-sep" aria-hidden="true">&middot;</span>
+      <!-- The two sponsors, read as one credit: "Powered by" is said once over
+           the pair. Stanley is the presenting sponsor, Wispr Flow the official
+           voice partner. Both are the real marks in their own colours, at the
+           line's own height -- the script that used to swap in a cropped,
+           greyed-out Stanley is gone, and so is the bare Wispr tile that read
+           as a stray black square with nothing to name it.
+
+           Stanley ships two files because its wordmark is black and vanishes on
+           the dark theme; both sit in the markup and the theme picks, since an
+           img's src is not something CSS can swap. -->
+      <span class="trp-credits">
+        <span class="trp-powered-label">Powered by</span>
+        <a class="trp-powered trp-powered-foot" href="https://x.getstanley.ai/r/mz4y9g" target="_blank" rel="noopener sponsored">
+          <img class="trp-powered-pos" src="/brand/partners/stanley-logo.png" alt="Stanley" width="765" height="203" loading="lazy" decoding="async"/>
+          <img class="trp-powered-rev" src="/brand/partners/stanley-logo-dark.png" alt="Stanley" width="765" height="203" loading="lazy" decoding="async"/>
+        </a>
+        <span class="trp-credit-dot" aria-hidden="true">&middot;</span>
+        <a class="trp-credit" href="https://wisprflow.ai/timerich" target="_blank" rel="noopener sponsored">
+          <img class="trp-credit-tile" src="/os/img/wispr-flow.png" alt="" width="256" height="256" loading="lazy" decoding="async"/>
+          <span class="trp-credit-name">Wispr Flow</span>
+        </a>
+      </span>
+    </p>
+  </footer>
+
+
+
+
+
+  <!-- The light/dark choice, shared by every portal page. The pre-paint
+       script in <head> sets the attribute; this keeps the controls in step
+       with it and writes a new choice back. -->
+
+<script>(function(){var d=document.querySelector('[data-from]');if(d&&Date.now()>=Date.parse(d.getAttribute('data-from'))){d.hidden=false;document.querySelector('[data-soon]').hidden=true}
+if(location.hash==='#downloads')[300,1200].forEach(function(t){setTimeout(function(){document.getElementById('downloads').scrollIntoView()},t)})})()</script>
+</body>
+</html>
+
