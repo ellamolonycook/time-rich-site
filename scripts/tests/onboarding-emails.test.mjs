@@ -179,7 +179,7 @@ console.log('\na live paid ThriveCart order from somebody new');
     w && visible(w.body.html));
   check('and what we ask members to do during the cohort',
     w && visible(w.body.html).includes('We really appreciate it during the cohort: attend each session, ' +
-      'share 1 LinkedIn post and 2 Instagram stories about your experience, tagging @timerichtalk.'),
+      'share 1 LinkedIn post and 2 Instagram stories about your experience, tagging @timerichmillionaire.'),
     w && visible(w.body.html));
   check('and says the prep email is two hours out',
     w && visible(w.body.html).includes("In 2 hours you'll see the preparation work to become Superhuman.") &&
@@ -481,7 +481,7 @@ console.log('\nevery link is hyperlinked text, and goes where Ella said');
     'https://timerich.ai/onboard/',
     'https://www.addevent.com/calendar/z0j4nlqbgt6b',
     'https://timerich.ai/superhuman/',
-    'https://www.instagram.com/timerichtalk',
+    'https://www.instagram.com/timerichmillionaire',
     'https://wisprflow.ai/info/redeem-promo?code=TIMERICH6&months=6',
     'https://superhumanos.notion.site/Wispr-Flow-setup-Superhuman-Accelerator-401ca5ebe5578114bfc3d3bc73be21bd',
     'https://superhumanos.notion.site/Connect-your-tools-to-your-AI-Superhuman-Accelerator-401ca5ebe557817aaa44ff89de92a091',
