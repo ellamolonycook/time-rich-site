@@ -57,7 +57,7 @@ workshop.
   fastest way to feel the room is to come to a workshop.
 - WHATSAPP (free to join): https://chat.whatsapp.com/GaghtKWWopvBF6En66Rkdt?mode=gi_t
 - FREE GUIDES / NEWSLETTER ("The Self-Improvement Loop"): https://substack.com/@timerichtalk
-- INSTAGRAM: https://www.instagram.com/timerichtalk/
+- INSTAGRAM: https://www.instagram.com/timerichmillionaire/
 - ELLA'S LINKEDIN: https://www.linkedin.com/in/ellamolonycook/
 
 # ANSWERING AI QUESTIONS
